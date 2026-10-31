@@ -21,7 +21,9 @@ class ContainersService {
   ) async {
     await ensureWithinLimit(paths);
     final dir = await outputDirectory();
-    final out = await _freePath(dir, name);
+    // الاسم يكتبه المستخدم؛ لا يُسمح بمحارف المسارات.
+    final safe = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final out = await _freePath(dir, safe);
     if (protection.usePassword) {
       await api.createContainerPassword(
         paths: paths,

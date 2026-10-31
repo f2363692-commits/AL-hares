@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/files.dart';
 import '../../../core/utils/ui_helpers.dart';
-import '../../keys/ui/keys_page.dart' show FingerprintText;
+import '../../../core/widgets/ui_kit.dart';
 import '../data/messaging_service.dart';
 
 /// صفحة الرسائل بتبويبي التشفير والفك (Fig. 3-9, 3-10).
@@ -22,14 +23,21 @@ class MessagingPage extends StatelessWidget {
               Tab(text: 'فك'),
             ],
           ),
-          Expanded(child: TabBarView(children: [_EncryptTab(), _DecryptTab()])),
+          Expanded(
+            child: TabBarView(
+              children: [
+                KeepAliveTab(child: _EncryptTab()),
+                KeepAliveTab(child: _DecryptTab()),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// ثلاث خطوات موجّهة: النص ← المستلمون ← التشفير (NFR-08).
+/// ثلاث خطوات موجّهة: النص ← المستلمون ← النتيجة (NFR-08).
 class _EncryptTab extends StatefulWidget {
   const _EncryptTab();
 
@@ -59,7 +67,11 @@ class _EncryptTabState extends State<_EncryptTab> {
 
   Future<void> _loadContacts() async {
     final list = await MessagingService.listContacts();
-    if (mounted) setState(() => _contacts = list);
+    if (mounted) {
+      setState(() {
+        _contacts = list;
+      });
+    }
   }
 
   Future<void> _encrypt() async {
@@ -69,9 +81,12 @@ class _EncryptTabState extends State<_EncryptTab> {
         _text.text,
         _selected.toList(),
       );
-      setState(() => _result = armored);
+      if (mounted) setState(() => _result = armored);
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) {
+        setState(() => _step = 1);
+        showError(context, e);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -104,131 +119,111 @@ class _EncryptTabState extends State<_EncryptTab> {
     });
   }
 
+  void _toggle(ContactInfo c, bool on) {
+    setState(() {
+      if (!on) {
+        _selected.remove(c.contactId);
+      } else if (_selected.length < 10) {
+        _selected.add(c.contactId);
+      } else {
+        showError(context, 'الحد الأقصى عشرة مستلمين');
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Stepper(
+    final result = _result;
+    if (result != null) {
+      return PageList(
+        children: [
+          ResultPanel.sealed(
+            title: 'شُفّرت الرسالة ووُقّعت',
+            subtitle:
+                'عدد المستلمين: ${_selected.length}. أرسلها عبر أي تطبيق.',
+            children: [MonoBlock(result)],
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: () => copyText(context, result, 'الرسالة المشفّرة'),
+                icon: const Icon(Icons.copy),
+                label: const Text('نسخ الرسالة'),
+              ),
+              if (canShareText)
+                OutlinedButton.icon(
+                  onPressed: () => shareText(result),
+                  icon: const Icon(Icons.share),
+                  label: const Text('مشاركة'),
+                ),
+              TextButton(onPressed: _restart, child: const Text('رسالة جديدة')),
+            ],
+          ),
+        ],
+      );
+    }
+    return GuidedStepper(
       currentStep: _step,
-      onStepTapped: _busy || _result != null
+      onStepTapped: _busy
           ? null
           : (i) {
               if (i < _step) setState(() => _step = i);
             },
       controlsBuilder: (context, details) {
         if (_step == 2) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Row(
-            children: [
-              FilledButton(
-                onPressed: _next,
-                child: Text(_step == 1 ? 'تشفير' : 'التالي'),
-              ),
-              if (_step > 0)
-                TextButton(
-                  onPressed: () => setState(() => _step--),
-                  child: const Text('رجوع'),
-                ),
-            ],
-          ),
+        return StepActions(
+          label: _step == 1 ? 'تشفير الرسالة' : 'التالي',
+          onNext: _next,
+          onBack: _step > 0 ? () => setState(() => _step--) : null,
         );
       },
       steps: [
-        Step(
+        guidedStep(
           title: const Text('نص الرسالة'),
-          isActive: _step >= 0,
+          isActive: true,
           content: TextField(
             controller: _text,
             minLines: 3,
             maxLines: 8,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            decoration: const InputDecoration(hintText: 'اكتب ما تريد حمايته'),
           ),
         ),
-        Step(
+        guidedStep(
           title: const Text('المستلمون'),
           subtitle: _selected.isEmpty ? null : Text('${_selected.length} محدد'),
           isActive: _step >= 1,
           content: _contacts.isEmpty
-              ? const Text(
-                  'لا توجد جهات اتصال. استورد مفتاحًا من صفحة المفاتيح.',
+              ? const EmptyHint(
+                  icon: Icons.group_outlined,
+                  text: 'لا توجد جهات اتصال. استورد مفتاحًا من صفحة المفاتيح.',
                 )
               : Column(
                   children: [
                     for (final c in _contacts)
                       CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
                         value: _selected.contains(c.contactId),
-                        onChanged: (v) => setState(() {
-                          if (v == true && _selected.length < 10) {
-                            _selected.add(c.contactId);
-                          } else {
-                            _selected.remove(c.contactId);
-                          }
-                        }),
-                        title: Text(
-                          '${c.displayName}${c.verified ? ' (موثَّق)' : ''}',
+                        onChanged: (v) => _toggle(c, v == true),
+                        title: Text(c.displayName),
+                        subtitle: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TrustBadge(verified: c.verified),
                         ),
-                        subtitle: FingerprintText(c.fingerprint),
                       ),
                   ],
                 ),
         ),
-        Step(
-          title: const Text('النتيجة'),
+        guidedStep(
+          title: const Text('التشفير'),
           isActive: _step >= 2,
-          content: _busy
-              ? const Center(child: CircularProgressIndicator())
-              : _result == null
-              ? TextButton(
-                  onPressed: () => setState(() => _step = 1),
-                  child: const Text('رجوع'),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      constraints: const BoxConstraints(maxHeight: 180),
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: SingleChildScrollView(
-                        child: Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: SelectableText(
-                            _result!,
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        TextButton.icon(
-                          onPressed: () =>
-                              copyText(context, _result!, 'الرسالة المشفّرة'),
-                          icon: const Icon(Icons.copy),
-                          label: const Text('نسخ'),
-                        ),
-                        if (canShareText)
-                          TextButton.icon(
-                            onPressed: () => shareText(_result!),
-                            icon: const Icon(Icons.share),
-                            label: const Text('مشاركة'),
-                          ),
-                        TextButton(
-                          onPressed: _restart,
-                          child: const Text('رسالة جديدة'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+          content: const Center(
+            child: Padding(
+              padding: EdgeInsets.all(12),
+              child: CircularProgressIndicator(),
+            ),
+          ),
         ),
       ],
     );
@@ -278,21 +273,20 @@ class _DecryptTabState extends State<_DecryptTab> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final message = _message;
+    return PageList(
       children: [
-        Directionality(
+        TextField(
+          controller: _input,
+          minLines: 4,
+          maxLines: 8,
           textDirection: TextDirection.ltr,
-          child: TextField(
-            controller: _input,
-            minLines: 4,
-            maxLines: 8,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-            decoration: const InputDecoration(
-              hintText: 'ALHARIS1.…',
-              border: OutlineInputBorder(),
-            ),
+          style: AppTheme.mono.copyWith(fontSize: 12),
+          decoration: const InputDecoration(
+            labelText: 'الرسالة المشفّرة',
+            alignLabelWithHint: true,
+            hintText: 'ALHARIS1.',
+            hintTextDirection: TextDirection.ltr,
           ),
         ),
         const SizedBox(height: 8),
@@ -305,59 +299,31 @@ class _DecryptTabState extends State<_DecryptTab> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: FilledButton(
-                onPressed: _busy ? null : _decrypt,
-                child: const Text('فك التشفير'),
+              child: BusyButton(
+                label: 'فك الرسالة',
+                onPressed: _decrypt,
+                busy: _busy,
               ),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        if (_busy) const Center(child: CircularProgressIndicator()),
         if (_error != null)
-          Card(
-            color: colors.errorContainer,
-            child: ListTile(
-              leading: Icon(Icons.gpp_bad, color: colors.onErrorContainer),
-              title: Text(
-                'رُفضت الرسالة',
-                style: TextStyle(color: colors.onErrorContainer),
+          ResultPanel.rejected(title: 'رُفضت الرسالة', subtitle: _error),
+        if (message != null)
+          ResultPanel.sealed(
+            title: 'التوقيع سليم',
+            subtitle: 'من ${message.senderName}',
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TrustBadge(verified: message.senderVerified),
               ),
-              subtitle: Text(
-                _error!,
-                style: TextStyle(color: colors.onErrorContainer),
-              ),
-            ),
-          ),
-        if (_message != null)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text('من: ${_message!.senderName}')),
-                      Chip(
-                        avatar: Icon(
-                          _message!.senderVerified
-                              ? Icons.verified
-                              : Icons.help_outline,
-                          size: 18,
-                        ),
-                        label: Text(
-                          _message!.senderVerified ? 'موثَّق' : 'غير موثَّق',
-                        ),
-                      ),
-                    ],
-                  ),
-                  FingerprintText(_message!.senderFingerprint),
-                  const Divider(),
-                  SelectableText(_message!.text),
-                ],
-              ),
-            ),
+              const SizedBox(height: 8),
+              FingerprintPlate(message.senderFingerprint),
+              const SizedBox(height: 12),
+              SelectableText(message.text),
+            ],
           ),
       ],
     );

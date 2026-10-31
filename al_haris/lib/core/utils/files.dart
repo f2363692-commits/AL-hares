@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -14,6 +15,15 @@ class PickedFile {
   final String path;
 }
 
+/// نوافذ النظام لا تُدار من اختبار التكامل، فيحل هذان مكانها فيه فقط.
+@visibleForTesting
+Future<List<PickedFile>> Function()? debugPickFiles;
+@visibleForTesting
+void Function(String path, String name)? debugExport;
+
+/// نسخ مؤقتة كتبها التطبيق، تُمحى عند قفل الجلسة.
+final List<String> _temporaryCopies = [];
+
 Future<PickedFile> _toLocal(PlatformFile file) async {
   final path = file.path;
   if (path != null) return PickedFile(file.name, path);
@@ -21,20 +31,45 @@ Future<PickedFile> _toLocal(PlatformFile file) async {
   final dir = await getTemporaryDirectory();
   final copy = File('${dir.path}${Platform.pathSeparator}${file.name}');
   await copy.writeAsBytes(await file.readAsBytes());
+  _temporaryCopies.add(copy.path);
   return PickedFile(file.name, copy.path);
 }
 
 Future<PickedFile?> pickOneFile() async {
+  final hook = debugPickFiles;
+  if (hook != null) {
+    final files = await hook();
+    return files.isEmpty ? null : files.first;
+  }
   final file = await FilePicker.pickFile();
   return file == null ? null : _toLocal(file);
 }
 
 Future<List<PickedFile>> pickManyFiles() async {
+  final hook = debugPickFiles;
+  if (hook != null) return hook();
   final files = await FilePicker.pickFiles();
   return Future.wait(files.map(_toLocal));
 }
 
 Future<String?> pickDirectory() => FilePicker.getDirectoryPath();
+
+/// يمحو ما تركه التطبيق ومنتقي الملفات من نسخ صريحة في المجلد المؤقت.
+Future<void> clearTemporaryCopies() async {
+  for (final path in List.of(_temporaryCopies)) {
+    try {
+      await File(path).delete();
+    } on FileSystemException {
+      // قد يكون الملف حُذف مسبقًا.
+    }
+  }
+  _temporaryCopies.clear();
+  try {
+    await FilePicker.clearTemporaryFiles();
+  } catch (_) {
+    // غير مدعوم على كل المنصات.
+  }
+}
 
 /// حجم ملف أو مجلد بكل محتوياته.
 Future<int> pathSize(String path) async {
@@ -72,6 +107,11 @@ Future<Directory> outputDirectory([String? child]) async {
 
 /// مشاركة ملف على Android، وحفظه باسم على Windows (مشاركة الملفات غير متاحة دائمًا).
 Future<void> shareOrSaveFile(String path, String name) async {
+  final hook = debugExport;
+  if (hook != null) {
+    hook(path, name);
+    return;
+  }
   if (Platform.isAndroid) {
     await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
     return;
@@ -82,11 +122,15 @@ Future<void> shareOrSaveFile(String path, String name) async {
   );
 }
 
+/// تسمية زر إخراج الملف حسب المنصة.
+String get exportLabel => Platform.isAndroid ? 'مشاركة' : 'حفظ نسخة باسم';
+
 /// تصدير نص كملف باسم محدد.
 Future<void> exportText(String text, String name) async {
   final dir = await getTemporaryDirectory();
   final file = File('${dir.path}${Platform.pathSeparator}$name');
   await file.writeAsString(text);
+  _temporaryCopies.add(file.path);
   await shareOrSaveFile(file.path, name);
 }
 

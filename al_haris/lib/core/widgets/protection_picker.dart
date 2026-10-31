@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'ui_kit.dart';
+
 /// جهة اتصال معروضة في منتقي الحماية، بلا اعتماد على الجسر.
 class ProtectionContact {
   const ProtectionContact(this.id, this.name);
@@ -14,6 +16,9 @@ class ProtectionController extends ChangeNotifier {
   final password = TextEditingController();
   final confirm = TextEditingController();
 
+  /// يتغير عند المسح حتى تعود قائمة المستلم إلى حالتها الأولى.
+  int generation = 0;
+
   void select(bool value) {
     usePassword = value;
     notifyListeners();
@@ -26,13 +31,14 @@ class ProtectionController extends ChangeNotifier {
       if (password.text != confirm.text) return 'كلمتا المرور غير متطابقتين';
       return null;
     }
-    return contactId == null ? 'اختر جهة الاتصال' : null;
+    return contactId == null ? 'اختر المستلم' : null;
   }
 
   void clear() {
     password.clear();
     confirm.clear();
     contactId = null;
+    generation++;
     notifyListeners();
   }
 
@@ -72,32 +78,26 @@ class ProtectionPicker extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (controller.usePassword) ...[
-              TextField(
+              PasswordField(
                 controller: controller.password,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'كلمة المرور',
-                  border: OutlineInputBorder(),
-                ),
+                label: 'كلمة المرور',
               ),
               const SizedBox(height: 8),
-              TextField(
+              PasswordField(
                 controller: controller.confirm,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'تأكيد كلمة المرور',
-                  border: OutlineInputBorder(),
-                ),
+                label: 'تأكيد كلمة المرور',
               ),
             ] else if (contacts.isEmpty)
-              const Text('لا توجد جهات اتصال. استورد مفتاحًا من صفحة المفاتيح.')
+              const EmptyHint(
+                icon: Icons.group_outlined,
+                text: 'لا توجد جهات اتصال. استورد مفتاحًا من صفحة المفاتيح.',
+              )
             else
               DropdownButtonFormField<int>(
+                isExpanded: true,
+                key: ValueKey(controller.generation),
                 initialValue: controller.contactId,
-                decoration: const InputDecoration(
-                  labelText: 'المستلم',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'المستلم'),
                 items: [
                   for (final c in contacts)
                     DropdownMenuItem(value: c.id, child: Text(c.name)),
@@ -139,14 +139,7 @@ class OpenMethodPicker extends StatelessWidget {
         ),
         if (usePassword) ...[
           const SizedBox(height: 12),
-          TextField(
-            controller: password,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'كلمة المرور',
-              border: OutlineInputBorder(),
-            ),
-          ),
+          PasswordField(controller: password, label: 'كلمة المرور'),
         ],
       ],
     );

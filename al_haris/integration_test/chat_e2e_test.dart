@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:al_haris/core/session/app_session.dart';
+import 'package:al_haris/features/audit/data/audit_service.dart';
 import 'package:al_haris/features/chat/data/chat_service.dart';
 import 'package:al_haris/features/keys/data/keys_service.dart' hide ContactInfo;
 import 'package:al_haris/features/unlock/data/unlock_service.dart';
@@ -65,6 +66,23 @@ Future<void> main() async {
         debugPrint('E2E_READY $_role');
 
         final peer = await _waitFor(File('${dir.path}$sep$other.json'));
+
+        // المستجيب لا يعرف المبادر بعد، فيجب أن يرفض أول اتصال ويسجله (FR-26).
+        if (_role == 'responder') {
+          var rejected = false;
+          final sub = chat.events.listen((event) {
+            if (event.kind == ChatEventKind.rejected) rejected = true;
+          });
+          for (var i = 0; i < 90 && !rejected; i++) {
+            await Future<void>.delayed(const Duration(seconds: 1));
+          }
+          await sub.cancel();
+          expect(rejected, isTrue, reason: 'لم يُرفض الطرف غير المعروف');
+          final rejects = await AuditService.list(op: 'CHAT_REJECT');
+          expect(rejects, isNotEmpty);
+          debugPrint('E2E_REJECTED_UNKNOWN');
+        }
+
         final contact = await KeysService.importContact(
           'peer',
           peer['pem'] as String,
@@ -86,7 +104,7 @@ Future<void> main() async {
         if (_role == 'initiator') {
           // نشر العنوان عبر الاكتشاف قد يتأخر قليلًا عن بدء الطرف الآخر.
           Object? lastError;
-          for (var i = 0; i < 6; i++) {
+          for (var i = 0; i < 14; i++) {
             try {
               await chat.connect(contact.contactId);
               lastError = null;

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/utils/files.dart';
 import '../../../core/utils/ui_helpers.dart';
 import '../../../core/widgets/protection_picker.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../data/containers_service.dart';
 
 /// صفحة الحاويات بتبويبي الإنشاء والفتح (Fig. 3-13, 3-14).
@@ -23,7 +24,14 @@ class ContainersPage extends StatelessWidget {
               Tab(text: 'فتح'),
             ],
           ),
-          Expanded(child: TabBarView(children: [_CreateTab(), _OpenTab()])),
+          Expanded(
+            child: TabBarView(
+              children: [
+                KeepAliveTab(child: _CreateTab()),
+                KeepAliveTab(child: _OpenTab()),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -54,18 +62,19 @@ class _CreateTabState extends State<_CreateTab> {
     super.dispose();
   }
 
-  String _baseName(String path) {
+  String _lastSegment(String path) {
     final parts = path.split(RegExp(r'[\\/]'));
-    final last = parts.lastWhere(
-      (p) => p.isNotEmpty,
-      orElse: () => 'container',
-    );
+    return parts.lastWhere((p) => p.isNotEmpty, orElse: () => 'container');
+  }
+
+  String _baseName(String path) {
+    final last = _lastSegment(path);
     final dot = last.lastIndexOf('.');
     return dot > 0 ? last.substring(0, dot) : last;
   }
 
   void _addSources(List<String> paths) {
-    if (paths.isEmpty) return;
+    if (paths.isEmpty || !mounted) return;
     setState(() {
       _sources.addAll(paths.where((p) => !_sources.contains(p)));
       if (_name.text.isEmpty) _name.text = _baseName(_sources.first);
@@ -89,6 +98,7 @@ class _CreateTabState extends State<_CreateTab> {
         return;
       }
       final list = await ContainersService.listContacts();
+      if (!mounted) return;
       setState(() {
         _contacts = list;
         _step = 1;
@@ -117,7 +127,7 @@ class _CreateTabState extends State<_CreateTab> {
         _name.text.trim(),
         _protection,
       );
-      setState(() => _output = out);
+      if (mounted) setState(() => _output = out);
     } catch (e) {
       if (mounted) showError(context, e);
     } finally {
@@ -135,99 +145,6 @@ class _CreateTabState extends State<_CreateTab> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_output != null) return _result();
-    return Stepper(
-      currentStep: _step,
-      controlsBuilder: (context, details) {
-        return Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Row(
-            children: [
-              FilledButton(
-                onPressed: _busy ? null : _next,
-                child: _busy
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_step == 2 ? 'إنشاء الحاوية' : 'التالي'),
-              ),
-              if (_step > 0)
-                TextButton(
-                  onPressed: _busy ? null : () => setState(() => _step--),
-                  child: const Text('رجوع'),
-                ),
-            ],
-          ),
-        );
-      },
-      steps: [
-        Step(
-          title: const Text('ماذا تريد حمايته؟'),
-          isActive: true,
-          content: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                spacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _pickFiles,
-                    icon: const Icon(Icons.description_outlined),
-                    label: const Text('ملفات'),
-                  ),
-                  // الوصول للمجلدات مقيّد على Android.
-                  if (!Platform.isAndroid)
-                    OutlinedButton.icon(
-                      onPressed: _pickFolder,
-                      icon: const Icon(Icons.folder_outlined),
-                      label: const Text('مجلد'),
-                    ),
-                ],
-              ),
-              for (final s in _sources)
-                ListTile(
-                  dense: true,
-                  title: Text(_baseName(s)),
-                  subtitle: Text(
-                    s,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => setState(() => _sources.remove(s)),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        Step(
-          title: const Text('الحماية'),
-          isActive: _step >= 1,
-          content: ProtectionPicker(
-            controller: _protection,
-            contacts: _contacts,
-          ),
-        ),
-        Step(
-          title: const Text('الحفظ'),
-          isActive: _step >= 2,
-          content: TextField(
-            controller: _name,
-            decoration: const InputDecoration(
-              labelText: 'اسم الحاوية',
-              suffixText: '.alh',
-              border: OutlineInputBorder(),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   /// متاح لوضع كلمة المرور على Windows فقط: على Android المسارات نسخ مؤقتة،
   /// ووضع المستلم لا يملك مفتاحًا يتحقق به من فتح الحاوية.
   bool get _canDeleteSources => !Platform.isAndroid && _protection.usePassword;
@@ -238,7 +155,8 @@ class _CreateTabState extends State<_CreateTab> {
       'حذف الأصل',
       'سنتحقق أولًا من أن الحاوية تُفتح، ثم نحذف الملفات الأصلية. '
           'الحذف عادي وليس آمنًا: قد تبقى البيانات قابلة للاسترجاع على SSD '
-          'وذاكرة flash. هل تريد المتابعة؟',
+          'وذاكرة flash.',
+      action: 'تحقق واحذف الأصل',
     );
     if (!ok) return;
     try {
@@ -247,42 +165,127 @@ class _CreateTabState extends State<_CreateTab> {
         _protection.password.text,
         _sources,
       );
-      if (mounted) showInfo(context, 'تم التحقق وحذف الأصل');
+      if (!mounted) return;
+      showInfo(context, 'حُذف الأصل بعد التحقق من الحاوية');
       setState(_sources.clear);
     } catch (e) {
       if (mounted) showError(context, e);
     }
   }
 
+  @override
+  Widget build(BuildContext context) {
+    if (_output != null) return _result();
+    return GuidedStepper(
+      currentStep: _step,
+      controlsBuilder: (context, details) => StepActions(
+        label: _step == 2 ? 'إنشاء الحاوية' : 'التالي',
+        onNext: _next,
+        onBack: _step > 0 ? () => setState(() => _step--) : null,
+        busy: _busy,
+      ),
+      steps: [
+        guidedStep(
+          title: const Text('ماذا تريد حمايته؟'),
+          isActive: true,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _pickFiles,
+                    icon: const Icon(Icons.description_outlined),
+                    label: const Text('اختيار ملفات'),
+                  ),
+                  // الوصول للمجلدات مقيّد على Android.
+                  if (!Platform.isAndroid)
+                    OutlinedButton.icon(
+                      onPressed: _pickFolder,
+                      icon: const Icon(Icons.folder_outlined),
+                      label: const Text('اختيار مجلد'),
+                    ),
+                ],
+              ),
+              for (final s in _sources)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.insert_drive_file_outlined),
+                  title: Text(
+                    _lastSegment(s),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: IconButton(
+                    tooltip: 'إزالة',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(() => _sources.remove(s)),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              const NoteLine('الحد الأقصى 200 ميغابايت.'),
+            ],
+          ),
+        ),
+        guidedStep(
+          title: const Text('الحماية'),
+          isActive: _step >= 1,
+          content: ProtectionPicker(
+            controller: _protection,
+            contacts: _contacts,
+          ),
+        ),
+        guidedStep(
+          title: const Text('اسم الحاوية'),
+          isActive: _step >= 2,
+          content: TextField(
+            controller: _name,
+            decoration: const InputDecoration(
+              labelText: 'اسم الحاوية',
+              suffix: Text('.alh', textDirection: TextDirection.ltr),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _result() {
     final name = _output!.split(Platform.pathSeparator).last;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return PageList(
       children: [
-        const ListTile(
-          leading: Icon(Icons.check_circle_outline),
-          title: Text('تم إنشاء الحاوية'),
+        ResultPanel.sealed(
+          title: 'أُنشئت الحاوية',
+          subtitle: ltrIsolate(name),
+          children: [PathText(_output!)],
         ),
-        SelectableText(_output!),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: () async {
-            try {
-              await shareOrSaveFile(_output!, name);
-            } catch (e) {
-              if (mounted) showError(context, e);
-            }
-          },
-          icon: const Icon(Icons.share),
-          label: Text(Platform.isAndroid ? 'مشاركة' : 'حفظ نسخة باسم…'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              onPressed: () async {
+                try {
+                  await shareOrSaveFile(_output!, name);
+                } catch (e) {
+                  if (mounted) showError(context, e);
+                }
+              },
+              icon: const Icon(Icons.ios_share),
+              label: Text(exportLabel),
+            ),
+            if (_canDeleteSources && _sources.isNotEmpty)
+              OutlinedButton.icon(
+                onPressed: _deleteSources,
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('حذف الأصل بعد التحقق'),
+              ),
+            TextButton(onPressed: _restart, child: const Text('حاوية جديدة')),
+          ],
         ),
-        if (_canDeleteSources && _sources.isNotEmpty)
-          TextButton.icon(
-            onPressed: _deleteSources,
-            icon: const Icon(Icons.delete_outline),
-            label: const Text('حذف الأصل بعد التحقق'),
-          ),
-        TextButton(onPressed: _restart, child: const Text('حاوية جديدة')),
       ],
     );
   }
@@ -301,6 +304,7 @@ class _OpenTabState extends State<_OpenTab> {
   bool _usePassword = true;
   bool _busy = false;
   String? _target;
+  String? _error;
   List<String> _restored = [];
 
   @override
@@ -311,10 +315,11 @@ class _OpenTabState extends State<_OpenTab> {
 
   Future<void> _pick() async {
     final file = await pickOneFile();
-    if (file != null) {
+    if (file != null && mounted) {
       setState(() {
         _file = file;
         _target = null;
+        _error = null;
       });
     }
   }
@@ -323,6 +328,7 @@ class _OpenTabState extends State<_OpenTab> {
     setState(() {
       _busy = true;
       _target = null;
+      _error = null;
     });
     try {
       final (target, files) = await ContainersService.open(
@@ -330,26 +336,37 @@ class _OpenTabState extends State<_OpenTab> {
         password: _usePassword ? _password.text : null,
       );
       _password.clear();
+      if (!mounted) return;
       setState(() {
         _target = target;
         _restored = files;
       });
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) setState(() => _error = errorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  /// الملفات المستعادة في مجلد خاص بالتطبيق على Android، فلا طريق إليها إلا هذا.
+  Future<void> _export(String relative) async {
+    final sep = Platform.pathSeparator;
+    final path = '$_target$sep${relative.replaceAll('/', sep)}';
+    try {
+      await shareOrSaveFile(path, relative.split('/').last);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return PageList(
       children: [
         OutlinedButton.icon(
           onPressed: _pick,
           icon: const Icon(Icons.file_open_outlined),
-          label: Text(_file?.name ?? 'اختيار ملف .alh'),
+          label: Text(_file?.name ?? 'اختيار ملف الحاوية'),
         ),
         const SizedBox(height: 16),
         OpenMethodPicker(
@@ -358,26 +375,41 @@ class _OpenTabState extends State<_OpenTab> {
           password: _password,
         ),
         const SizedBox(height: 16),
-        FilledButton(
-          onPressed: _file == null || _busy ? null : _open,
-          child: _busy
-              ? const SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('فتح الحاوية'),
+        BusyButton(
+          label: 'فتح الحاوية',
+          onPressed: _file == null ? null : _open,
+          busy: _busy,
         ),
-        if (_target != null) ...[
-          const Divider(height: 32),
-          Text('استُعيدت إلى: $_target'),
-          const SizedBox(height: 8),
-          for (final f in _restored)
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.insert_drive_file_outlined),
-              title: Text(f),
-            ),
-        ],
+        const SizedBox(height: 16),
+        if (_error != null)
+          ResultPanel.rejected(title: 'لم تُفتح الحاوية', subtitle: _error),
+        if (_target != null)
+          ResultPanel.sealed(
+            title: 'استُعيدت الملفات (${_restored.length})',
+            children: [
+              PathText(_target!),
+              const SizedBox(height: 8),
+              for (final f in _restored)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        f,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.start,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: exportLabel,
+                      icon: const Icon(Icons.ios_share),
+                      onPressed: () => _export(f),
+                    ),
+                  ],
+                ),
+            ],
+          ),
       ],
     );
   }

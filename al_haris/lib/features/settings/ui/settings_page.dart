@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/session/app_session.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../data/settings_service.dart';
 
 /// الإعدادات: مدة القفل والقفل الفوري واللغة والثيم (FR-32, FR-33).
@@ -18,14 +19,14 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('الإعدادات')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: PageList(
+        maxWidth: 480,
         children: [
           DropdownButtonFormField<int>(
+            isExpanded: true,
             initialValue: _session.lockMinutes,
             decoration: const InputDecoration(
               labelText: 'القفل التلقائي بعد الخمول',
-              border: OutlineInputBorder(),
             ),
             items: const [
               DropdownMenuItem(value: 1, child: Text('دقيقة واحدة')),
@@ -37,11 +38,9 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<ThemeMode>(
+            isExpanded: true,
             initialValue: _session.themeMode.value,
-            decoration: const InputDecoration(
-              labelText: 'المظهر',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'المظهر'),
             items: const [
               DropdownMenuItem(
                 value: ThemeMode.system,
@@ -55,11 +54,9 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 16),
           // الـ MVP بالعربية فقط، والمفتاح محفوظ جاهزًا للإنجليزية (FR-33).
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: SettingsService.language(),
-            decoration: const InputDecoration(
-              labelText: 'اللغة',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'اللغة'),
             items: const [
               DropdownMenuItem(value: 'ar', child: Text('العربية')),
             ],

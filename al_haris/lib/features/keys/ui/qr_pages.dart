@@ -21,19 +21,27 @@ class ShowQrPage extends StatelessWidget {
           child: Column(
             children: [
               // خلفية بيضاء ثابتة حتى يُمسح الرمز في الثيم الداكن أيضًا.
-              ColoredBox(
-                color: Colors.white,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: QrImageView(
-                    data: payload,
-                    size: 340,
-                    errorCorrectionLevel: QrErrorCorrectLevel.L,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: ColoredBox(
+                  color: Colors.white,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: LayoutBuilder(
+                      builder: (context, box) => QrImageView(
+                        data: payload,
+                        size: box.maxWidth.clamp(200, 400),
+                        errorCorrectionLevel: QrErrorCorrectLevel.L,
+                      ),
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              const Text('امسحه من تبويب الاستيراد على الجهاز الآخر'),
+              const SizedBox(height: 16),
+              const Text(
+                'على الجهاز الآخر: المفاتيح، ثم استيراد، ثم مسح QR.',
+                textAlign: TextAlign.center,
+              ),
             ],
           ),
         ),
@@ -69,7 +77,18 @@ class _ScanQrPageState extends State<ScanQrPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('مسح QR')),
-      body: MobileScanner(onDetect: _onDetect),
+      body: MobileScanner(
+        onDetect: _onDetect,
+        errorBuilder: (context, error) => const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'تعذّر تشغيل الكاميرا. اسمح للتطبيق باستخدامها من إعدادات الجهاز.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -4,7 +4,7 @@ use thiserror::Error;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum HarisError {
-    #[error("مدخلات غير صالحة: {0}")]
+    #[error("{0}")]
     InvalidInput(String),
     #[error("صيغة غير صالحة")]
     InvalidFormat,

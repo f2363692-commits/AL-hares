@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/utils/ui_helpers.dart';
-import '../../keys/ui/keys_page.dart' show FingerprintText;
+import '../../../core/widgets/ui_kit.dart';
 import '../data/chat_service.dart';
 
 /// شاشة المحادثة: شريط التشفير وشارة المسار وشارة تحقق لكل رسالة (Fig. 3-15).
@@ -24,6 +24,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   Timer? _pathTimer;
   List<ChatMessage> _messages = [];
   bool _connecting = false;
+  bool _sending = false;
   String? _failure;
   late String? _endpoint = widget.contact.endpointId;
 
@@ -61,8 +62,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   }
 
   Future<void> _pollPath() async {
-    await _service.refreshPath(_contactId);
-    if (mounted) setState(() {});
+    try {
+      await _service.refreshPath(_contactId);
+      if (mounted) setState(() {});
+    } catch (_) {
+      // أُغلق الاتصال بين دورتين؛ سيصل حدث الإغلاق.
+    }
   }
 
   void _onEvent(ChatEvent event) {
@@ -85,10 +90,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   Future<void> _connect() async {
     if (_service.connOf(_contactId) != null) return;
-    if (_endpoint == null) {
-      setState(() => _failure = 'أضف عنوان اتصال لهذه الجهة أولًا');
-      return;
-    }
+    if (_endpoint == null) return;
     setState(() {
       _connecting = true;
       _failure = null;
@@ -97,13 +99,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       await _service.start();
       await _service.connect(_contactId);
     } catch (e) {
-      // الطرف غير متصل: اقتراح الظرف عبر قناة خارجية (UC-09 2a).
-      if (mounted) {
-        setState(
-          () => _failure =
-              '${errorText(e)}. يمكنك إرسال ظرف ALHARIS1. عبر أي قناة من صفحة الرسائل.',
-        );
-      }
+      if (mounted) setState(() => _failure = errorText(e));
     } finally {
       if (mounted) setState(() => _connecting = false);
     }
@@ -111,7 +107,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   Future<void> _send() async {
     final body = _input.text.trim();
-    if (body.isEmpty) return;
+    if (body.isEmpty || _sending) return;
+    setState(() => _sending = true);
     try {
       final message = await _service.send(_contactId, body);
       _input.clear();
@@ -120,38 +117,20 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       _toBottom();
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
   Future<void> _editEndpoint() async {
-    final controller = TextEditingController(text: _endpoint ?? '');
-    final value = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('عنوان اتصال الجهة'),
-        content: Directionality(
-          textDirection: TextDirection.ltr,
-          child: TextField(controller: controller, maxLines: 2),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('حفظ'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
+    final value = await askEndpoint(context, _endpoint);
     if (value == null) return;
     if (!_service.isValidEndpoint(value)) {
       if (mounted) showError(context, 'عنوان الاتصال غير صالح');
       return;
     }
     await _service.setEndpoint(_contactId, value);
+    if (!mounted) return;
     setState(() => _endpoint = value);
     await _connect();
   }
@@ -161,6 +140,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       context,
       'حذف المحادثة',
       'ستُحذف كل الرسائل المحفوظة مع هذه الجهة.',
+      action: 'حذف المحادثة',
     );
     if (!ok) return;
     await _service.deleteConversation(_contactId);
@@ -170,8 +150,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   void _info() {
     showModalBottomSheet<void>(
       context: context,
+      showDragHandle: true,
       builder: (context) => Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,14 +161,36 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               widget.contact.displayName,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 8),
-            Text(widget.contact.verified ? 'موثَّق' : 'غير موثَّق'),
-            const SizedBox(height: 8),
-            FingerprintText(widget.contact.fingerprint),
+            const SizedBox(height: 4),
+            TrustBadge(verified: widget.contact.verified),
+            const SizedBox(height: 12),
+            FingerprintPlate(widget.contact.fingerprint),
           ],
         ),
       ),
     );
+  }
+
+  /// لافتة الحالة تحت الشريط العلوي؛ توجّه إلى الخطوة التالية.
+  Widget? _statusBanner() {
+    if (_endpoint == null) {
+      return _Banner(
+        text: 'أضف عنوان اتصال هذه الجهة لتبدأ المحادثة.',
+        action: 'إضافة العنوان',
+        onAction: _editEndpoint,
+      );
+    }
+    if (_failure != null) {
+      // الطرف غير متصل: اقتراح الظرف عبر قناة خارجية (UC-09 2a).
+      return _Banner(
+        text:
+            '$_failure. يجب أن يفتح الطرف الآخر المحادثة أيضًا. '
+            'أو أرسل رسالة مشفّرة عبر أي تطبيق من قسم الرسائل.',
+        action: 'إعادة الاتصال',
+        onAction: _connecting ? null : _connect,
+      );
+    }
+    return null;
   }
 
   @override
@@ -195,13 +198,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     final colors = Theme.of(context).colorScheme;
     final connected = _service.connOf(_contactId) != null;
     final direct = _service.directOf(_contactId);
-    final pathLabel = !connected
-        ? 'غير متصل'
+    final (pathLabel, pathIcon) = !connected
+        ? ('غير متصل', Icons.link_off)
         : direct == null
-        ? 'جارٍ تحديد المسار'
+        ? ('جارٍ تحديد المسار', Icons.more_horiz)
         : direct
-        ? 'مباشر'
-        : 'عبر مُرحّل';
+        ? ('مباشر', Icons.bolt)
+        : ('عبر مُرحّل', Icons.alt_route);
+    final banner = _statusBanner();
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.contact.displayName),
@@ -212,7 +216,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             onPressed: _editEndpoint,
           ),
           IconButton(
-            tooltip: 'معلومات',
+            tooltip: 'معلومات الجهة',
             icon: const Icon(Icons.info_outline),
             onPressed: _info,
           ),
@@ -227,70 +231,85 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         children: [
           Container(
             width: double.infinity,
-            color: colors.secondaryContainer,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            color: colors.surfaceContainer,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               children: [
                 const Icon(Icons.lock, size: 16),
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
-                    'الجلسة مشفّرة AES-256-GCM · RSA-PSS',
+                    'الجلسة مشفّرة AES-256-GCM و RSA-PSS',
                     style: TextStyle(fontSize: 12),
                   ),
                 ),
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(pathLabel, style: const TextStyle(fontSize: 12)),
+                Icon(pathIcon, size: 16, color: colors.tertiary),
+                const SizedBox(width: 4),
+                Text(
+                  pathLabel,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colors.tertiary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
           ),
           if (_connecting) const LinearProgressIndicator(),
-          if (_failure != null)
-            MaterialBanner(
-              content: Text(_failure!),
-              actions: [
-                TextButton(
-                  onPressed: _connecting ? null : _connect,
-                  child: const Text('إعادة المحاولة'),
-                ),
-              ],
-            ),
+          ?banner,
           Expanded(
-            child: ListView.builder(
-              controller: _scroll,
-              padding: const EdgeInsets.all(12),
-              itemCount: _messages.length,
-              itemBuilder: (context, i) => _bubble(_messages[i], colors),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: _messages.isEmpty
+                    ? const Center(
+                        child: EmptyHint(
+                          icon: Icons.forum_outlined,
+                          text: 'لا رسائل بعد.',
+                        ),
+                      )
+                    : ListView.builder(
+                        controller: _scroll,
+                        padding: const EdgeInsets.all(12),
+                        itemCount: _messages.length,
+                        itemBuilder: (context, i) =>
+                            _bubble(_messages[i], colors),
+                      ),
+              ),
             ),
           ),
           SafeArea(
             top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 4,
-                      enabled: connected,
-                      decoration: InputDecoration(
-                        hintText: connected ? 'اكتب رسالة' : 'غير متصل',
-                        border: const OutlineInputBorder(),
-                        isDense: true,
+            child: Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _input,
+                          minLines: 1,
+                          maxLines: 4,
+                          enabled: connected,
+                          decoration: InputDecoration(
+                            hintText: connected ? 'اكتب رسالة' : 'غير متصل',
+                            isDense: true,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      IconButton.filled(
+                        tooltip: 'إرسال',
+                        onPressed: connected && !_sending ? _send : null,
+                        icon: const Icon(Icons.send),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    tooltip: 'إرسال',
-                    onPressed: connected ? _send : null,
-                    icon: const Icon(Icons.send),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -301,7 +320,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   Widget _bubble(ChatMessage message, ColorScheme colors) {
     final mine = message.direction == 'sent';
+    final foreground = mine ? colors.onPrimaryContainer : colors.onSurface;
     return Align(
+      // رسائلي في بداية السطر (يمين العربية)، ورسائل الطرف في نهايته.
       alignment: mine
           ? AlignmentDirectional.centerStart
           : AlignmentDirectional.centerEnd,
@@ -310,32 +331,59 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: mine
-              ? colors.primaryContainer
-              : colors.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+          color: mine ? colors.primaryContainer : colors.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SelectableText(message.body),
+            SelectableText(message.body, style: TextStyle(color: foreground)),
             const SizedBox(height: 4),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  message.verified ? Icons.verified : Icons.help_outline,
-                  size: 14,
-                ),
-                const SizedBox(width: 4),
+                TrustBadge(verified: message.verified),
+                const SizedBox(width: 8),
                 Text(
-                  message.verified ? 'موثَّق' : 'غير موثَّق',
-                  style: const TextStyle(fontSize: 11),
+                  formatTime(message.sentAt),
+                  style: TextStyle(fontSize: 11, color: foreground),
                 ),
               ],
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({
+    required this.text,
+    required this.action,
+    required this.onAction,
+  });
+
+  final String text;
+  final String action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      color: colors.tertiaryContainer,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text, style: TextStyle(color: colors.onTertiaryContainer)),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(onPressed: onAction, child: Text(action)),
+          ),
+        ],
       ),
     );
   }

@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/ui_helpers.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../data/chat_service.dart';
 import 'chat_thread_page.dart';
 
@@ -49,7 +51,11 @@ class _ChatPageState extends State<ChatPage> {
 
   Future<void> _load() async {
     final list = await _service.contacts();
-    if (mounted) setState(() => _contacts = list);
+    if (mounted) {
+      setState(() {
+        _contacts = list;
+      });
+    }
   }
 
   void _onEvent(ChatEvent event) {
@@ -67,98 +73,119 @@ class _ChatPageState extends State<ChatPage> {
     _load();
   }
 
+  String _statusOf(ChatContact c) {
+    if (_service.connOf(c.contactId) != null) return 'متصل الآن';
+    if (c.endpointId == null) return 'لا يوجد عنوان اتصال';
+    final last = c.lastMessageAt;
+    return last == null ? 'لا رسائل بعد' : 'آخر رسالة ${formatTime(last)}';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final query = _search.text.trim();
     final shown = _contacts.where((c) {
       if (_verifiedOnly && !c.verified) return false;
       return query.isEmpty || c.displayName.contains(query);
     }).toList();
+    final address = _address;
     return Scaffold(
       appBar: AppBar(title: const Text('المحادثة')),
-      body: Column(
+      body: PageList(
         children: [
           if (_startError != null)
-            MaterialBanner(
-              content: Text(_startError!),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    setState(() => _startError = null);
-                    _start();
-                  },
-                  child: const Text('إعادة المحاولة'),
-                ),
-              ],
-            ),
-          if (_address != null)
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.wifi_tethering),
-              title: const Text('عنوان اتصالي'),
-              subtitle: Text(
-                _address!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textDirection: TextDirection.ltr,
-              ),
-              trailing: IconButton(
-                tooltip: 'نسخ',
-                icon: const Icon(Icons.copy),
-                onPressed: () => copyText(context, _address!, 'العنوان'),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Row(
+            ResultPanel.rejected(
+              title: 'لم تبدأ المحادثة',
+              subtitle: _startError,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _search,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'بحث',
-                      prefixIcon: Icon(Icons.search),
-                      isDense: true,
-                      border: OutlineInputBorder(),
-                    ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: () {
+                      setState(() => _startError = null);
+                      _start();
+                    },
+                    child: const Text('إعادة المحاولة'),
                   ),
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('الموثّقون'),
-                  selected: _verifiedOnly,
-                  onSelected: (v) => setState(() => _verifiedOnly = v),
                 ),
               ],
             ),
-          ),
-          Expanded(
-            child: shown.isEmpty
-                ? const Center(child: Text('لا توجد جهات اتصال'))
-                : ListView(
-                    children: [
-                      for (final c in shown)
-                        ListTile(
-                          leading: CircleAvatar(
-                            child: Text(c.displayName.characters.first),
+          if (address != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'عنوان اتصالي',
+                            style: theme.textTheme.titleSmall,
                           ),
-                          title: Text(c.displayName),
-                          subtitle: Text(
-                            c.endpointId == null
-                                ? 'لا يوجد عنوان اتصال'
-                                : (c.lastMessageAt ?? 'لا رسائل بعد'),
-                            maxLines: 1,
+                          SizedBox(
+                            width: double.infinity,
+                            child: Text(
+                              address,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textDirection: TextDirection.ltr,
+                              style: AppTheme.mono.copyWith(fontSize: 12),
+                            ),
                           ),
-                          trailing: Icon(
-                            c.verified ? Icons.verified : Icons.help_outline,
-                            size: 18,
-                          ),
-                          onTap: () => _open(c),
-                        ),
-                    ],
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'نسخ العنوان',
+                      icon: const Icon(Icons.copy),
+                      onPressed: () => copyText(context, address, 'العنوان'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    hintText: 'بحث بالاسم',
+                    prefixIcon: Icon(Icons.search),
+                    isDense: true,
                   ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilterChip(
+                label: const Text('الموثّقون'),
+                selected: _verifiedOnly,
+                onSelected: (v) => setState(() => _verifiedOnly = v),
+              ),
+            ],
           ),
+          const SizedBox(height: 8),
+          if (shown.isEmpty)
+            EmptyHint(
+              icon: Icons.chat_bubble_outline,
+              text: _contacts.isEmpty
+                  ? 'لا توجد جهات اتصال. استورد مفتاحًا من صفحة المفاتيح ثم عد إلى هنا.'
+                  : 'لا نتائج مطابقة.',
+            ),
+          for (final c in shown)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                child: Text(c.displayName.characters.first),
+              ),
+              title: Text(c.displayName),
+              subtitle: Text(_statusOf(c), maxLines: 1),
+              trailing: TrustBadge(verified: c.verified),
+              onTap: () => _open(c),
+            ),
         ],
       ),
     );

@@ -5,7 +5,7 @@
     <!-- مسح QR للمفتاح العام فقط (FR-06) -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <application
-        android:label="al_haris"
+        android:label="الحارس"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

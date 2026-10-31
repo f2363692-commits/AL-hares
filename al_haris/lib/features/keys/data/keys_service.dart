@@ -1,5 +1,7 @@
+import '../../../core/session/app_session.dart';
 import '../../../src/rust/api/contacts.dart' as contacts;
 import '../../../src/rust/api/keys.dart' as keys;
+import '../../../src/rust/api/session.dart' as session;
 
 export '../../../src/rust/api/contacts.dart' show ContactInfo, KeyPreview;
 export '../../../src/rust/api/keys.dart' show KeyInfo;
@@ -22,6 +24,12 @@ class KeysService {
       trimmed.substring(qrPrefix.length, newline).trim(),
       trimmed.substring(newline + 1),
     );
+  }
+
+  /// هل هذا هو المفتاح المفتوح في الجلسة الحالية؟
+  static bool isSessionKey(int id) {
+    final key = AppSession.instance.key;
+    return key != null && session.unlockedKeyId(key: key) == id;
   }
 
   static Future<keys.KeyInfo> createIdentity(

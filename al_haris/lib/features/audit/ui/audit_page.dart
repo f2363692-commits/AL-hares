@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/utils/files.dart';
 import '../../../core/utils/ui_helpers.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../data/audit_service.dart';
 
 /// السجل: قائمة زمنية مع فلتر وتصدير CSV (UC-10, FR-31).
@@ -20,7 +21,9 @@ class _AuditPageState extends State<AuditPage> {
   Future<List<AuditEntry>> _query() =>
       AuditService.list(op: _op, from: _range?.start, to: _range?.end);
 
-  void _reload() => setState(() => _entries = _query());
+  void _reload() => setState(() {
+    _entries = _query();
+  });
 
   Future<void> _pickRange() async {
     final now = DateTime.now();
@@ -64,76 +67,71 @@ class _AuditPageState extends State<AuditPage> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String?>(
-                    initialValue: _op,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'النوع',
-                      isDense: true,
-                      border: OutlineInputBorder(),
+      body: FutureBuilder(
+        future: _entries,
+        builder: (context, snap) {
+          return PageList(
+            children: [
+              DropdownButtonFormField<String?>(
+                initialValue: _op,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'نوع العملية'),
+                items: [
+                  const DropdownMenuItem(
+                    value: null,
+                    child: Text('كل العمليات'),
+                  ),
+                  for (final e in AuditService.operations.entries)
+                    DropdownMenuItem(value: e.key, child: Text(e.value)),
+                ],
+                onChanged: (v) {
+                  _op = v;
+                  _reload();
+                },
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _pickRange,
+                      icon: const Icon(Icons.date_range),
+                      label: Text(
+                        _range == null
+                            ? 'كل التواريخ'
+                            : '${_date(_range!.start)} إلى ${_date(_range!.end)}',
+                      ),
                     ),
-                    items: [
-                      const DropdownMenuItem(value: null, child: Text('الكل')),
-                      for (final e in AuditService.operations.entries)
-                        DropdownMenuItem(value: e.key, child: Text(e.value)),
-                    ],
-                    onChanged: (v) {
-                      _op = v;
-                      _reload();
-                    },
                   ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: _pickRange,
-                  icon: const Icon(Icons.date_range),
-                  label: Text(
-                    _range == null
-                        ? 'التاريخ'
-                        : '${_date(_range!.start)} – ${_date(_range!.end)}',
-                  ),
-                ),
-                if (_range != null)
-                  IconButton(
-                    tooltip: 'إزالة فلتر التاريخ',
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      _range = null;
-                      _reload();
-                    },
-                  ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: FutureBuilder(
-              future: _entries,
-              builder: (context, snap) {
-                if (snap.hasError) {
-                  return Center(child: Text(errorText(snap.error!)));
-                }
-                if (!snap.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final entries = snap.data!;
-                if (entries.isEmpty) {
-                  return const Center(child: Text('لا توجد عمليات'));
-                }
-                return ListView.builder(
-                  itemCount: entries.length,
-                  itemBuilder: (context, i) => AuditTile(entries[i]),
-                );
-              },
-            ),
-          ),
-        ],
+                  if (_range != null)
+                    IconButton(
+                      tooltip: 'إزالة فلتر التاريخ',
+                      icon: const Icon(Icons.close),
+                      onPressed: () {
+                        _range = null;
+                        _reload();
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (snap.hasError)
+                ResultPanel.rejected(
+                  title: 'تعذّرت قراءة السجل',
+                  subtitle: errorText(snap.error!),
+                )
+              else if (!snap.hasData)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (snap.data!.isEmpty)
+                const EmptyHint(icon: Icons.history, text: 'لا توجد عمليات')
+              else
+                for (final entry in snap.data!) AuditTile(entry),
+            ],
+          );
+        },
       ),
     );
   }
@@ -149,21 +147,23 @@ class AuditTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ok = entry.status == 'success';
     final colors = Theme.of(context).colorScheme;
-    final local = DateTime.tryParse(entry.occurredAt)?.toLocal();
-    final time = local == null
-        ? entry.occurredAt
-        : '${local.year}/${local.month}/${local.day} '
-              '${local.hour.toString().padLeft(2, '0')}:'
-              '${local.minute.toString().padLeft(2, '0')}';
+    final sha = entry.fileSha256;
     return ListTile(
       dense: true,
+      contentPadding: EdgeInsets.zero,
       leading: Icon(
         ok ? Icons.check_circle_outline : Icons.error_outline,
-        color: ok ? colors.primary : colors.error,
+        color: ok ? colors.tertiary : colors.error,
       ),
-      title: Text(AuditService.label(entry.operationType)),
+      title: Text(
+        ok
+            ? AuditService.label(entry.operationType)
+            : '${AuditService.label(entry.operationType)} (فشلت)',
+      ),
       subtitle: Text(
-        entry.fileSha256 == null ? time : '$time\n${entry.fileSha256}',
+        sha == null
+            ? formatTime(entry.occurredAt)
+            : '${formatTime(entry.occurredAt)}\nSHA-256: $sha',
         style: const TextStyle(fontSize: 11),
       ),
     );

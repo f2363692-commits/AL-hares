@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../core/utils/files.dart';
 import '../../../core/utils/ui_helpers.dart';
 import '../../../core/widgets/protection_picker.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../data/stego_service.dart';
 
 /// صفحة الإخفاء بتبويبي الإخفاء والاستخراج (Fig. 3-11, 3-12).
@@ -24,30 +25,12 @@ class StegoPage extends StatelessWidget {
               Tab(text: 'استخراج'),
             ],
           ),
-          Expanded(child: TabBarView(children: [_HideTab(), _ExtractTab()])),
-        ],
-      ),
-    );
-  }
-}
-
-/// تنبيه ثابت: الضغط يمحو البيانات المخفية.
-class _Notice extends StatelessWidget {
-  const _Notice();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline, size: 18),
-          const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              'أرسل الملف كمستند لا كصورة/مقطع — الضغط يمحو البيانات. '
-              'وبعض التطبيقات تحذف المحارف الخفية.',
-              style: Theme.of(context).textTheme.bodySmall,
+            child: TabBarView(
+              children: [
+                KeepAliveTab(child: _HideTab()),
+                KeepAliveTab(child: _ExtractTab()),
+              ],
             ),
           ),
         ],
@@ -55,6 +38,12 @@ class _Notice extends StatelessWidget {
     );
   }
 }
+
+/// تنبيه ثابت: الضغط يمحو البيانات المخفية.
+const _notice = NoteLine(
+  'أرسل الملف كمستند لا كصورة أو مقطع، فالضغط يمحو البيانات. '
+  'وبعض التطبيقات تحذف المحارف الخفية.',
+);
 
 enum _Media { png, wav, avi, text, polyglot }
 
@@ -104,16 +93,18 @@ class _HideTabState extends State<_HideTab> {
     if (file == null) return;
     try {
       final capacity = await StegoService.capacity(file.path, _kind);
+      if (!mounted) return;
       setState(() {
         _carrier = file;
         _capacity = capacity;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _carrier = null;
         _capacity = null;
       });
-      if (mounted) showError(context, e);
+      showError(context, e);
     }
   }
 
@@ -121,9 +112,6 @@ class _HideTabState extends State<_HideTab> {
     if (_step == 0) {
       if (_payloadIsText && _secret.text.isEmpty) return 'اكتب النص السري';
       if (!_payloadIsText && _payloadFile == null) return 'اختر الملف';
-      if (_media == _Media.text && !_payloadIsText) {
-        return 'وسيط النص يخفي نصًا فقط';
-      }
     } else if (_step == 1) {
       if (_media == _Media.text) {
         if (!_payloadIsText) return 'وسيط النص يخفي نصًا فقط';
@@ -143,6 +131,7 @@ class _HideTabState extends State<_HideTab> {
     }
     if (_step == 0) {
       final list = await StegoService.listContacts();
+      if (!mounted) return;
       setState(() {
         _contacts = list;
         _step = 1;
@@ -168,7 +157,7 @@ class _HideTabState extends State<_HideTab> {
           _secret.text,
           _protection,
         );
-        setState(() => _outText = out);
+        if (mounted) setState(() => _outText = out);
       } else {
         final (path, metrics) = await StegoService.hide(
           carrierPath: _carrier!.path,
@@ -177,10 +166,12 @@ class _HideTabState extends State<_HideTab> {
           filePath: _payloadIsText ? null : _payloadFile!.path,
           protection: _protection,
         );
-        setState(() {
-          _outPath = path;
-          _metrics = metrics;
-        });
+        if (mounted) {
+          setState(() {
+            _outPath = path;
+            _metrics = metrics;
+          });
+        }
       }
     } catch (e) {
       if (mounted) showError(context, e);
@@ -207,55 +198,32 @@ class _HideTabState extends State<_HideTab> {
   @override
   Widget build(BuildContext context) {
     if (_outPath != null || _outText != null) return _result();
-    return Column(
-      children: [
-        const _Notice(),
-        Expanded(
-          child: Stepper(
-            currentStep: _step,
-            controlsBuilder: (context, details) {
-              return Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(
-                  children: [
-                    FilledButton(
-                      onPressed: _busy ? null : _next,
-                      child: _busy
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(_step == 2 ? 'إخفاء' : 'التالي'),
-                    ),
-                    if (_step > 0)
-                      TextButton(
-                        onPressed: _busy ? null : () => setState(() => _step--),
-                        child: const Text('رجوع'),
-                      ),
-                  ],
-                ),
-              );
-            },
-            steps: [
-              Step(
-                title: const Text('ماذا تُخفي؟'),
-                isActive: true,
-                content: _payloadStep(),
-              ),
-              Step(
-                title: const Text('الوسيط'),
-                isActive: _step >= 1,
-                content: _carrierStep(),
-              ),
-              Step(
-                title: const Text('الحماية'),
-                isActive: _step >= 2,
-                content: ProtectionPicker(
-                  controller: _protection,
-                  contacts: _contacts,
-                ),
-              ),
-            ],
+    return GuidedStepper(
+      currentStep: _step,
+      controlsBuilder: (context, details) => StepActions(
+        label: _step == 2 ? 'إخفاء البيانات' : 'التالي',
+        onNext: _next,
+        onBack: _step > 0 ? () => setState(() => _step--) : null,
+        busy: _busy,
+      ),
+      steps: [
+        guidedStep(
+          title: const Text('ماذا تُخفي؟'),
+          isActive: true,
+          content: _payloadStep(),
+        ),
+        guidedStep(
+          title: const Text('أين تُخفيه؟'),
+          isActive: _step >= 1,
+          content: _carrierStep(),
+        ),
+        guidedStep(
+          title: const Text('الحماية'),
+          subtitle: const Text('التشفير إلزامي قبل الإخفاء'),
+          isActive: _step >= 2,
+          content: ProtectionPicker(
+            controller: _protection,
+            contacts: _contacts,
           ),
         ),
       ],
@@ -280,16 +248,15 @@ class _HideTabState extends State<_HideTab> {
             controller: _secret,
             minLines: 2,
             maxLines: 5,
-            decoration: const InputDecoration(
-              labelText: 'النص السري',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'النص السري'),
           )
         else
           OutlinedButton.icon(
             onPressed: () async {
               final file = await pickOneFile();
-              if (file != null) setState(() => _payloadFile = file);
+              if (file != null && mounted) {
+                setState(() => _payloadFile = file);
+              }
             },
             icon: const Icon(Icons.attach_file),
             label: Text(_payloadFile?.name ?? 'اختيار ملف'),
@@ -299,15 +266,14 @@ class _HideTabState extends State<_HideTab> {
   }
 
   Widget _carrierStep() {
+    final capacity = _capacity;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DropdownButtonFormField<_Media>(
+          isExpanded: true,
           initialValue: _media,
-          decoration: const InputDecoration(
-            labelText: 'نوع الوسيط',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'نوع الوسيط'),
           items: const [
             DropdownMenuItem(value: _Media.png, child: Text('صورة PNG')),
             DropdownMenuItem(value: _Media.wav, child: Text('صوت WAV')),
@@ -316,7 +282,10 @@ class _HideTabState extends State<_HideTab> {
               child: Text('فيديو AVI غير مضغوط'),
             ),
             DropdownMenuItem(value: _Media.text, child: Text('نص')),
-            DropdownMenuItem(value: _Media.polyglot, child: Text('Polyglot')),
+            DropdownMenuItem(
+              value: _Media.polyglot,
+              child: Text('Polyglot (إلحاق بصورة PNG)'),
+            ),
           ],
           onChanged: (v) => setState(() {
             _media = v!;
@@ -332,7 +301,7 @@ class _HideTabState extends State<_HideTab> {
             maxLines: 5,
             decoration: const InputDecoration(
               labelText: 'نص الغطاء',
-              border: OutlineInputBorder(),
+              hintText: 'نص عادي يظهر للجميع',
             ),
           )
         else ...[
@@ -345,96 +314,102 @@ class _HideTabState extends State<_HideTab> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                _capacity == null
+                capacity == null
                     ? 'لا حد للحجم من الوسيط'
-                    : 'السعة المتاحة: $_capacity بايت',
+                    : 'السعة المتاحة: ${_formatBytes(capacity)}',
               ),
             ),
         ],
+        const SizedBox(height: 12),
+        _notice,
       ],
     );
   }
 
+  String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes بايت';
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(1)} كيلوبايت';
+    }
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} ميغابايت';
+  }
+
   String _number(double? value) {
-    if (value == null) return '—';
-    if (value.isInfinite) return '∞';
+    if (value == null) return 'لا ينطبق';
+    if (value.isInfinite) return 'لا نهائي';
     return value.toStringAsFixed(4);
+  }
+
+  Widget _metricRow(String name, double? value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(child: Text(name)),
+          Text(_number(value), textDirection: TextDirection.ltr),
+        ],
+      ),
+    );
   }
 
   Widget _result() {
     final path = _outPath;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final outText = _outText;
+    final metrics = _metrics;
+    return PageList(
       children: [
-        const ListTile(
-          leading: Icon(Icons.check_circle_outline),
-          title: Text('تم الإخفاء'),
+        ResultPanel.sealed(
+          title: 'أُخفيت البيانات بعد تشفيرها',
+          subtitle: outText != null
+              ? 'النص يبدو كالغطاء تمامًا. انسخه كاملًا.'
+              : ltrIsolate(path!.split(Platform.pathSeparator).last),
+          children: [
+            if (outText != null) SelectableText(outText),
+            if (metrics != null) ...[
+              _metricRow('MSE', metrics.mse),
+              _metricRow('PSNR (dB)', metrics.psnr),
+              _metricRow('SSIM', metrics.ssim),
+              _metricRow('BER', metrics.ber),
+            ],
+          ],
         ),
-        if (_outText != null) ...[
-          Text(
-            'النص الناتج يبدو كالغطاء تمامًا. انسخه كاملًا.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 8),
-          SelectableText(_outText!),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            onPressed: () => copyText(context, _outText!, 'النص'),
-            icon: const Icon(Icons.copy),
-            label: const Text('نسخ'),
-          ),
-          if (canShareText)
-            TextButton.icon(
-              onPressed: () => shareText(_outText!),
-              icon: const Icon(Icons.share),
-              label: const Text('مشاركة'),
-            ),
-        ],
-        if (path != null) ...[
-          SelectableText(path),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            onPressed: () async {
-              try {
-                await shareOrSaveFile(
-                  path,
-                  path.split(Platform.pathSeparator).last,
-                );
-              } catch (e) {
-                if (mounted) showError(context, e);
-              }
-            },
-            icon: const Icon(Icons.share),
-            label: Text(Platform.isAndroid ? 'مشاركة' : 'حفظ نسخة باسم…'),
-          ),
-        ],
-        if (_metrics != null) ...[
-          const Divider(height: 32),
-          Text('مقاييس الجودة', style: Theme.of(context).textTheme.titleMedium),
-          ListTile(
-            dense: true,
-            title: const Text('MSE'),
-            trailing: Text(_number(_metrics!.mse)),
-          ),
-          ListTile(
-            dense: true,
-            title: const Text('PSNR (dB)'),
-            trailing: Text(_number(_metrics!.psnr)),
-          ),
-          ListTile(
-            dense: true,
-            title: const Text('SSIM'),
-            trailing: Text(_number(_metrics!.ssim)),
-          ),
-          ListTile(
-            dense: true,
-            title: const Text('BER'),
-            trailing: Text(_number(_metrics!.ber)),
-          ),
-        ],
-        const SizedBox(height: 8),
-        const _Notice(),
-        TextButton(onPressed: _restart, child: const Text('إخفاء جديد')),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (outText != null) ...[
+              FilledButton.icon(
+                onPressed: () => copyText(context, outText, 'النص'),
+                icon: const Icon(Icons.copy),
+                label: const Text('نسخ النص'),
+              ),
+              if (canShareText)
+                OutlinedButton.icon(
+                  onPressed: () => shareText(outText),
+                  icon: const Icon(Icons.share),
+                  label: const Text('مشاركة'),
+                ),
+            ],
+            if (path != null)
+              FilledButton.icon(
+                onPressed: () async {
+                  try {
+                    await shareOrSaveFile(
+                      path,
+                      path.split(Platform.pathSeparator).last,
+                    );
+                  } catch (e) {
+                    if (mounted) showError(context, e);
+                  }
+                },
+                icon: const Icon(Icons.ios_share),
+                label: Text(exportLabel),
+              ),
+            TextButton(onPressed: _restart, child: const Text('إخفاء جديد')),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _notice,
       ],
     );
   }
@@ -455,6 +430,7 @@ class _ExtractTabState extends State<_ExtractTab> {
   bool _usePassword = true;
   bool _busy = false;
   ExtractedPayload? _result;
+  String? _error;
 
   @override
   void dispose() {
@@ -471,6 +447,7 @@ class _ExtractTabState extends State<_ExtractTab> {
     setState(() {
       _busy = true;
       _result = null;
+      _error = null;
     });
     final password = _usePassword ? _password.text : null;
     try {
@@ -478,9 +455,9 @@ class _ExtractTabState extends State<_ExtractTab> {
           ? await StegoService.extractFile(_file!.path, password: password)
           : await StegoService.extractText(_text.text, password: password);
       _password.clear();
-      setState(() => _result = result);
+      if (mounted) setState(() => _result = result);
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (mounted) setState(() => _error = errorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -489,8 +466,7 @@ class _ExtractTabState extends State<_ExtractTab> {
   @override
   Widget build(BuildContext context) {
     final result = _result;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return PageList(
       children: [
         SegmentedButton<bool>(
           segments: const [
@@ -505,37 +481,33 @@ class _ExtractTabState extends State<_ExtractTab> {
           OutlinedButton.icon(
             onPressed: () async {
               final file = await pickOneFile();
-              if (file != null) setState(() => _file = file);
+              if (file != null && mounted) setState(() => _file = file);
             },
             icon: const Icon(Icons.file_open_outlined),
             label: Text(_file?.name ?? 'اختيار ملف'),
           )
-        else
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _text,
-                minLines: 3,
-                maxLines: 6,
-                decoration: const InputDecoration(
-                  labelText: 'النص',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: () async {
-                    final data = await Clipboard.getData(Clipboard.kTextPlain);
-                    if (data?.text != null) _text.text = data!.text!;
-                  },
-                  icon: const Icon(Icons.paste),
-                  label: const Text('لصق'),
-                ),
-              ),
-            ],
+        else ...[
+          TextField(
+            controller: _text,
+            minLines: 3,
+            maxLines: 6,
+            decoration: const InputDecoration(
+              labelText: 'النص',
+              alignLabelWithHint: true,
+            ),
           ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () async {
+                final data = await Clipboard.getData(Clipboard.kTextPlain);
+                if (data?.text != null) _text.text = data!.text!;
+              },
+              icon: const Icon(Icons.paste),
+              label: const Text('لصق'),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         OpenMethodPicker(
           usePassword: _usePassword,
@@ -543,43 +515,47 @@ class _ExtractTabState extends State<_ExtractTab> {
           password: _password,
         ),
         const SizedBox(height: 16),
-        FilledButton(
-          onPressed: _busy ? null : _run,
-          child: _busy
-              ? const SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('استخراج'),
-        ),
-        if (result != null) ...[
-          const Divider(height: 32),
-          if (result.text != null) ...[
-            const Text('النص المخفي:'),
-            const SizedBox(height: 8),
-            SelectableText(result.text!),
-            TextButton.icon(
-              onPressed: () => copyText(context, result.text!, 'النص'),
-              icon: const Icon(Icons.copy),
-              label: const Text('نسخ'),
-            ),
-          ],
-          if (result.savedPath != null) ...[
-            Text('حُفظ الملف "${result.name}" في:'),
-            SelectableText(result.savedPath!),
-            TextButton.icon(
-              onPressed: () async {
-                try {
-                  await shareOrSaveFile(result.savedPath!, result.name);
-                } catch (e) {
-                  if (context.mounted) showError(context, e);
-                }
-              },
-              icon: const Icon(Icons.share),
-              label: Text(Platform.isAndroid ? 'مشاركة' : 'حفظ نسخة باسم…'),
-            ),
-          ],
-        ],
+        BusyButton(label: 'استخراج البيانات', onPressed: _run, busy: _busy),
+        const SizedBox(height: 16),
+        if (_error != null)
+          ResultPanel.rejected(title: 'لم تُستخرج البيانات', subtitle: _error),
+        if (result != null && result.text != null)
+          ResultPanel.sealed(
+            title: 'استُخرج النص المخفي',
+            children: [
+              SelectableText(result.text!),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => copyText(context, result.text!, 'النص'),
+                  icon: const Icon(Icons.copy),
+                  label: const Text('نسخ النص'),
+                ),
+              ),
+            ],
+          ),
+        if (result != null && result.savedPath != null)
+          ResultPanel.sealed(
+            title: 'استُخرج الملف',
+            subtitle: ltrIsolate(result.name),
+            children: [
+              PathText(result.savedPath!),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () async {
+                    try {
+                      await shareOrSaveFile(result.savedPath!, result.name);
+                    } catch (e) {
+                      if (context.mounted) showError(context, e);
+                    }
+                  },
+                  icon: const Icon(Icons.ios_share),
+                  label: Text(exportLabel),
+                ),
+              ),
+            ],
+          ),
       ],
     );
   }

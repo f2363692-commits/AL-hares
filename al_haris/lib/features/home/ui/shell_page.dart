@@ -11,6 +11,7 @@ import '../../stego/ui/stego_page.dart';
 import 'home_page.dart';
 
 /// الهيكل العام: خمسة أقسام، والمحادثة والسجل والإعدادات من الشريط العلوي.
+/// شريط سفلي على الجوال، وشريط جانبي على الشاشات العريضة.
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key});
 
@@ -18,16 +19,26 @@ class ShellPage extends StatefulWidget {
   State<ShellPage> createState() => _ShellPageState();
 }
 
+class _Section {
+  const _Section(this.label, this.icon, this.selected);
+  final String label;
+  final IconData icon;
+  final IconData selected;
+}
+
 class _ShellPageState extends State<ShellPage> {
+  static const _railBreakpoint = 840.0;
+  static const _sections = [
+    _Section('الرئيسية', Icons.home_outlined, Icons.home),
+    _Section('المفاتيح', Icons.key_outlined, Icons.key),
+    _Section('الرسائل', Icons.mail_lock_outlined, Icons.mail_lock),
+    _Section('الإخفاء', Icons.image_outlined, Icons.image),
+    _Section('الحاويات', Icons.folder_zip_outlined, Icons.folder_zip),
+  ];
+
   int _index = 0;
 
-  static const _titles = [
-    'الرئيسية',
-    'المفاتيح',
-    'الرسائل',
-    'الإخفاء',
-    'الحاويات',
-  ];
+  void _select(int i) => setState(() => _index = i);
 
   void _push(Widget page) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
@@ -35,20 +46,24 @@ class _ShellPageState extends State<ShellPage> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      HomePage(
-        visible: _index == 0,
-        onNavigate: (i) => setState(() => _index = i),
-        onOpenChat: () => _push(const ChatPage()),
-      ),
-      const KeysPage(),
-      const MessagingPage(),
-      const StegoPage(),
-      const ContainersPage(),
-    ];
+    final wide = MediaQuery.sizeOf(context).width >= _railBreakpoint;
+    final body = IndexedStack(
+      index: _index,
+      children: [
+        HomePage(
+          visible: _index == 0,
+          onNavigate: _select,
+          onOpenChat: () => _push(const ChatPage()),
+        ),
+        const KeysPage(),
+        const MessagingPage(),
+        const StegoPage(),
+        const ContainersPage(),
+      ],
+    );
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_index]),
+        title: Text(_sections[_index].label),
         actions: [
           IconButton(
             tooltip: 'المحادثة',
@@ -70,35 +85,44 @@ class _ShellPageState extends State<ShellPage> {
             icon: const Icon(Icons.lock_outline),
             onPressed: AppSession.instance.lock,
           ),
+          const SizedBox(width: 4),
         ],
       ),
-      body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            label: 'الرئيسية',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.key_outlined),
-            label: 'المفاتيح',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.mail_lock_outlined),
-            label: 'الرسائل',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.image_outlined),
-            label: 'الإخفاء',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.folder_zip_outlined),
-            label: 'الحاويات',
-          ),
-        ],
-      ),
+      body: wide
+          ? Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: _index,
+                  onDestinationSelected: _select,
+                  labelType: NavigationRailLabelType.all,
+                  destinations: [
+                    for (final s in _sections)
+                      NavigationRailDestination(
+                        icon: Icon(s.icon),
+                        selectedIcon: Icon(s.selected),
+                        label: Text(s.label),
+                      ),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: body),
+              ],
+            )
+          : body,
+      bottomNavigationBar: wide
+          ? null
+          : NavigationBar(
+              selectedIndex: _index,
+              onDestinationSelected: _select,
+              destinations: [
+                for (final s in _sections)
+                  NavigationDestination(
+                    icon: Icon(s.icon),
+                    selectedIcon: Icon(s.selected),
+                    label: s.label,
+                  ),
+              ],
+            ),
     );
   }
 }

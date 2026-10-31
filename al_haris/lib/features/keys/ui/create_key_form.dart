@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/utils/ui_helpers.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../data/keys_service.dart';
 
 /// نموذج إنشاء مفتاح: كلمة المرور إلزامية (FR-01, FR-02).
@@ -41,7 +42,7 @@ class _CreateKeyFormState extends State<CreateKeyForm> {
       _owner.clear();
       _password.clear();
       _confirm.clear();
-      if (mounted) showInfo(context, 'تم إنشاء المفتاح');
+      if (mounted) showInfo(context, 'أُنشئ المفتاح');
       widget.onCreated();
     } catch (e) {
       if (mounted) showError(context, e);
@@ -60,60 +61,46 @@ class _CreateKeyFormState extends State<CreateKeyForm> {
         children: [
           TextFormField(
             controller: _owner,
-            enabled: !_busy,
-            decoration: const InputDecoration(
-              labelText: 'اسم المالك',
-              border: OutlineInputBorder(),
-            ),
+            readOnly: _busy,
+            decoration: const InputDecoration(labelText: 'اسم المالك'),
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? 'أدخل الاسم' : null,
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<int>(
+            isExpanded: true,
             initialValue: _bits,
-            decoration: const InputDecoration(
-              labelText: 'طول المفتاح',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'طول المفتاح'),
             items: const [
-              DropdownMenuItem(value: 2048, child: Text('2048 بت (افتراضي)')),
+              DropdownMenuItem(
+                value: 2048,
+                child: Text('2048 بت (مناسب لمعظم الاستخدامات)'),
+              ),
               DropdownMenuItem(value: 3072, child: Text('3072 بت')),
               DropdownMenuItem(value: 4096, child: Text('4096 بت (أبطأ)')),
             ],
             onChanged: _busy ? null : (v) => setState(() => _bits = v!),
           ),
           const SizedBox(height: 12),
-          TextFormField(
+          PasswordField(
             controller: _password,
-            enabled: !_busy,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'كلمة المرور',
-              border: OutlineInputBorder(),
-            ),
+            label: 'كلمة المرور',
+            readOnly: _busy,
             validator: (v) =>
                 (v == null || v.length < 8) ? 'ثمانية أحرف على الأقل' : null,
           ),
           const SizedBox(height: 12),
-          TextFormField(
+          PasswordField(
             controller: _confirm,
-            enabled: !_busy,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'تأكيد كلمة المرور',
-              border: OutlineInputBorder(),
-            ),
+            label: 'تأكيد كلمة المرور',
+            readOnly: _busy,
             validator: (v) => v != _password.text ? 'غير متطابقة' : null,
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _busy ? null : _create,
-            child: _busy
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('إنشاء المفتاح'),
+          BusyButton(
+            label: _busy ? 'جارٍ إنشاء المفتاح' : 'إنشاء المفتاح',
+            onPressed: _create,
+            busy: _busy,
           ),
         ],
       ),
