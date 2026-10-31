@@ -17,6 +17,7 @@ pub enum CarrierKind {
     Png,
     Wav,
     Polyglot,
+    Avi,
 }
 
 impl From<CarrierKind> for Carrier {
@@ -25,6 +26,7 @@ impl From<CarrierKind> for Carrier {
             CarrierKind::Png => Carrier::PngLsb,
             CarrierKind::Wav => Carrier::Wav,
             CarrierKind::Polyglot => Carrier::Polyglot,
+            CarrierKind::Avi => Carrier::Avi,
         }
     }
 }

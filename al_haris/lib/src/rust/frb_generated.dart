@@ -74,7 +74,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => -828511630;
+  int get rustContentHash => -2024736340;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -262,6 +262,12 @@ abstract class RustLibApi extends BaseApi {
   PlatformInt64 crateApiSessionUnlockedKeyId({required UnlockedKey key});
 
   bool crateApiChatValidateEndpoint({required String endpointId});
+
+  Future<void> crateApiContainersVerifyAndDeleteSources({
+    required String containerPath,
+    required String password,
+    required List<String> sources,
+  });
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_UnlockedKey;
@@ -1809,6 +1815,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "validate_endpoint",
         argNames: ["endpointId"],
+      );
+
+  @override
+  Future<void> crateApiContainersVerifyAndDeleteSources({
+    required String containerPath,
+    required String password,
+    required List<String> sources,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(containerPath, serializer);
+          sse_encode_String(password, serializer);
+          sse_encode_list_String(sources, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 49,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiContainersVerifyAndDeleteSourcesConstMeta,
+        argValues: [containerPath, password, sources],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiContainersVerifyAndDeleteSourcesConstMeta =>
+      const TaskConstMeta(
+        debugName: "verify_and_delete_sources",
+        argNames: ["containerPath", "password", "sources"],
       );
 
   RustArcIncrementStrongCountFnType

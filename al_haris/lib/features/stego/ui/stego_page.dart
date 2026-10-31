@@ -56,7 +56,7 @@ class _Notice extends StatelessWidget {
   }
 }
 
-enum _Media { png, wav, text, polyglot }
+enum _Media { png, wav, avi, text, polyglot }
 
 /// ثلاث خطوات: الحمولة ← الوسيط ← الحماية (NFR-08).
 class _HideTab extends StatefulWidget {
@@ -94,6 +94,7 @@ class _HideTabState extends State<_HideTab> {
 
   CarrierKind get _kind => switch (_media) {
     _Media.wav => CarrierKind.wav,
+    _Media.avi => CarrierKind.avi,
     _Media.polyglot => CarrierKind.polyglot,
     _ => CarrierKind.png,
   };
@@ -310,6 +311,10 @@ class _HideTabState extends State<_HideTab> {
           items: const [
             DropdownMenuItem(value: _Media.png, child: Text('صورة PNG')),
             DropdownMenuItem(value: _Media.wav, child: Text('صوت WAV')),
+            DropdownMenuItem(
+              value: _Media.avi,
+              child: Text('فيديو AVI غير مضغوط'),
+            ),
             DropdownMenuItem(value: _Media.text, child: Text('نص')),
             DropdownMenuItem(value: _Media.polyglot, child: Text('Polyglot')),
           ],

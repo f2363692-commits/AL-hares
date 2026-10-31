@@ -38,6 +38,17 @@ class ContainersService {
     return out;
   }
 
+  /// يحذف الأصل بعد التحقق من فتح الحاوية (FR-25).
+  static Future<void> deleteSources(
+    String container,
+    String password,
+    List<String> sources,
+  ) => api.verifyAndDeleteSources(
+    containerPath: container,
+    password: password,
+    sources: sources,
+  );
+
   /// لا تُستبدل حاوية موجودة (الأصل لا يُلمس — NFR-10).
   static Future<String> _freePath(Directory dir, String name) async {
     final sep = Platform.pathSeparator;

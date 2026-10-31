@@ -122,6 +122,18 @@ pub fn image_metrics(
     })
 }
 
+/// مقاييس بايتات إطارات الفيديو؛ لا SSIM لها في Table 2-2.
+pub fn video_metrics(before: &[u8], after: &[u8], ber_value: f64) -> Result<Metrics> {
+    let to_f64 = |s: &[u8]| -> Vec<f64> { s.iter().map(|v| f64::from(*v)).collect() };
+    let m = mse(&to_f64(before), &to_f64(after))?;
+    Ok(Metrics {
+        mse: Some(m),
+        psnr: Some(psnr(m, 255.0)),
+        ssim: None,
+        ber: ber_value,
+    })
+}
+
 /// مقاييس الصوت 16-bit.
 pub fn audio_metrics(before: &[i16], after: &[i16], ber_value: f64) -> Result<Metrics> {
     let to_f64 = |s: &[i16]| -> Vec<f64> { s.iter().map(|v| f64::from(*v)).collect() };

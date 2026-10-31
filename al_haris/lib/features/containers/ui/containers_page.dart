@@ -228,6 +228,32 @@ class _CreateTabState extends State<_CreateTab> {
     );
   }
 
+  /// متاح لوضع كلمة المرور على Windows فقط: على Android المسارات نسخ مؤقتة،
+  /// ووضع المستلم لا يملك مفتاحًا يتحقق به من فتح الحاوية.
+  bool get _canDeleteSources => !Platform.isAndroid && _protection.usePassword;
+
+  Future<void> _deleteSources() async {
+    final ok = await confirm(
+      context,
+      'حذف الأصل',
+      'سنتحقق أولًا من أن الحاوية تُفتح، ثم نحذف الملفات الأصلية. '
+          'الحذف عادي وليس آمنًا: قد تبقى البيانات قابلة للاسترجاع على SSD '
+          'وذاكرة flash. هل تريد المتابعة؟',
+    );
+    if (!ok) return;
+    try {
+      await ContainersService.deleteSources(
+        _output!,
+        _protection.password.text,
+        _sources,
+      );
+      if (mounted) showInfo(context, 'تم التحقق وحذف الأصل');
+      setState(_sources.clear);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
   Widget _result() {
     final name = _output!.split(Platform.pathSeparator).last;
     return ListView(
@@ -250,6 +276,12 @@ class _CreateTabState extends State<_CreateTab> {
           icon: const Icon(Icons.share),
           label: Text(Platform.isAndroid ? 'مشاركة' : 'حفظ نسخة باسم…'),
         ),
+        if (_canDeleteSources && _sources.isNotEmpty)
+          TextButton.icon(
+            onPressed: _deleteSources,
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('حذف الأصل بعد التحقق'),
+          ),
         TextButton(onPressed: _restart, child: const Text('حاوية جديدة')),
       ],
     );

@@ -157,6 +157,14 @@ Future<void> main() async {
         expect(File('$out.tmp').existsSync(), isFalse);
       } finally {
         await restored.delete(recursive: true);
+        // حذف الأصل يرفض كلمة خاطئة ولا يمس الملفات (FR-25).
+        await expectLater(
+          ContainersService.deleteSources(out, 'bad-password', [folder.path]),
+          throwsA(anything),
+        );
+        expect(folder.existsSync(), isTrue);
+        await ContainersService.deleteSources(out, _password, [folder.path]);
+        expect(folder.existsSync(), isFalse);
         await File(out).delete();
         await source.delete(recursive: true);
       }

@@ -37,7 +37,11 @@ class StegoService {
   }) async {
     await ensureWithinLimit([carrierPath, ?filePath]);
     final dir = await outputDirectory();
-    final extension = kind == api.CarrierKind.wav ? 'wav' : 'png';
+    final extension = switch (kind) {
+      api.CarrierKind.wav => 'wav',
+      api.CarrierKind.avi => 'avi',
+      _ => 'png',
+    };
     final stamp = DateTime.now().millisecondsSinceEpoch;
     final out = '${dir.path}${Platform.pathSeparator}stego_$stamp.$extension';
     final metrics = await api.hidePayload(

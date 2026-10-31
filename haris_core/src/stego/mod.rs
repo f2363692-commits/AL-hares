@@ -3,6 +3,7 @@
 //! لا يوجد مسار للإخفاء بلا ختم: دوال التضمين تستقبل `Frame` فقط،
 //! ولا يُبنى `Frame` إلا من حمولة مختومة عبر `Frame::seal`.
 
+pub mod avi;
 pub mod detect;
 pub mod metrics;
 pub mod png;

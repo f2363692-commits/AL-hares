@@ -1,7 +1,7 @@
 //! كشف نوع الوسيط وواجهة embed/extract الموحّدة (FR-19).
 
 use super::metrics::{self, Metrics};
-use super::{Frame, Payload, open_blob, png, polyglot, text, wav};
+use super::{Frame, Payload, avi, open_blob, png, polyglot, text, wav};
 use crate::error::{HarisError, Result};
 use crate::sealed::{Protection, Unlock};
 
@@ -11,6 +11,7 @@ pub enum Carrier {
     Wav,
     Text,
     Polyglot,
+    Avi,
 }
 
 /// كشف الوسيط بالترتيب: Polyglot ← PNG ← WAV ← نص بمحارف خفية.
@@ -23,6 +24,9 @@ pub fn detect(bytes: &[u8]) -> Result<Carrier> {
     }
     if wav::is_wav(bytes) {
         return Ok(Carrier::Wav);
+    }
+    if avi::is_avi(bytes) {
+        return Ok(Carrier::Avi);
     }
     if let Ok(s) = std::str::from_utf8(bytes)
         && text::has_marker(s)
@@ -65,6 +69,16 @@ pub fn embed(
             let metrics = metrics::audio_metrics(&before, &after, ber)?;
             Ok(Embedded { bytes, metrics })
         }
+        Carrier::Avi => {
+            let bytes = avi::embed(carrier_bytes, &frame)?;
+            let ber = metrics::ber(original, &avi::extract(&bytes)?);
+            let metrics = metrics::video_metrics(
+                &avi::frame_bytes(carrier_bytes)?,
+                &avi::frame_bytes(&bytes)?,
+                ber,
+            )?;
+            Ok(Embedded { bytes, metrics })
+        }
         Carrier::Text => {
             let cover = std::str::from_utf8(carrier_bytes)
                 .map_err(|_| HarisError::InvalidInput("نص الغطاء غير صالح".to_string()))?;
@@ -100,6 +114,7 @@ pub fn capacity(bytes: &[u8], kind: Carrier) -> Result<Option<usize>> {
     match kind {
         Carrier::PngLsb => png::capacity_png(bytes).map(Some),
         Carrier::Wav => wav::capacity_wav(bytes).map(Some),
+        Carrier::Avi => avi::capacity_avi(bytes).map(Some),
         Carrier::Text | Carrier::Polyglot => Ok(None),
     }
 }
@@ -110,6 +125,7 @@ pub fn extract(bytes: &[u8], unlock: &Unlock) -> Result<Payload> {
         Carrier::Polyglot => open_blob(polyglot::extract(bytes)?, unlock),
         Carrier::PngLsb => open_blob(&png::extract(bytes)?[4..], unlock),
         Carrier::Wav => open_blob(&wav::extract(bytes)?[4..], unlock),
+        Carrier::Avi => open_blob(&avi::extract(bytes)?[4..], unlock),
         Carrier::Text => {
             let s = std::str::from_utf8(bytes).map_err(|_| HarisError::InvalidFormat)?;
             open_blob(&text::extract(s)?[4..], unlock)
@@ -131,6 +147,7 @@ mod tests {
             (Carrier::PngLsb, rgb(128, 128)),
             (Carrier::PngLsb, rgba(128, 128)),
             (Carrier::Wav, test_audio::sample(100_000)),
+            (Carrier::Avi, avi::test_video::sample(b"00db", 16, 4001)),
             (Carrier::Text, "غطاء بريء".as_bytes().to_vec()),
             (Carrier::Polyglot, rgb(32, 32)),
         ]
@@ -159,7 +176,7 @@ mod tests {
                 Carrier::PngLsb => {
                     assert!(m.mse.is_some() && m.psnr.is_some() && m.ssim.is_some());
                 }
-                Carrier::Wav => {
+                Carrier::Wav | Carrier::Avi => {
                     assert!(m.mse.is_some() && m.psnr.is_some() && m.ssim.is_none());
                 }
                 Carrier::Text | Carrier::Polyglot => {

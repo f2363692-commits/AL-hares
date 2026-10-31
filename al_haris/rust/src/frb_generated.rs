@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -828511630;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2024736340;
 
 // Section: executor
 
@@ -1937,6 +1937,47 @@ fn wire__crate__api__chat__validate_endpoint_impl(
         },
     )
 }
+fn wire__crate__api__containers__verify_and_delete_sources_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "verify_and_delete_sources",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_container_path = <String>::sse_decode(&mut deserializer);
+            let api_password = <String>::sse_decode(&mut deserializer);
+            let api_sources = <Vec<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::containers::verify_and_delete_sources(
+                            api_container_path,
+                            api_password,
+                            api_sources,
+                        )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 
 // Section: related_funcs
 
@@ -2025,6 +2066,7 @@ impl SseDecode for crate::api::stego::CarrierKind {
             0 => crate::api::stego::CarrierKind::Png,
             1 => crate::api::stego::CarrierKind::Wav,
             2 => crate::api::stego::CarrierKind::Polyglot,
+            3 => crate::api::stego::CarrierKind::Avi,
             _ => unreachable!("Invalid variant for CarrierKind: {}", inner),
         };
     }
@@ -2523,6 +2565,12 @@ fn pde_ffi_dispatcher_primary_impl(
         43 => wire__crate__api__chat__set_contact_endpoint_impl(port, ptr, rust_vec_len, data_len),
         44 => wire__crate__api__keys__set_primary_impl(port, ptr, rust_vec_len, data_len),
         46 => wire__crate__api__session__unlock_primary_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__containers__verify_and_delete_sources_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
         _ => unreachable!(),
     }
 }
@@ -2591,6 +2639,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::stego::CarrierKind {
             Self::Png => 0.into_dart(),
             Self::Wav => 1.into_dart(),
             Self::Polyglot => 2.into_dart(),
+            Self::Avi => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -2941,6 +2990,7 @@ impl SseEncode for crate::api::stego::CarrierKind {
                 crate::api::stego::CarrierKind::Png => 0,
                 crate::api::stego::CarrierKind::Wav => 1,
                 crate::api::stego::CarrierKind::Polyglot => 2,
+                crate::api::stego::CarrierKind::Avi => 3,
                 _ => {
                     unimplemented!("");
                 }

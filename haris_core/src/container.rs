@@ -137,6 +137,11 @@ fn extract_via_temp(tar_gz: &[u8], target: &Path, temp: &Path) -> Result<Vec<Str
     Ok(files)
 }
 
+/// التحقق من أن الحاوية تُفتح سليمة دون كتابة أي ملف (FR-25).
+pub fn verify(blob: &[u8], unlock: &Unlock) -> Result<()> {
+    validate(&sealed::open(MAGIC_CONTAINER, blob, unlock)?)
+}
+
 /// فتح الحاوية: GCM كامل ← مرور تحقق ← فك آمن (FR-23, FR-24).
 pub fn open_and_extract(blob: &[u8], unlock: &Unlock, target_dir: &Path) -> Result<Vec<String>> {
     let tar_gz = sealed::open(MAGIC_CONTAINER, blob, unlock)?;
@@ -273,6 +278,20 @@ mod tests {
     fn links_are_rejected() {
         assert_unsafe(crafted("link", EntryType::Symlink, Some("/etc/passwd")));
         assert_unsafe(crafted("hard", EntryType::Link, Some("other")));
+    }
+
+    #[test]
+    fn verify_checks_without_writing() {
+        let source = TempDir::new();
+        let file = source.0.join("x.txt");
+        fs::write(&file, "x").unwrap();
+        let mut blob = create(&[file], &password()).unwrap();
+        assert!(verify(&blob, &unlock()).is_ok());
+        let wrong = Unlock::Password("no".to_string());
+        assert_eq!(verify(&blob, &wrong), Err(HarisError::Integrity));
+        let last = blob.len() - 1;
+        blob[last] ^= 1;
+        assert_eq!(verify(&blob, &unlock()), Err(HarisError::Integrity));
     }
 
     #[test]

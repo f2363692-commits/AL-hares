@@ -44,6 +44,25 @@ pub fn create_container_recipient(
     finish_create(result)
 }
 
+/// حذف الأصل بعد التحقق من أن الحاوية تُفتح بكلمة مرورها (FR-25).
+pub fn verify_and_delete_sources(
+    container_path: String,
+    password: String,
+    sources: Vec<String>,
+) -> anyhow::Result<()> {
+    let blob = read_file(&container_path)?;
+    container::verify(&blob, &Unlock::Password(password))?;
+    for source in sources {
+        let path = Path::new(&source);
+        if path.is_dir() {
+            std::fs::remove_dir_all(path)?;
+        } else {
+            std::fs::remove_file(path)?;
+        }
+    }
+    Ok(())
+}
+
 fn open(path: &str, unlock: &Unlock, target_dir: &str) -> anyhow::Result<Vec<String>> {
     let blob = read_file(path);
     let sha = blob.as_ref().ok().map(|b| sha256_hex(b));

@@ -89,7 +89,7 @@ Future<ExtractedPayload> extractTextKey({
   outDir: outDir,
 );
 
-enum CarrierKind { png, wav, polyglot }
+enum CarrierKind { png, wav, polyglot, avi }
 
 class ExtractedPayload {
   final int kind;

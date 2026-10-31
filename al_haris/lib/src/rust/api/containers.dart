@@ -31,6 +31,17 @@ Future<void> createContainerRecipient({
   outPath: outPath,
 );
 
+/// حذف الأصل بعد التحقق من أن الحاوية تُفتح بكلمة مرورها (FR-25).
+Future<void> verifyAndDeleteSources({
+  required String containerPath,
+  required String password,
+  required List<String> sources,
+}) => RustLib.instance.api.crateApiContainersVerifyAndDeleteSources(
+  containerPath: containerPath,
+  password: password,
+  sources: sources,
+);
+
 Future<List<String>> openContainerPassword({
   required String path,
   required String password,
