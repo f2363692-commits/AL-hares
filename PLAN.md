@@ -22,7 +22,7 @@
 ## المرحلة 0 — الأساس والربط
 - [x] **0.1 فحص البيئة:** `flutter doctor`، `rustc --version`، `flutter_rust_bridge_codegen --version` (إن لم تكن 2.12.0: `cargo install flutter_rust_bridge_codegen --version 2.12.0 --locked`).
   *قبول:* الثلاثة تعمل؛ أي خطأ في toolchain يُعرض على المستخدم وتتوقف.
-- [ ] **0.2 الهيكل** (تخطَّ الموجود):
+- [x] **0.2 الهيكل** (تخطَّ الموجود):
   ```powershell
   cd E:\haress ; git init
   flutter create --org com.alharis --platforms=android,windows al_haris
