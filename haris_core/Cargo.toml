@@ -17,6 +17,8 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 tar = "0.4"
 flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+hound = "3.5"
 
 # تسريع المكتبات في وضع debug (التشفير بطيء جدًا بدونه)
 [profile.dev.package."*"]

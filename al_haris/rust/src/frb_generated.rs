@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -188882398;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -17648665;
 
 // Section: executor
 
@@ -47,6 +47,42 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__stego__capacity_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "capacity",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_carrier_path = <String>::sse_decode(&mut deserializer);
+            let api_kind = <crate::api::stego::CarrierKind>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::stego::capacity(api_carrier_path, api_kind)?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__keys__change_key_password_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -452,6 +488,202 @@ fn wire__crate__api__keys__export_public_pem_impl(
         },
     )
 }
+fn wire__crate__api__stego__extract_file_key_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "extract_file_key",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_key = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<UnlockedKey>,
+            >>::sse_decode(&mut deserializer);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_out_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_key_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_key, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => api_key_guard = Some(api_key.lockable_decode_sync_ref()),
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_key_guard = api_key_guard.unwrap();
+                        let output_ok = crate::api::stego::extract_file_key(
+                            &*api_key_guard,
+                            api_path,
+                            api_out_dir,
+                        )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__stego__extract_file_password_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "extract_file_password",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_password = <String>::sse_decode(&mut deserializer);
+            let api_out_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::stego::extract_file_password(
+                            api_path,
+                            api_password,
+                            api_out_dir,
+                        )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__stego__extract_text_key_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "extract_text_key",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_key = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<UnlockedKey>,
+            >>::sse_decode(&mut deserializer);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            let api_out_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_key_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_key, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => api_key_guard = Some(api_key.lockable_decode_sync_ref()),
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_key_guard = api_key_guard.unwrap();
+                        let output_ok = crate::api::stego::extract_text_key(
+                            &*api_key_guard,
+                            api_text,
+                            api_out_dir,
+                        )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__stego__extract_text_password_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "extract_text_password",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            let api_password = <String>::sse_decode(&mut deserializer);
+            let api_out_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::stego::extract_text_password(
+                            api_text,
+                            api_password,
+                            api_out_dir,
+                        )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__system__get_setting_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -512,6 +744,93 @@ fn wire__crate__api__session__has_identity_impl(
                     Ok(output_ok)
                 })(),
             )
+        },
+    )
+}
+fn wire__crate__api__stego__hide_in_text_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "hide_in_text",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_cover = <String>::sse_decode(&mut deserializer);
+            let api_secret = <String>::sse_decode(&mut deserializer);
+            let api_protection =
+                <crate::api::stego::ProtectionInput>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::stego::hide_in_text(api_cover, api_secret, api_protection)?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__stego__hide_payload_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "hide_payload",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_carrier_path = <String>::sse_decode(&mut deserializer);
+            let api_kind = <crate::api::stego::CarrierKind>::sse_decode(&mut deserializer);
+            let api_payload_text = <Option<String>>::sse_decode(&mut deserializer);
+            let api_payload_file_path = <Option<String>>::sse_decode(&mut deserializer);
+            let api_protection =
+                <crate::api::stego::ProtectionInput>::sse_decode(&mut deserializer);
+            let api_out_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::stego::hide_payload(
+                            api_carrier_path,
+                            api_kind,
+                            api_payload_text,
+                            api_payload_file_path,
+                            api_protection,
+                            api_out_path,
+                        )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
         },
     )
 }
@@ -1008,6 +1327,19 @@ impl SseDecode for bool {
     }
 }
 
+impl SseDecode for crate::api::stego::CarrierKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::stego::CarrierKind::Png,
+            1 => crate::api::stego::CarrierKind::Wav,
+            2 => crate::api::stego::CarrierKind::Polyglot,
+            _ => unreachable!("Invalid variant for CarrierKind: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::contacts::ContactInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1041,6 +1373,36 @@ impl SseDecode for crate::api::messaging::DecryptedMessage {
             sender_fingerprint: var_senderFingerprint,
             sender_verified: var_senderVerified,
         };
+    }
+}
+
+impl SseDecode for crate::api::stego::ExtractedPayload {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <u8>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_text = <Option<String>>::sse_decode(deserializer);
+        let mut var_savedPath = <Option<String>>::sse_decode(deserializer);
+        return crate::api::stego::ExtractedPayload {
+            kind: var_kind,
+            name: var_name,
+            text: var_text,
+            saved_path: var_savedPath,
+        };
+    }
+}
+
+impl SseDecode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_f64::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
     }
 }
 
@@ -1156,10 +1518,78 @@ impl SseDecode for Option<String> {
     }
 }
 
+impl SseDecode for Option<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<f64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<i64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for crate::api::stego::ProtectionInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_password = <Option<String>>::sse_decode(deserializer);
+        let mut var_contactId = <Option<i64>>::sse_decode(deserializer);
+        return crate::api::stego::ProtectionInput {
+            password: var_password,
+            contact_id: var_contactId,
+        };
+    }
+}
+
+impl SseDecode for crate::api::stego::StegoMetrics {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_mse = <Option<f64>>::sse_decode(deserializer);
+        let mut var_psnr = <Option<f64>>::sse_decode(deserializer);
+        let mut var_ssim = <Option<f64>>::sse_decode(deserializer);
+        let mut var_ber = <f64>::sse_decode(deserializer);
+        return crate::api::stego::StegoMetrics {
+            mse: var_mse,
+            psnr: var_psnr,
+            ssim: var_ssim,
+            ber: var_ber,
+        };
+    }
+}
+
 impl SseDecode for u32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for u64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u64::<NativeEndian>().unwrap()
     }
 }
 
@@ -1182,13 +1612,6 @@ impl SseDecode for usize {
     }
 }
 
-impl SseDecode for i32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
-    }
-}
-
 fn pde_ffi_dispatcher_primary_impl(
     func_id: i32,
     port: flutter_rust_bridge::for_generated::MessagePort,
@@ -1198,42 +1621,53 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        1 => wire__crate__api__keys__change_key_password_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__containers__create_container_password_impl(
+        1 => wire__crate__api__stego__capacity_impl(port, ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__keys__change_key_password_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__containers__create_container_password_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        4 => wire__crate__api__containers__create_container_recipient_impl(
+        5 => wire__crate__api__containers__create_container_recipient_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        5 => wire__crate__api__keys__create_identity_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__messaging__decrypt_message_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__contacts__delete_contact_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__keys__delete_key_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__messaging__encrypt_message_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__keys__export_public_pem_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__contacts__import_contact_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__system__init_app_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__system__init_store_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__contacts__list_contacts_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__keys__list_my_keys_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__contacts__mark_verified_impl(port, ptr, rust_vec_len, data_len),
-        20 => {
+        6 => wire__crate__api__keys__create_identity_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__messaging__decrypt_message_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__contacts__delete_contact_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__keys__delete_key_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__messaging__encrypt_message_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__keys__export_public_pem_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__stego__extract_file_key_impl(port, ptr, rust_vec_len, data_len),
+        13 => {
+            wire__crate__api__stego__extract_file_password_impl(port, ptr, rust_vec_len, data_len)
+        }
+        14 => wire__crate__api__stego__extract_text_key_impl(port, ptr, rust_vec_len, data_len),
+        15 => {
+            wire__crate__api__stego__extract_text_password_impl(port, ptr, rust_vec_len, data_len)
+        }
+        18 => wire__crate__api__stego__hide_in_text_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__stego__hide_payload_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__contacts__import_contact_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__system__init_app_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__system__init_store_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__contacts__list_contacts_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__keys__list_my_keys_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__contacts__mark_verified_impl(port, ptr, rust_vec_len, data_len),
+        27 => {
             wire__crate__api__containers__open_container_key_impl(port, ptr, rust_vec_len, data_len)
         }
-        21 => wire__crate__api__containers__open_container_password_impl(
+        28 => wire__crate__api__containers__open_container_password_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        22 => wire__crate__api__keys__set_primary_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__session__unlock_primary_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__keys__set_primary_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__session__unlock_primary_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1246,11 +1680,11 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        2 => wire__crate__api__system__core_version_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__system__get_setting_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__session__has_identity_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__contacts__inspect_public_key_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__system__set_setting_impl(ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__system__core_version_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__system__get_setting_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__session__has_identity_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__contacts__inspect_public_key_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__system__set_setting_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1272,6 +1706,28 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<UnlockedKey>> for UnlockedKey 
     }
 }
 
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::stego::CarrierKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Png => 0.into_dart(),
+            Self::Wav => 1.into_dart(),
+            Self::Polyglot => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::stego::CarrierKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::stego::CarrierKind>
+    for crate::api::stego::CarrierKind
+{
+    fn into_into_dart(self) -> crate::api::stego::CarrierKind {
+        self
+    }
+}
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::contacts::ContactInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -1321,6 +1777,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::messaging::DecryptedMessage>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::stego::ExtractedPayload {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.text.into_into_dart().into_dart(),
+            self.saved_path.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::stego::ExtractedPayload
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::stego::ExtractedPayload>
+    for crate::api::stego::ExtractedPayload
+{
+    fn into_into_dart(self) -> crate::api::stego::ExtractedPayload {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::keys::KeyInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1358,6 +1837,50 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::contacts::KeyPreview>
     for crate::api::contacts::KeyPreview
 {
     fn into_into_dart(self) -> crate::api::contacts::KeyPreview {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::stego::ProtectionInput {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.password.into_into_dart().into_dart(),
+            self.contact_id.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::stego::ProtectionInput
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::stego::ProtectionInput>
+    for crate::api::stego::ProtectionInput
+{
+    fn into_into_dart(self) -> crate::api::stego::ProtectionInput {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::stego::StegoMetrics {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.mse.into_into_dart().into_dart(),
+            self.psnr.into_into_dart().into_dart(),
+            self.ssim.into_into_dart().into_dart(),
+            self.ber.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::stego::StegoMetrics
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::stego::StegoMetrics>
+    for crate::api::stego::StegoMetrics
+{
+    fn into_into_dart(self) -> crate::api::stego::StegoMetrics {
         self
     }
 }
@@ -1401,6 +1924,23 @@ impl SseEncode for bool {
     }
 }
 
+impl SseEncode for crate::api::stego::CarrierKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::stego::CarrierKind::Png => 0,
+                crate::api::stego::CarrierKind::Wav => 1,
+                crate::api::stego::CarrierKind::Polyglot => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::contacts::ContactInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1420,6 +1960,30 @@ impl SseEncode for crate::api::messaging::DecryptedMessage {
         <String>::sse_encode(self.sender_name, serializer);
         <String>::sse_encode(self.sender_fingerprint, serializer);
         <bool>::sse_encode(self.sender_verified, serializer);
+    }
+}
+
+impl SseEncode for crate::api::stego::ExtractedPayload {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u8>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <Option<String>>::sse_encode(self.text, serializer);
+        <Option<String>>::sse_encode(self.saved_path, serializer);
+    }
+}
+
+impl SseEncode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_f64::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
     }
 }
 
@@ -1510,10 +2074,65 @@ impl SseEncode for Option<String> {
     }
 }
 
+impl SseEncode for Option<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <f64>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <i64>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u64>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for crate::api::stego::ProtectionInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.password, serializer);
+        <Option<i64>>::sse_encode(self.contact_id, serializer);
+    }
+}
+
+impl SseEncode for crate::api::stego::StegoMetrics {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<f64>>::sse_encode(self.mse, serializer);
+        <Option<f64>>::sse_encode(self.psnr, serializer);
+        <Option<f64>>::sse_encode(self.ssim, serializer);
+        <f64>::sse_encode(self.ber, serializer);
+    }
+}
+
 impl SseEncode for u32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for u64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u64::<NativeEndian>(self).unwrap();
     }
 }
 
@@ -1536,13 +2155,6 @@ impl SseEncode for usize {
             .cursor
             .write_u64::<NativeEndian>(self as _)
             .unwrap();
-    }
-}
-
-impl SseEncode for i32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
     }
 }
 

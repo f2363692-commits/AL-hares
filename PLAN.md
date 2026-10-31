@@ -158,17 +158,17 @@
 
 ## المرحلة 5 — الإخفاء بعد التشفير (UC-05, UC-06)
 **الحمولة الموحّدة:** plaintext = `kind u8 (1 نص، 2 ملف) · name_len u16 · name UTF-8 · data` ← `sealed::seal(b"ALH1", …)` ← **الإطار** = `len u32 · sealed_blob`. (FR-13: لا توجد دالة تضمين تقبل بيانات غير مختومة — التضمين يستقبل `Payload` ويختمه داخليًا.)
-- [ ] **5.1 `stego/mod.rs` + `stego/png.rs` (FR-14, FR-18).** أضف image. يقبل PNG 8-bit فقط (غيره ← `InvalidInput` بشرح: "الوسائط المضغوطة مثل JPEG غير مدعومة"). البتات MSB-first في LSB لقنوات R,G,B (لا يلمس alpha) بترتيب الصفوف. السعة = `w*h*3` بت. يُحفظ بنفس نوع الألوان (RGB8 أو RGBA8). `capacity_png(&[u8]) -> Result<usize>` بالبايت المتاح للحمولة.
-- [ ] **5.2 `stego/wav.rs` (FR-15).** أضف hound. PCM 16-bit فقط؛ LSB لكل عيّنة بالترتيب المتشابك؛ السعة = عدد العيّنات بت؛ المخرج بنفس المواصفات.
-- [ ] **5.3 `stego/text.rs` (FR-16).** البت 0 = `U+200B`، والبت 1 = `U+200C`، محاطة بـ `U+2063` في البداية والنهاية، وتُدرج بعد أول حرف من نص الغطاء (غطاء فارغ ← خطأ). الاستخراج يأخذ ما بين أول `U+2063` وثانيه.
-- [ ] **5.4 `stego/polyglot.rs` (FR-34).** المخرج = بايتات PNG الأصلية كما هي، ثم `sealed_blob`، ثم `len u32`، ثم `b"ALHP"`. الصورة تبقى قابلة للعرض.
-- [ ] **5.5 `stego/detect.rs` (FR-19).** `detect(bytes) -> Carrier` بالترتيب: توقيع PNG وآخر 4 بايت `ALHP` ← Polyglot؛ PNG ← LSB؛ `RIFF....WAVE` ← WAV؛ نص UTF-8 فيه `U+2063` ← Text؛ غير ذلك ← `InvalidInput`.
+- [x] **5.1 `stego/mod.rs` + `stego/png.rs` (FR-14, FR-18).** أضف image. يقبل PNG 8-bit فقط (غيره ← `InvalidInput` بشرح: "الوسائط المضغوطة مثل JPEG غير مدعومة"). البتات MSB-first في LSB لقنوات R,G,B (لا يلمس alpha) بترتيب الصفوف. السعة = `w*h*3` بت. يُحفظ بنفس نوع الألوان (RGB8 أو RGBA8). `capacity_png(&[u8]) -> Result<usize>` بالبايت المتاح للحمولة.
+- [x] **5.2 `stego/wav.rs` (FR-15).** أضف hound. PCM 16-bit فقط؛ LSB لكل عيّنة بالترتيب المتشابك؛ السعة = عدد العيّنات بت؛ المخرج بنفس المواصفات.
+- [x] **5.3 `stego/text.rs` (FR-16).** البت 0 = `U+200B`، والبت 1 = `U+200C`، محاطة بـ `U+2063` في البداية والنهاية، وتُدرج بعد أول حرف من نص الغطاء (غطاء فارغ ← خطأ). الاستخراج يأخذ ما بين أول `U+2063` وثانيه.
+- [x] **5.4 `stego/polyglot.rs` (FR-34).** المخرج = بايتات PNG الأصلية كما هي، ثم `sealed_blob`، ثم `len u32`، ثم `b"ALHP"`. الصورة تبقى قابلة للعرض.
+- [x] **5.5 `stego/detect.rs` (FR-19).** `detect(bytes) -> Carrier` بالترتيب: توقيع PNG وآخر 4 بايت `ALHP` ← Polyglot؛ PNG ← LSB؛ `RIFF....WAVE` ← WAV؛ نص UTF-8 فيه `U+2063` ← Text؛ غير ذلك ← `InvalidInput`.
   `embed(carrier_bytes, kind, payload, &Protection) -> Result<Vec<u8>>` و`extract(bytes, &Unlock) -> Result<Payload>` (تفشل GCM ← "قد تكون القناة أعادت ضغط الملف" — UC-06 4a).
   *اختبارات لكل وسيط:* round-trip بمطابقة SHA-256 (BER = 0)، تجاوز السعة ← `CapacityExceeded`، كلمة خاطئة، وسيط نظيف ← لا بيانات.
-- [ ] **5.6 `stego/metrics.rs` (FR-20).** `mse`, `psnr` (للصور 255، وللصوت 16-bit 65535)، `ssim` (للصور على الإضاءة Y بنوافذ 8×8، وثوابت C1/C2 القياسية)، `ber(original_frame, extracted_frame)`. تُحسب بعد التضمين وتُرجع `Metrics{mse, psnr, ssim: Option, ber}` حسب الوسيط (Table 2-2: لا MSE/PSNR/SSIM للنص وPolyglot).
+- [x] **5.6 `stego/metrics.rs` (FR-20).** `mse`, `psnr` (للصور 255، وللصوت 16-bit 65535)، `ssim` (للصور على الإضاءة Y بنوافذ 8×8، وثوابت C1/C2 القياسية)، `ber(original_frame, extracted_frame)`. تُحسب بعد التضمين وتُرجع `Metrics{mse, psnr, ssim: Option, ber}` حسب الوسيط (Table 2-2: لا MSE/PSNR/SSIM للنص وPolyglot).
   *اختبار:* صورة 256×256 بحمولة 50% سعة ← PSNR > 40 وSSIM ≥ 0.98 (NFR-06).
-- [ ] **5.7 الجسر `api/stego.rs`:** `capacity(carrier_path) -> usize`، `hide(carrier_path, payload_text|payload_file_path, protection, out_path) -> Metrics`، `hide_in_text(cover, secret, protection) -> String`، `extract(path_or_text, unlock) -> ExtractedPayload{kind, name, text?, saved_path?}`. يسجل `STEGO_EMBED/EXTRACT`.
-- [ ] **5.8 Flutter `features/stego/` (Fig. 3-11, 3-12):**
+- [x] **5.7 الجسر `api/stego.rs`:** `capacity(carrier_path) -> usize`، `hide(carrier_path, payload_text|payload_file_path, protection, out_path) -> Metrics`، `hide_in_text(cover, secret, protection) -> String`، `extract(path_or_text, unlock) -> ExtractedPayload{kind, name, text?, saved_path?}`. يسجل `STEGO_EMBED/EXTRACT`.
+- [x] **5.8 Flutter `features/stego/` (Fig. 3-11, 3-12):**
   **إخفاء جديد:** ① ماذا تُخفي (نص/ملف) ② نوع الوسيط (صورة PNG / صوت WAV / نص / Polyglot) + الملف مع عرض السعة ③ الحماية (كلمة مرور / مفتاح مستلم) ← تنفيذ ← عرض المقاييس + حفظ/مشاركة.
   **استخراج:** اختيار ملف أو لصق نص ← كلمة مرور أو مفتاحي ← عرض/حفظ.
   تنبيه ثابت: "أرسل الملف كمستند لا كصورة/مقطع — الضغط يمحو البيانات"، و"بعض التطبيقات تحذف المحارف الخفية".

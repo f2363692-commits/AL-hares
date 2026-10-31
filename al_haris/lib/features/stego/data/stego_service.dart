@@ -1,0 +1,91 @@
+import 'dart:io';
+
+import '../../../core/session/app_session.dart';
+import '../../../core/utils/files.dart';
+import '../../../core/widgets/protection_picker.dart';
+import '../../../src/rust/api/contacts.dart' as contacts;
+import '../../../src/rust/api/stego.dart' as api;
+
+export '../../../src/rust/api/stego.dart'
+    show CarrierKind, ExtractedPayload, StegoMetrics;
+
+/// وصول صفحة الإخفاء إلى النواة.
+class StegoService {
+  static Future<List<ProtectionContact>> listContacts() async => [
+    for (final c in await contacts.listContacts())
+      ProtectionContact(c.contactId, c.displayName),
+  ];
+
+  static Future<int?> capacity(String path, api.CarrierKind kind) async {
+    final value = await api.capacity(carrierPath: path, kind: kind);
+    return value?.toInt();
+  }
+
+  static api.ProtectionInput _input(ProtectionController c) =>
+      api.ProtectionInput(
+        password: c.usePassword ? c.password.text : null,
+        contactId: c.usePassword ? null : c.contactId,
+      );
+
+  /// يخفي الحمولة ويحفظ الناتج في Documents/AlHaris.
+  static Future<(String, api.StegoMetrics)> hide({
+    required String carrierPath,
+    required api.CarrierKind kind,
+    String? text,
+    String? filePath,
+    required ProtectionController protection,
+  }) async {
+    await ensureWithinLimit([carrierPath, ?filePath]);
+    final dir = await outputDirectory();
+    final extension = kind == api.CarrierKind.wav ? 'wav' : 'png';
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final out = '${dir.path}${Platform.pathSeparator}stego_$stamp.$extension';
+    final metrics = await api.hidePayload(
+      carrierPath: carrierPath,
+      kind: kind,
+      payloadText: text,
+      payloadFilePath: filePath,
+      protection: _input(protection),
+      outPath: out,
+    );
+    return (out, metrics);
+  }
+
+  static Future<String> hideInText(
+    String cover,
+    String secret,
+    ProtectionController protection,
+  ) => api.hideInText(
+    cover: cover,
+    secret: secret,
+    protection: _input(protection),
+  );
+
+  static Future<api.ExtractedPayload> extractFile(
+    String path, {
+    String? password,
+  }) async {
+    final out = (await outputDirectory('extracted')).path;
+    return password != null
+        ? api.extractFilePassword(path: path, password: password, outDir: out)
+        : api.extractFileKey(
+            key: AppSession.instance.requireKey,
+            path: path,
+            outDir: out,
+          );
+  }
+
+  static Future<api.ExtractedPayload> extractText(
+    String text, {
+    String? password,
+  }) async {
+    final out = (await outputDirectory('extracted')).path;
+    return password != null
+        ? api.extractTextPassword(text: text, password: password, outDir: out)
+        : api.extractTextKey(
+            key: AppSession.instance.requireKey,
+            text: text,
+            outDir: out,
+          );
+  }
+}

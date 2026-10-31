@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:al_haris/app.dart';
 import 'package:al_haris/core/session/app_session.dart';
@@ -9,6 +10,7 @@ import 'package:al_haris/features/keys/data/keys_service.dart';
 import 'package:al_haris/features/keys/ui/create_key_form.dart';
 import 'package:al_haris/features/messaging/data/messaging_service.dart'
     hide ContactInfo;
+import 'package:al_haris/features/stego/data/stego_service.dart';
 import 'package:al_haris/features/unlock/data/unlock_service.dart';
 import 'package:al_haris/src/rust/api/system.dart';
 import 'package:al_haris/src/rust/frb_generated.dart';
@@ -159,4 +161,80 @@ Future<void> main() async {
       }
     });
   });
+
+  testWidgets('الإخفاء: نص وملف عبر الجسر مع استخراج مطابق', (tester) async {
+    await tester.runAsync(() async {
+      final protection = ProtectionController();
+      protection.password.text = _password;
+      protection.confirm.text = _password;
+
+      // نص في نص غطاء.
+      final hidden = await StegoService.hideInText(
+        'غطاء بريء',
+        'السر',
+        protection,
+      );
+      final fromText = await StegoService.extractText(
+        hidden,
+        password: _password,
+      );
+      expect(fromText.text, 'السر');
+
+      // ملف WAV صالح بلا مكتبة: ترويسة PCM 16-bit ثم عيّنات صامتة.
+      final sep = Platform.pathSeparator;
+      final temp = await Directory.systemTemp.createTemp('alharis_stego');
+      final carrier = File('${temp.path}${sep}c.wav');
+      await carrier.writeAsBytes(_silentWav(40000));
+      final secret = File('${temp.path}${sep}secret.bin');
+      final bytes = List<int>.generate(1000, (i) => i % 256);
+      await secret.writeAsBytes(bytes);
+
+      expect(
+        await StegoService.capacity(carrier.path, CarrierKind.wav),
+        greaterThan(1000),
+      );
+      final (out, metrics) = await StegoService.hide(
+        carrierPath: carrier.path,
+        kind: CarrierKind.wav,
+        filePath: secret.path,
+        protection: protection,
+      );
+      expect(metrics.ber, 0);
+      expect(metrics.psnr, greaterThan(40));
+      expect(metrics.ssim, isNull);
+
+      final extracted = await StegoService.extractFile(
+        out,
+        password: _password,
+      );
+      expect(extracted.name, 'secret.bin');
+      try {
+        expect(await File(extracted.savedPath!).readAsBytes(), bytes);
+      } finally {
+        await File(extracted.savedPath!).delete();
+        await File(out).delete();
+        await temp.delete(recursive: true);
+      }
+    });
+  });
+}
+
+List<int> _silentWav(int samples) {
+  final data = samples * 2;
+  final header = ByteData(44);
+  void tag(int at, String s) =>
+      header.buffer.asUint8List().setAll(at, s.codeUnits);
+  tag(0, 'RIFF');
+  header.setUint32(4, 36 + data, Endian.little);
+  tag(8, 'WAVEfmt ');
+  header.setUint32(16, 16, Endian.little);
+  header.setUint16(20, 1, Endian.little);
+  header.setUint16(22, 1, Endian.little);
+  header.setUint32(24, 8000, Endian.little);
+  header.setUint32(28, 16000, Endian.little);
+  header.setUint16(32, 2, Endian.little);
+  header.setUint16(34, 16, Endian.little);
+  tag(36, 'data');
+  header.setUint32(40, data, Endian.little);
+  return [...header.buffer.asUint8List(), ...List<int>.filled(data, 0)];
 }
