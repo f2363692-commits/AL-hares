@@ -30,7 +30,7 @@
   cargo new haris_core --lib
   ```
   *قبول:* `flutter run -d windows` يعرض `Hello, Tom!`.
-- [ ] **0.3 النواة:** deps المرحلة 0 + `[profile.dev.package."*"] opt-level = 3`. أنشئ `lib.rs` (`pub fn version()`)، `error.rs` (`HarisError` برسائل عربية: `InvalidInput(String)`, `InvalidFormat`, `UnknownSender`, `BadSignature`, `NotForYou`, `Integrity`, `WrongPassword`, `InvalidKey(String)`, `CapacityExceeded{needed, available}`, `UnsafePath(String)`, `Storage(String)`, `Io(String)` + `pub type Result<T>`)، والوحدات الأخرى في القسم 3 من CLAUDE.md فارغة بتعليق.
+- [x] **0.3 النواة:** deps المرحلة 0 + `[profile.dev.package."*"] opt-level = 3`. أنشئ `lib.rs` (`pub fn version()`)، `error.rs` (`HarisError` برسائل عربية: `InvalidInput(String)`, `InvalidFormat`, `UnknownSender`, `BadSignature`, `NotForYou`, `Integrity`, `WrongPassword`, `InvalidKey(String)`, `CapacityExceeded{needed, available}`, `UnsafePath(String)`, `Storage(String)`, `Io(String)` + `pub type Result<T>`)، والوحدات الأخرى في القسم 3 من CLAUDE.md فارغة بتعليق.
   *قبول:* `cargo test` ناجح.
 - [ ] **0.4 الجسر:** أضف `haris_core`, `anyhow`, والـ profile. احذف `api/simple.rs` وأنشئ `api/system.rs` (`init_app` بـ `#[frb(init)]`، و`core_version()` sync). `api/mod.rs` = `pub mod system;`. احذف `lib/src/rust/api/simple.dart` و`integration_test/simple_test.dart`. `generate`.
 - [ ] **0.5 هيكل Flutter:** `flutter pub add flutter_localizations --sdk=flutter`. `main.dart` (`RustLib.init()`)، `app.dart` (عربي RTL، `GlobalMaterialLocalizations.delegates`، ثيمان فاتح/داكن بـ `colorSchemeSeed: Color(0xFF0F4C5C)`)، و`features/home/ui/home_page.dart` يعرض "النواة متصلة — الإصدار x".

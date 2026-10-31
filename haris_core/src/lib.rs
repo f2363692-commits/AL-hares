@@ -1,5 +1,19 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
+//! نواة الحارس: كل المنطق التشفيري هنا، ولا تعرف شيئًا عن Flutter (NFR-11).
+
+pub mod chat;
+pub mod container;
+pub mod crypto;
+pub mod envelope;
+pub mod error;
+pub mod keys;
+pub mod net;
+pub mod sealed;
+pub mod stego;
+pub mod store;
+
+/// إصدار النواة كما في Cargo.toml.
+pub fn version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
 }
 
 #[cfg(test)]
@@ -7,8 +21,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+    fn version_matches_manifest() {
+        assert_eq!(version(), "0.1.0");
     }
 }
