@@ -37,6 +37,8 @@ dependencies:
   rust_lib_al_haris:
     path: rust_builder
   flutter_rust_bridge: 2.12.0
+  flutter_localizations:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:
