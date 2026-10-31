@@ -6,5 +6,17 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `audited`
+
 /// إصدار النواة.
 String coreVersion() => RustLib.instance.api.crateApiSystemCoreVersion();
+
+/// فتح قاعدة البيانات المحلية.
+Future<void> initStore({required String dbPath}) =>
+    RustLib.instance.api.crateApiSystemInitStore(dbPath: dbPath);
+
+String? getSetting({required String name}) =>
+    RustLib.instance.api.crateApiSystemGetSetting(name: name);
+
+void setSetting({required String name, required String value}) =>
+    RustLib.instance.api.crateApiSystemSetSetting(name: name, value: value);

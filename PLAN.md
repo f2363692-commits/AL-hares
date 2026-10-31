@@ -71,8 +71,8 @@
   - `setting(name PK, value)`
   الأوقات ISO 8601 عبر `chrono::Utc::now().to_rfc3339()`. دوال CRUD لكل جدول + `audit(op, status, file_sha256: Option<&str>)` + `audit_query(op: Option, from: Option, to: Option)`.
   *اختبارات* على قاعدة مؤقتة: إنشاء، UNIQUE على البصمة، الحذف المتسلسل (حذف contact يحذف محادثاته ورسائله).
-- [ ] **1.4 الجسر `api/system.rs` + `api/session.rs`:** `init_store(db_path)`؛ `#[frb(opaque)] pub struct UnlockedKey { key_id, private: RsaPrivateKey, public: RsaPublicKey }`؛ `has_identity() -> bool` (sync)؛ `unlock_primary(password) -> Result<UnlockedKey>` (يسجل `UNLOCK`). generate.
-- [ ] **1.5 الجلسة في Flutter:** `flutter pub add path_provider`. `main.dart` يستدعي `initStore('<ApplicationSupport>/alharis.db')`.
+- [x] **1.4 الجسر `api/system.rs` + `api/session.rs`:** `init_store(db_path)`؛ `#[frb(opaque)] pub struct UnlockedKey { key_id, private: RsaPrivateKey, public: RsaPublicKey }`؛ `has_identity() -> bool` (sync)؛ `unlock_primary(password) -> Result<UnlockedKey>` (يسجل `UNLOCK`). generate.
+- [x] **1.5 الجلسة في Flutter:** `flutter pub add path_provider`. `main.dart` يستدعي `initStore('<ApplicationSupport>/alharis.db')`.
   `core/session/app_session.dart`: يحمل `UnlockedKey?`، `lock()` يستدعي `dispose()` ويمسح المرجع؛ مؤقت خمول (افتراضي 5 دقائق من `setting.lock_timeout`) يعيد التصفير مع كل لمس (`Listener` في `app.dart`) — FR-32.
   `features/unlock/ui/unlock_page.dart`: إن وُجدت هوية ← حقل كلمة المرور؛ وإلا ← انتقال لإنشاء المفتاح (المرحلة 2).
   الهيكل العام: `NavigationBar` بخمسة أقسام: الرئيسية، المفاتيح، الرسائل، الإخفاء، الحاويات؛ والمحادثة والسجل والإعدادات من الرئيسية وأيقونات الشريط العلوي.
@@ -82,10 +82,10 @@
 ---
 
 ## المرحلة 2 — المفاتيح وجهات الاتصال (UC-01, UC-02)
-- [ ] **2.1 الجسر `api/keys.rs`:** `create_identity(owner_name, bits, password) -> KeyInfo` (أول مفتاح يصبح primary؛ يسجل `KEY_GENERATE`)، `list_my_keys() -> Vec<KeyInfo>`، `set_primary(key_id)`، `delete_key(key_id)`، `change_key_password(key_id, old, new)`، `export_public_pem(key_id) -> String`.
+- [x] **2.1 الجسر `api/keys.rs`:** `create_identity(owner_name, bits, password) -> KeyInfo` (أول مفتاح يصبح primary؛ يسجل `KEY_GENERATE`)، `list_my_keys() -> Vec<KeyInfo>`، `set_primary(key_id)`، `delete_key(key_id)`، `change_key_password(key_id, old, new)`، `export_public_pem(key_id) -> String`.
   `api/contacts.rs`: `inspect_public_key(pem) -> KeyPreview{bits, fingerprint_display}` (sync)، `import_contact(name, pem) -> ContactInfo` (بصمة مكررة ← خطأ "المفتاح موجود باسم X" — UC-02 4b)، `list_contacts()`، `mark_verified(contact_id)`، `delete_contact(contact_id)`.
   DTOs: `KeyInfo{key_id, owner_name, bits, fingerprint, is_primary, created_at}`، `ContactInfo{contact_id, display_name, bits, fingerprint, verified, imported_at}`.
-- [ ] **2.2 Flutter `features/keys/` (Fig. 3-8)** بثلاثة تبويبات:
+- [x] **2.2 Flutter `features/keys/` (Fig. 3-8)** بثلاثة تبويبات:
   **إنشاء مفتاح:** اسم المالك، الطول (2048 افتراضي/3072/4096)، كلمة مرور + تأكيد (≥ 8) — إلزامية؛ مؤشر تحميل.
   **مفاتيحي:** بطاقة لكل مفتاح (الطول، البصمة، primary)، أوامر: نسخ المفتاح العام، نسخ البصمة، تصدير كملف `.pem` (`share_plus`)، تغيير كلمة المرور، حذف بتأكيد.
   **استيراد:** لصق PEM أو اختيار ملف + اسم ← معاينة البصمة ← حفظ. قائمة جهات الاتصال مع شارة "موثَّق/غير موثَّق" وزر "طابقت البصمة" (`mark_verified`).

@@ -82,9 +82,18 @@ pub fn fingerprint(key: &RsaPublicKey) -> Result<[u8; 32]> {
     Ok(sha256(der.as_bytes()))
 }
 
+/// البصمة كما تُخزَّن في القاعدة: 64 hex كبيرة متصلة.
+pub fn fingerprint_hex(fp: [u8; 32]) -> String {
+    hex::encode_upper(fp)
+}
+
 /// عرض البصمة: 64 hex كبيرة مجمّعة كل 4.
 pub fn fingerprint_display(fp: [u8; 32]) -> String {
-    let hex = hex::encode_upper(fp);
+    group_fingerprint(&fingerprint_hex(fp))
+}
+
+/// تجميع بصمة hex متصلة كل 4 للعرض.
+pub fn group_fingerprint(hex: &str) -> String {
     hex.as_bytes()
         .chunks(4)
         .map(|c| String::from_utf8_lossy(c).into_owned())

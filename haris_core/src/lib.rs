@@ -11,6 +11,9 @@ pub mod sealed;
 pub mod stego;
 pub mod store;
 
+// الجسر يحتاج نوعي المفتاح دون إضافة rsa كتبعية مباشرة له.
+pub use rsa;
+
 /// إصدار النواة كما في Cargo.toml.
 pub fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
