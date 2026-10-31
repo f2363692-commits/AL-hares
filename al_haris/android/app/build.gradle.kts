@@ -1,3 +1,6 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -41,4 +44,12 @@ android {
 
 flutter {
     source = "../.."
+}
+
+// سكربت Gradle عام على الجهاز (init.gradle) يفرض jvmTarget = 1.8 على مهام Kotlin،
+// لذا نثبّت القيمة هنا في afterEvaluate لتُطبَّق بعده وتطابق Java 17.
+afterEvaluate {
+    tasks.withType<KotlinCompile>().configureEach {
+        compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+    }
 }
