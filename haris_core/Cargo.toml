@@ -7,6 +7,14 @@ edition = "2024"
 sha2 = "0.10"
 hex = "0.4"
 thiserror = "2"
+aes-gcm = "0.10"
+pbkdf2 = "0.12"
+zeroize = { version = "1", features = ["derive"] }
+rsa = { version = "0.9", features = ["sha2"] }
+pkcs8 = { version = "0.10", features = ["encryption", "pem", "std"] }
+base64 = "0.22"
+rusqlite = { version = "0.32", features = ["bundled"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
 # تسريع المكتبات في وضع debug (التشفير بطيء جدًا بدونه)
 [profile.dev.package."*"]

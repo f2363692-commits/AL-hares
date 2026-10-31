@@ -62,7 +62,7 @@
   - `oaep_wrap(pub, key32) -> Vec<u8>` · `oaep_unwrap(priv, wrapped) -> Result<Zeroizing<[u8;32]>>` (SHA-256).
   - `pss_sign(priv, msg) -> Vec<u8>` · `pss_verify(pub, msg, sig) -> Result<()>` (فشل ← `BadSignature`).
   *اختبارات (بمفاتيح 2048 فقط للسرعة):* PEM مشفّر لا يحوي `BEGIN PRIVATE KEY`؛ unlock بكلمة صحيحة/خاطئة؛ تغيير كلمة المرور؛ wrap/unwrap؛ sign/verify وتعديل الرسالة يفشل؛ ثبات البصمة؛ رفض نص عشوائي.
-- [ ] **1.3 `store.rs` (SQLite — Table 3-24 حرفيًا).** `open(db_path) -> Result<()>` يحفظ اتصالًا عامًا (`OnceLock<Mutex<Connection>>`)، يفعّل `PRAGMA foreign_keys = ON`، وينشئ الجداول الستة:
+- [x] **1.3 `store.rs` (SQLite — Table 3-24 حرفيًا).** `open(db_path) -> Result<()>` يحفظ اتصالًا عامًا (`OnceLock<Mutex<Connection>>`)، يفعّل `PRAGMA foreign_keys = ON`، وينشئ الجداول الستة:
   - `key_pair(key_id PK, owner_name, key_bits CHECK IN (2048,3072,4096), public_key_pem, private_key_pem_enc, fingerprint UNIQUE, is_primary, created_at)`
   - `contact(contact_id PK, display_name, public_key_pem, key_bits, fingerprint UNIQUE, verified DEFAULT 0, verified_at, imported_at)`
   - `conversation(conversation_id PK, contact_id FK→contact ON DELETE CASCADE, created_at, last_message_at)`
