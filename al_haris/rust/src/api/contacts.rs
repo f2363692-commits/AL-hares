@@ -20,6 +20,7 @@ pub struct ContactInfo {
     pub fingerprint: String,
     pub verified: bool,
     pub imported_at: String,
+    pub endpoint_id: Option<String>,
 }
 
 impl From<ContactRow> for ContactInfo {
@@ -31,6 +32,7 @@ impl From<ContactRow> for ContactInfo {
             fingerprint: keys::group_fingerprint(&r.fingerprint),
             verified: r.verified,
             imported_at: r.imported_at,
+            endpoint_id: r.endpoint_id,
         }
     }
 }

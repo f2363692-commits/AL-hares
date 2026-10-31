@@ -36,6 +36,7 @@ class ContactInfo {
   final String fingerprint;
   final bool verified;
   final String importedAt;
+  final String? endpointId;
 
   const ContactInfo({
     required this.contactId,
@@ -44,6 +45,7 @@ class ContactInfo {
     required this.fingerprint,
     required this.verified,
     required this.importedAt,
+    this.endpointId,
   });
 
   @override
@@ -53,7 +55,8 @@ class ContactInfo {
       bits.hashCode ^
       fingerprint.hashCode ^
       verified.hashCode ^
-      importedAt.hashCode;
+      importedAt.hashCode ^
+      endpointId.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -65,7 +68,8 @@ class ContactInfo {
           bits == other.bits &&
           fingerprint == other.fingerprint &&
           verified == other.verified &&
-          importedAt == other.importedAt;
+          importedAt == other.importedAt &&
+          endpointId == other.endpointId;
 }
 
 class KeyPreview {

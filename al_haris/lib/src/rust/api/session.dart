@@ -6,6 +6,10 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+/// رقم المفتاح المفتوح في الجلسة.
+PlatformInt64 unlockedKeyId({required UnlockedKey key}) =>
+    RustLib.instance.api.crateApiSessionUnlockedKeyId(key: key);
+
 /// هل توجد هوية محفوظة؟
 bool hasIdentity() => RustLib.instance.api.crateApiSessionHasIdentity();
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/utils/files.dart';
 import '../../../core/utils/ui_helpers.dart';
+import '../../chat/data/chat_service.dart' show ChatService;
 import '../data/keys_service.dart';
 import 'create_key_form.dart';
 
@@ -63,6 +64,7 @@ class _MyKeysTab extends StatefulWidget {
 
 class _MyKeysTabState extends State<_MyKeysTab> {
   late Future<List<KeyInfo>> _keys = KeysService.listKeys();
+  late final Future<String> _address = ChatService.instance.myAddress();
 
   Future<void> _run(Future<void> Function() action, [String? done]) async {
     try {
@@ -108,7 +110,41 @@ class _MyKeysTabState extends State<_MyKeysTab> {
         if (keys.isEmpty) return const Center(child: Text('لا توجد مفاتيح'));
         return ListView(
           padding: const EdgeInsets.all(12),
-          children: [for (final key in keys) _card(key)],
+          children: [
+            FutureBuilder(
+              future: _address,
+              builder: (context, snap) {
+                if (!snap.hasData) return const SizedBox.shrink();
+                return Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.wifi_tethering),
+                    title: const Text('عنوان اتصالي'),
+                    subtitle: SelectableText(
+                      snap.data!,
+                      textDirection: TextDirection.ltr,
+                    ),
+                    trailing: Wrap(
+                      children: [
+                        IconButton(
+                          tooltip: 'نسخ',
+                          icon: const Icon(Icons.copy),
+                          onPressed: () =>
+                              copyText(context, snap.data!, 'العنوان'),
+                        ),
+                        if (canShareText)
+                          IconButton(
+                            tooltip: 'مشاركة',
+                            icon: const Icon(Icons.share),
+                            onPressed: () => shareText(snap.data!),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            for (final key in keys) _card(key),
+          ],
         );
       },
     );
@@ -405,6 +441,39 @@ class _ImportTabState extends State<_ImportTab> {
     );
   }
 
+  Future<void> _editEndpoint(ContactInfo c) async {
+    final controller = TextEditingController(text: c.endpointId ?? '');
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('عنوان اتصال الجهة'),
+        content: Directionality(
+          textDirection: TextDirection.ltr,
+          child: TextField(controller: controller, maxLines: 2),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null) return;
+    if (!ChatService.instance.isValidEndpoint(value)) {
+      if (mounted) showError(context, 'عنوان الاتصال غير صالح');
+      return;
+    }
+    await _contactAction(
+      () => ChatService.instance.setEndpoint(c.contactId, value),
+    );
+  }
+
   Widget _contactTile(ContactInfo c) {
     return Card(
       child: Padding(
@@ -422,6 +491,14 @@ class _ImportTabState extends State<_ImportTab> {
             Wrap(
               spacing: 4,
               children: [
+                TextButton(
+                  onPressed: () => _editEndpoint(c),
+                  child: Text(
+                    c.endpointId == null
+                        ? 'إضافة عنوان اتصال'
+                        : 'تعديل العنوان',
+                  ),
+                ),
                 if (!c.verified)
                   TextButton(
                     onPressed: () => _contactAction(

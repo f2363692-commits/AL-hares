@@ -28,6 +28,8 @@ pub enum HarisError {
     Storage(String),
     #[error("خطأ في الملفات: {0}")]
     Io(String),
+    #[error("{0}")]
+    Network(String),
 }
 
 pub type Result<T> = std::result::Result<T, HarisError>;

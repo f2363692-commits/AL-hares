@@ -1,3 +1,4 @@
+pub mod chat;
 pub mod contacts;
 pub mod containers;
 pub mod keys;

@@ -72,8 +72,22 @@ pub fn open(db_path: &str) -> Result<()> {
     conn.execute_batch("PRAGMA foreign_keys = ON;")
         .map_err(db_err)?;
     conn.execute_batch(SCHEMA).map_err(db_err)?;
+    migrate(&conn).map_err(db_err)?;
     let slot = CONN.get_or_init(|| Mutex::new(None));
     *lock(slot)? = Some(conn);
+    Ok(())
+}
+
+/// تعديل على Table 3-24: عمود عنوان الاتصال، للقواعد المنشأة قبل المحادثة.
+fn migrate(conn: &Connection) -> rusqlite::Result<()> {
+    let has_column: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info('contact') WHERE name = 'endpoint_id'",
+        [],
+        |r| r.get(0),
+    )?;
+    if has_column == 0 {
+        conn.execute_batch("ALTER TABLE contact ADD COLUMN endpoint_id TEXT;")?;
+    }
     Ok(())
 }
 
@@ -227,9 +241,10 @@ pub struct ContactRow {
     pub verified: bool,
     pub verified_at: Option<String>,
     pub imported_at: String,
+    pub endpoint_id: Option<String>,
 }
 
-const CONTACT_COLS: &str = "contact_id, display_name, public_key_pem, key_bits, fingerprint, verified, verified_at, imported_at";
+const CONTACT_COLS: &str = "contact_id, display_name, public_key_pem, key_bits, fingerprint, verified, verified_at, imported_at, endpoint_id";
 
 fn contact_row(r: &Row) -> rusqlite::Result<ContactRow> {
     Ok(ContactRow {
@@ -241,6 +256,7 @@ fn contact_row(r: &Row) -> rusqlite::Result<ContactRow> {
         verified: r.get(5)?,
         verified_at: r.get(6)?,
         imported_at: r.get(7)?,
+        endpoint_id: r.get(8)?,
     })
 }
 
@@ -306,6 +322,16 @@ pub fn contact_mark_verified(contact_id: i64) -> Result<()> {
     })
 }
 
+pub fn contact_set_endpoint(contact_id: i64, endpoint_id: Option<&str>) -> Result<()> {
+    with(|c| {
+        c.execute(
+            "UPDATE contact SET endpoint_id = ?2 WHERE contact_id = ?1",
+            params![contact_id, endpoint_id],
+        )
+        .map(|_| ())
+    })
+}
+
 pub fn contact_delete(contact_id: i64) -> Result<()> {
     with(|c| {
         c.execute("DELETE FROM contact WHERE contact_id = ?1", [contact_id])
@@ -359,6 +385,17 @@ pub fn conversation_list() -> Result<Vec<ConversationRow>> {
             })
         })?
         .collect()
+    })
+}
+
+pub fn conversation_find(contact_id: i64) -> Result<Option<i64>> {
+    with(|c| {
+        c.query_row(
+            "SELECT conversation_id FROM conversation WHERE contact_id = ?1",
+            [contact_id],
+            |r| r.get(0),
+        )
+        .optional()
     })
 }
 

@@ -9,10 +9,17 @@ use super::system::audited;
 
 /// المفتاح الخاص المفتوح: نوع معتم لا يرى Dart محتواه.
 #[frb(opaque)]
+#[allow(dead_code)] // public جزء من تعريف النوع المعتمد في الخطة.
 pub struct UnlockedKey {
     pub(crate) key_id: i64,
     pub(crate) private: RsaPrivateKey,
     pub(crate) public: RsaPublicKey,
+}
+
+/// رقم المفتاح المفتوح في الجلسة.
+#[frb(sync)]
+pub fn unlocked_key_id(key: &UnlockedKey) -> i64 {
+    key.key_id
 }
 
 /// هل توجد هوية محفوظة؟

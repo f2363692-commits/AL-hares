@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -87,7 +86,7 @@ Future<void> shareOrSaveFile(String path, String name) async {
 Future<void> exportText(String text, String name) async {
   final dir = await getTemporaryDirectory();
   final file = File('${dir.path}${Platform.pathSeparator}$name');
-  await file.writeAsBytes(Uint8List.fromList(text.codeUnits));
+  await file.writeAsString(text);
   await shareOrSaveFile(file.path, name);
 }
 

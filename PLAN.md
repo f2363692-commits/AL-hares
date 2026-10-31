@@ -184,7 +184,7 @@
 - إذا فشل يمرّر الحزم المشفّرة عبر مُرحّل (relay) عام من n0 لا يستطيع قراءتها.
 - بروتوكولنا (hello/ack/msg بتشفير AES-GCM وتوقيع RSA-PSS) يعمل **فوق** iroh. الأمان لا يعتمد على iroh.
 
-- [ ] **6.1 `chat.rs` (البروتوكول — بلا شبكة).** أضف serde وserde_json.
+- [x] **6.1 `chat.rs` (البروتوكول — بلا شبكة).** أضف serde وserde_json.
   - **hello** (من المبادر): `sender_fp 32 · wrapped_len u16 · wrapped(K لمفتاح المستجيب) · sig_len u16 · sig_PSS(sender_fp‖wrapped)`.
   - **ack** (من المستجيب): `sig_PSS(SHA-256(wrapped))` ← المبادر يتحقق من هوية المستجيب.
   - **msg**: `nonce 12 · ct_len u32 · ct‖tag · sig_len u16 · sig_PSS(nonce‖ct‖tag)`، وplaintext = JSON `{"id": 32hex عشوائي, "ts": unix_ms, "body": "..."}`.
@@ -192,12 +192,12 @@
   - `initiate(me, peer) -> (ChatSession, hello)` · `hello_sender(hello) -> [u8;32]` · `accept(me, peer, hello) -> (ChatSession, ack)` · `confirm(&session, ack) -> Result<()>` · `encrypt(&mut, body) -> (frame, id, ts)` · `decrypt(&mut, frame) -> Result<ChatMsg>`.
   - الرفض (FR-27): توقيع خاطئ، أو GCM فاشل، أو `id` مكرر، أو `|now − ts| > 5 دقائق` ← "إعادة إرسال مرفوضة".
   *اختبارات:* مصافحة كاملة، تبادل في الاتجاهين، إعادة نفس الإطار ← رفض، ts قديم ← رفض، توقيع طرف ثالث ← رفض.
-- [ ] **6.2 تخزين السجل المشفّر (FR-29) — حسم البند المؤجل في Table 3-25:**
+- [x] **6.2 تخزين السجل المشفّر (FR-29) — حسم البند المؤجل في Table 3-25:**
   - مفتاح تخزين عشوائي 32 بايت يُغلَّف بـ OAEP بمفتاحي العام ويُحفظ في `setting.chat_storage_key` (base64)، ويُفك بـ `UnlockedKey`.
   - كل رسالة تُحفظ في `body_ciphertext/body_nonce` بـ AES-GCM.
   - **تعديل على Table 3-24 (يُوثَّق في الفصل 4):** أضف عمود `contact.endpoint_id TEXT` اختياري (عنوان اتصال جهة الاتصال).
   - دوال: `save_message`، `load_conversation`، `delete_conversation`، `set_contact_endpoint`.
-- [ ] **6.3 `net.rs` (النقل عبر iroh).** أضف iroh وtokio. اتبع أمثلة iroh 1.x الرسمية (`examples/echo.rs`) للـ API الدقيق.
+- [x] **6.3 `net.rs` (النقل عبر iroh).** أضف iroh وtokio. اتبع أمثلة iroh 1.x الرسمية (`examples/echo.rs`) للـ API الدقيق.
   - **Runtime:** `OnceLock<tokio::runtime::Runtime>` خاص بالوحدة (multi-thread). كل المهام الشبكية تُنفَّذ عليه.
   - **هوية النقل:** `SecretKey` الخاص بـ iroh (32 بايت) يُولَّد مرة واحدة، ويُغلَّف بـ OAEP بمفتاحي العام في `setting.transport_key`، فيبقى `EndpointId` ثابتًا بين التشغيلات.
   - `start(me: &RsaPrivateKey) -> Result<String>`: ينشئ `Endpoint` بالإعداد الافتراضي لـ n0 (اكتشاف + مُرحّلات)، وبـ ALPN = `b"alharis/chat/1"`، ويُرجع `EndpointId` نصيًا. يبدأ حلقة `accept`.
@@ -206,7 +206,7 @@
   - **الأحداث** عبر قناة `tokio::sync::mpsc`: `Incoming{conn_id, hello}`, `Frame{conn_id, bytes}`, `PathChanged{conn_id, direct: bool}`, `Closed{conn_id}`, `Error{conn_id, msg}`.
   - `stop()` يغلق الـ endpoint.
   *اختبار تكامل:* endpointان في نفس العملية يتبادلان 100 إطار ويُغلقان بنظافة. (اختبار NAT الحقيقي يدوي في 6.5.)
-- [ ] **6.4 الجسر `api/chat.rs`:**
+- [x] **6.4 الجسر `api/chat.rs`:**
   - `chat_start(key: &UnlockedKey) -> String` (عنواني)، و`chat_events(sink: StreamSink<ChatEvent>)` يمرّر الأحداث لـ Dart.
   - `chat_connect(key, contact_id) -> conn_id` يتصل بـ `contact.endpoint_id`، ويرسل hello، وينتظر ack ويتحقق منه.
   - عند `Incoming`: يحدد المرسل بـ `hello_sender`. إن لم يكن جهة اتصال ← رفض وإغلاق و`CHAT_REJECT`. وإلا `accept` وإرسال ack.
@@ -214,7 +214,7 @@
   - الإطارات الواردة تُفك وتُحفظ، وتصل لـ Dart كـ `ChatEvent::Message{conn_id, contact_id, id, ts, body, verification_status, direct}`. تكون `verified` فقط إن كانت جهة الاتصال `verified = 1` (FR-28).
   - `chat_close(conn_id)`، `list_conversations`، `load_messages`، `delete_conversation`، `set_contact_endpoint(contact_id, endpoint_id)`.
   - يسجل `CHAT_SESSION/CHAT_REJECT`.
-- [ ] **6.5 Flutter `features/chat/` (Fig. 3-15):**
+- [x] **6.5 Flutter `features/chat/` (Fig. 3-15):**
   - **"عنوان اتصالي":** يظهر في صفحة المفاتيح بجانب البصمة (نسخ/مشاركة). وتحرير جهة الاتصال يسمح بلصق عنوانها.
   - الشاشات: قائمة المحادثات مع بحث وفلتر "الموثّقون"؛ المحادثة بشريط "الجلسة مشفّرة AES-256-GCM · RSA-PSS"، وشارة المسار **"مباشر"** أو **"عبر مُرحّل"**، وشارة تحقق لكل رسالة؛ ومعلومات جهة الاتصال مع البصمة.
   - الطرف غير متصل أو المهلة انتهت ← رسالة واقتراح إرسال ظرف `ALHARIS1.` عبر قناة خارجية (UC-09 2a).
