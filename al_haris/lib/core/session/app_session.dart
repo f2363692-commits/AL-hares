@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../../src/rust/api/session.dart';
 import '../../src/rust/api/system.dart' as api;
@@ -12,6 +12,27 @@ class AppSession extends ChangeNotifier {
 
   static const defaultLockMinutes = 5;
   static const lockSetting = 'lock_timeout';
+  static const themeSetting = 'theme_mode';
+
+  /// الثيم المختار؛ يُقرأ من الإعدادات عند البدء (FR-33).
+  final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
+
+  void loadSettings() {
+    themeMode.value = ThemeMode.values.firstWhere(
+      (m) => m.name == api.getSetting(name: themeSetting),
+      orElse: () => ThemeMode.system,
+    );
+  }
+
+  void setThemeMode(ThemeMode mode) {
+    api.setSetting(name: themeSetting, value: mode.name);
+    themeMode.value = mode;
+  }
+
+  void setLockMinutes(int minutes) {
+    api.setSetting(name: lockSetting, value: '$minutes');
+    touch();
+  }
 
   UnlockedKey? _key;
   Timer? _idleTimer;

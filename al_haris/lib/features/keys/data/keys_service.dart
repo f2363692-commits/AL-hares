@@ -6,6 +6,24 @@ export '../../../src/rust/api/keys.dart' show KeyInfo;
 
 /// وصول صفحات المفاتيح وجهات الاتصال إلى النواة.
 class KeysService {
+  /// صيغة QR: البادئة ثم عنوان الاتصال ثم سطر جديد ثم المفتاح العام (FR-06).
+  static const qrPrefix = 'ALHPUB1:';
+
+  static String qrPayload(String endpoint, String pem) =>
+      '$qrPrefix$endpoint\n$pem';
+
+  /// يعيد (عنوان الاتصال، المفتاح) من نص QR، أو null إن لم يكن بالصيغة.
+  static (String, String)? parseQr(String text) {
+    final trimmed = text.trim();
+    if (!trimmed.startsWith(qrPrefix)) return null;
+    final newline = trimmed.indexOf('\n');
+    if (newline < 0) return null;
+    return (
+      trimmed.substring(qrPrefix.length, newline).trim(),
+      trimmed.substring(newline + 1),
+    );
+  }
+
   static Future<keys.KeyInfo> createIdentity(
     String owner,
     int bits,

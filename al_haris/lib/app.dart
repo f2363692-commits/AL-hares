@@ -18,28 +18,31 @@ class HarisApp extends StatelessWidget {
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) => session.touch(),
-      child: MaterialApp(
-        navigatorKey: _navigator,
-        title: 'الحارس',
-        debugShowCheckedModeBanner: false,
-        locale: const Locale('ar'),
-        supportedLocales: const [Locale('ar')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.system,
-        home: ListenableBuilder(
-          listenable: session,
-          builder: (context, _) {
-            // عند القفل تُغلق كل الصفحات المفتوحة فوق الهيكل.
-            if (!session.isUnlocked) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                _navigator.currentState?.popUntil((r) => r.isFirst);
-              });
-              return const UnlockPage();
-            }
-            return const ShellPage();
-          },
+      child: ValueListenableBuilder(
+        valueListenable: session.themeMode,
+        builder: (context, mode, _) => MaterialApp(
+          navigatorKey: _navigator,
+          title: 'الحارس',
+          debugShowCheckedModeBanner: false,
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: mode,
+          home: ListenableBuilder(
+            listenable: session,
+            builder: (context, _) {
+              // عند القفل تُغلق كل الصفحات المفتوحة فوق الهيكل.
+              if (!session.isUnlocked) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _navigator.currentState?.popUntil((r) => r.isFirst);
+                });
+                return const UnlockPage();
+              }
+              return const ShellPage();
+            },
+          ),
         ),
       ),
     );

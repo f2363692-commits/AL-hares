@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/utils/files.dart';
 import '../../../core/utils/ui_helpers.dart';
+import '../../../core/session/app_session.dart';
+import '../../../src/rust/api/session.dart' show unlockedKeyId;
 import '../../chat/data/chat_service.dart' show ChatService;
 import '../data/keys_service.dart';
 import 'create_key_form.dart';
+import 'qr_pages.dart';
 
 /// صفحة المفاتيح بثلاثة تبويبات (Fig. 3-8).
 class KeysPage extends StatefulWidget {
@@ -71,6 +74,24 @@ class _MyKeysTabState extends State<_MyKeysTab> {
       await action();
       if (mounted && done != null) showInfo(context, done);
       setState(() => _keys = KeysService.listKeys());
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
+  Future<void> _showQr(KeyInfo key) async {
+    try {
+      final pem = await KeysService.exportPublic(key.keyId);
+      final address = await _address;
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ShowQrPage(
+            payload: KeysService.qrPayload(address, pem),
+            owner: key.ownerName,
+          ),
+        ),
+      );
     } catch (e) {
       if (mounted) showError(context, e);
     }
@@ -192,6 +213,13 @@ class _MyKeysTabState extends State<_MyKeysTab> {
                   }),
                   child: const Text('تصدير .pem'),
                 ),
+                // العنوان يخص المفتاح المفتوح في الجلسة فقط.
+                if (key.keyId ==
+                    unlockedKeyId(key: AppSession.instance.requireKey))
+                  TextButton(
+                    onPressed: () => _showQr(key),
+                    child: const Text('عرض QR'),
+                  ),
                 TextButton(
                   onPressed: () => _changePassword(key),
                   child: const Text('تغيير كلمة المرور'),
@@ -306,6 +334,7 @@ class _ImportTabState extends State<_ImportTab> {
   final _pem = TextEditingController();
   KeyPreview? _preview;
   String? _previewError;
+  String? _pendingEndpoint;
   late Future<List<ContactInfo>> _contacts = KeysService.listContacts();
 
   @override
@@ -315,7 +344,23 @@ class _ImportTabState extends State<_ImportTab> {
     super.dispose();
   }
 
+  Future<void> _scan() async {
+    final raw = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const ScanQrPage()));
+    if (raw != null) {
+      _pem.text = raw;
+      _inspect();
+    }
+  }
+
   void _inspect() {
+    // نص QR يحمل عنوان الاتصال مع المفتاح.
+    final qr = KeysService.parseQr(_pem.text);
+    if (qr != null) {
+      _pendingEndpoint = qr.$1;
+      _pem.text = qr.$2;
+    }
     final text = _pem.text.trim();
     setState(() {
       _preview = null;
@@ -346,7 +391,15 @@ class _ImportTabState extends State<_ImportTab> {
       return;
     }
     try {
-      await KeysService.importContact(_name.text.trim(), _pem.text);
+      final contact = await KeysService.importContact(
+        _name.text.trim(),
+        _pem.text,
+      );
+      final endpoint = _pendingEndpoint;
+      if (endpoint != null && ChatService.instance.isValidEndpoint(endpoint)) {
+        await ChatService.instance.setEndpoint(contact.contactId, endpoint);
+      }
+      _pendingEndpoint = null;
       _name.clear();
       _pem.clear();
       if (!mounted) return;
@@ -411,6 +464,14 @@ class _ImportTabState extends State<_ImportTab> {
               icon: const Icon(Icons.file_open_outlined),
               label: const Text('اختيار ملف'),
             ),
+            if (Platform.isAndroid) ...[
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: _scan,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('مسح QR'),
+              ),
+            ],
             const SizedBox(width: 8),
             Expanded(
               child: FilledButton(

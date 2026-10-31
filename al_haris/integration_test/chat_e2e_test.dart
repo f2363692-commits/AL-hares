@@ -121,8 +121,8 @@ Future<void> main() async {
         AppSession.instance.lock();
         await chat.stop();
         // Windows لا يسمح بحذف قاعدة مفتوحة.
-      await initStore(dbPath: ':memory:');
-      await temp.delete(recursive: true);
+        await initStore(dbPath: ':memory:');
+        await temp.delete(recursive: true);
       });
     },
     timeout: const Timeout(Duration(minutes: 8)),

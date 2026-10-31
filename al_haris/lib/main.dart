@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'core/session/app_session.dart';
 import 'src/rust/api/system.dart';
 import 'src/rust/frb_generated.dart';
 
@@ -12,5 +13,6 @@ Future<void> main() async {
   await RustLib.init();
   final dir = await getApplicationSupportDirectory();
   await initStore(dbPath: '${dir.path}${Platform.pathSeparator}alharis.db');
+  AppSession.instance.loadSettings();
   runApp(const HarisApp());
 }

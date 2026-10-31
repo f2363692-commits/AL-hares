@@ -5,6 +5,7 @@ import 'package:al_haris/app.dart';
 import 'package:al_haris/core/session/app_session.dart';
 import 'package:al_haris/core/utils/ui_helpers.dart';
 import 'package:al_haris/core/widgets/protection_picker.dart';
+import 'package:al_haris/features/audit/data/audit_service.dart';
 import 'package:al_haris/features/containers/data/containers_service.dart';
 import 'package:al_haris/features/keys/data/keys_service.dart';
 import 'package:al_haris/features/keys/ui/create_key_form.dart';
@@ -216,6 +217,36 @@ Future<void> main() async {
         await temp.delete(recursive: true);
       }
     });
+  });
+
+  testWidgets('صيغة QR والسجل والإعدادات والرئيسية', (tester) async {
+    await tester.runAsync(() async {
+      final payload = KeysService.qrPayload('abc', 'PEM\nLINE');
+      expect(KeysService.parseQr(payload), ('abc', 'PEM\nLINE'));
+      expect(KeysService.parseQr('hello'), isNull);
+
+      // العمليات السابقة في هذا الملف مسجَّلة، بلا أي محتوى صريح.
+      final all = await AuditService.list();
+      expect(all, isNotEmpty);
+      final unlocks = await AuditService.list(op: 'UNLOCK');
+      expect(unlocks.every((e) => e.operationType == 'UNLOCK'), isTrue);
+      final csv = await AuditService.csv();
+      expect(csv, startsWith('occurred_at,operation_type,status,file_sha256'));
+      expect(csv, isNot(contains('رسالة سرية')));
+      final none = await AuditService.list(from: DateTime(2999));
+      expect(none, isEmpty);
+
+      final stats = await AuditService.homeStats();
+      expect(stats.keyCount, 1);
+      expect(stats.recent.length, 5);
+    });
+
+    AppSession.instance.setLockMinutes(15);
+    expect(AppSession.instance.lockMinutes, 15);
+    AppSession.instance.setThemeMode(ThemeMode.dark);
+    AppSession.instance.loadSettings();
+    expect(AppSession.instance.themeMode.value, ThemeMode.dark);
+    AppSession.instance.setThemeMode(ThemeMode.system);
   });
 }
 

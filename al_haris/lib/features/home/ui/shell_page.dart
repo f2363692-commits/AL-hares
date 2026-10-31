@@ -36,7 +36,11 @@ class _ShellPageState extends State<ShellPage> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomePage(onNavigate: (i) => setState(() => _index = i)),
+      HomePage(
+        visible: _index == 0,
+        onNavigate: (i) => setState(() => _index = i),
+        onOpenChat: () => _push(const ChatPage()),
+      ),
       const KeysPage(),
       const MessagingPage(),
       const StegoPage(),
