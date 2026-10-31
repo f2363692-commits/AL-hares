@@ -35,7 +35,7 @@
 - [x] **0.4 الجسر:** أضف `haris_core`, `anyhow`, والـ profile. احذف `api/simple.rs` وأنشئ `api/system.rs` (`init_app` بـ `#[frb(init)]`، و`core_version()` sync). `api/mod.rs` = `pub mod system;`. احذف `lib/src/rust/api/simple.dart` و`integration_test/simple_test.dart`. `generate`.
 - [x] **0.5 هيكل Flutter:** `flutter pub add flutter_localizations --sdk=flutter`. `main.dart` (`RustLib.init()`)، `app.dart` (عربي RTL، `GlobalMaterialLocalizations.delegates`، ثيمان فاتح/داكن بـ `colorSchemeSeed: Color(0xFF0F4C5C)`)، و`features/home/ui/home_page.dart` يعرض "النواة متصلة — الإصدار x".
   *قبول:* التطبيق يعمل على Windows ويعرض `0.1.0`.
-- [ ] **0.6 الجذر:** `.gitignore` = `**/target/`؛ `.vscode/settings.json` بـ `rust-analyzer.linkedProjects` للمشروعين. commit.
+- [x] **0.6 الجذر:** `.gitignore` = `**/target/`؛ `.vscode/settings.json` بـ `rust-analyzer.linkedProjects` للمشروعين. commit.
   **⏸ توقف.**
 
 ---

@@ -1,0 +1,6 @@
+{
+  "rust-analyzer.linkedProjects": [
+    "haris_core/Cargo.toml",
+    "al_haris/rust/Cargo.toml"
+  ]
+}
