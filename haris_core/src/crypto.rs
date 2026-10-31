@@ -47,7 +47,8 @@ pub fn gcm_encrypt(key: &[u8; 32], aad: &[u8], plaintext: &[u8]) -> Result<([u8;
     Ok((nonce, ct))
 }
 
-fn gcm_seal(key: &[u8; 32], nonce: &[u8; 12], aad: &[u8], pt: &[u8]) -> Result<Vec<u8>> {
+/// تشفير بـ nonce مُحدَّد مسبقًا، للصيغ التي تُدخل الـ nonce نفسه ضمن AAD.
+pub(crate) fn gcm_seal(key: &[u8; 32], nonce: &[u8; 12], aad: &[u8], pt: &[u8]) -> Result<Vec<u8>> {
     let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
     cipher
         .encrypt(Nonce::from_slice(nonce), Payload { msg: pt, aad })

@@ -1,4 +1,5 @@
 pub mod contacts;
+pub mod containers;
 pub mod keys;
 pub mod messaging;
 pub mod session;

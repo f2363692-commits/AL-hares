@@ -3,6 +3,7 @@
 use flutter_rust_bridge::frb;
 use haris_core::error::HarisError;
 use haris_core::keys;
+use haris_core::rsa::RsaPublicKey;
 use haris_core::store::{self, ContactRow};
 
 use super::system::audited;
@@ -32,6 +33,13 @@ impl From<ContactRow> for ContactInfo {
             imported_at: r.imported_at,
         }
     }
+}
+
+/// المفتاح العام لجهة اتصال محفوظة.
+pub(crate) fn contact_public_key(contact_id: i64) -> haris_core::error::Result<RsaPublicKey> {
+    let contact = store::contact_get(contact_id)?
+        .ok_or_else(|| HarisError::InvalidInput("جهة الاتصال غير موجودة".to_string()))?;
+    keys::parse_public_pem(&contact.public_key_pem)
 }
 
 /// معاينة البصمة قبل الاستيراد.

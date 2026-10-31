@@ -58,6 +58,12 @@ impl<'a> Reader<'a> {
         Ok(out)
     }
 
+    pub(crate) fn rest(&mut self) -> &'a [u8] {
+        let out = &self.data[self.pos..];
+        self.pos = self.data.len();
+        out
+    }
+
     pub(crate) fn is_empty(&self) -> bool {
         self.pos == self.data.len()
     }

@@ -124,7 +124,7 @@
 ---
 
 ## المرحلة 4 — الحاويات المشفّرة `*.alh` (UC-07, UC-08)
-- [ ] **4.1 `sealed.rs` (مشترك مع الإخفاء).**
+- [x] **4.1 `sealed.rs` (مشترك مع الإخفاء).**
   | الحقل | الحجم |
   |---|---|
   | magic | 4 (`b"ALHC"` حاوية، `b"ALH1"` إخفاء) |
@@ -139,7 +139,7 @@
   `enum Protection { Password(String), Recipient(RsaPublicKey) }` · `enum Unlock<'a> { Password(String), Key(&'a RsaPrivateKey) }`.
   `seal(magic, plaintext, &Protection) -> Result<Vec<u8>>` · `open(magic, blob, &Unlock) -> Result<Vec<u8>>` (iterations خارج [MIN,MAX] ← `InvalidFormat`؛ بصمة لا تطابق ← `NotForYou`).
   *اختبارات* للوضعين، وكلمة خاطئة، والتعديل.
-- [ ] **4.2 `container.rs`.** أضف tar, flate2.
+- [x] **4.2 `container.rs`.** أضف tar, flate2.
   - `pack(sources: &[PathBuf]) -> Result<Vec<u8>>`: tar.gz في الذاكرة؛ المجلد بشجرته كاملة باسمه (`append_dir_all`)، والملف باسمه (FR-21).
   - `create(sources, &Protection) -> Result<Vec<u8>>` = `sealed::seal(b"ALHC", pack(...))`.
   - `open_and_extract(blob, &Unlock, target_dir) -> Result<Vec<String>>`:
@@ -147,8 +147,8 @@
     ② **مرور تحقق** على كل المدخلات: ارفض المسار المطلق، و`Prefix`/`RootDir`، وأي `..`، والروابط الرمزية والصلبة ← `UnsafePath` دون كتابة أي ملف (FR-24).
     ③ فك إلى `target/.alharis_tmp_<hex>` ثم نقل العناصر العليا إلى `target` (اسم موجود ← خطأ)، وحذف المجلد المؤقت في كل الحالات (NFR-10).
   *اختبارات:* مجلد متداخل round-trip بمطابقة SHA-256 لكل ملف (NFR-07)؛ أرشيف مصنوع يدويًا يحوي `../evil.txt` ومسارًا مطلقًا ← رفض ولا ملف مكتوب؛ حاوية معدّلة ← رفض.
-- [ ] **4.3 الجسر `api/containers.rs`:** `create_container_password(paths, password, out_path)`، `create_container_recipient(paths, contact_id, out_path)`، `open_container_password(path, password, target_dir)`، `open_container_key(key: &UnlockedKey, path, target_dir)`. الكتابة إلى `out_path.tmp` ثم rename. يسجل `CONTAINER_CREATE/OPEN` مع SHA-256 للحاوية.
-- [ ] **4.4 Flutter `features/containers/` (Fig. 3-13, 3-14):**
+- [x] **4.3 الجسر `api/containers.rs`:** `create_container_password(paths, password, out_path)`، `create_container_recipient(paths, contact_id, out_path)`، `open_container_password(path, password, target_dir)`، `open_container_key(key: &UnlockedKey, path, target_dir)`. الكتابة إلى `out_path.tmp` ثم rename. يسجل `CONTAINER_CREATE/OPEN` مع SHA-256 للحاوية.
+- [x] **4.4 Flutter `features/containers/` (Fig. 3-13, 3-14):**
   **إنشاء:** ① ملف أو مجلد (على Android: ملفات متعددة، لأن الوصول للمجلدات مقيّد) ② كلمة مرور أو مفتاح مستلم ③ حفظ `name.alh` في `<Documents>/AlHaris` + مشاركة.
   **فتح:** اختيار `.alh` ← كلمة المرور أو مفتاحي ← الاستعادة إلى `<Documents>/AlHaris/restored`، وعرض قائمة الملفات المستعادة.
   *قبول:* مجلد بملفات متنوعة ← حاوية ← فتحها على الجهاز الآخر بمطابقة كاملة.

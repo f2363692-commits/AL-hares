@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:al_haris/app.dart';
 import 'package:al_haris/core/session/app_session.dart';
 import 'package:al_haris/core/utils/ui_helpers.dart';
+import 'package:al_haris/core/widgets/protection_picker.dart';
+import 'package:al_haris/features/containers/data/containers_service.dart';
 import 'package:al_haris/features/keys/data/keys_service.dart';
 import 'package:al_haris/features/keys/ui/create_key_form.dart';
 import 'package:al_haris/features/messaging/data/messaging_service.dart'
@@ -108,6 +110,53 @@ Future<void> main() async {
       }
       expect(errorText(rejected!), 'توقيع غير صالح');
       AppSession.instance.lock();
+    });
+  });
+
+  testWidgets('حاوية بكلمة مرور: إنشاء وفتح بمطابقة كاملة', (tester) async {
+    await tester.runAsync(() async {
+      final sep = Platform.pathSeparator;
+      final source = await Directory.systemTemp.createTemp('alharis_src');
+      final name = 'it_${DateTime.now().microsecondsSinceEpoch}';
+      final folder = Directory('${source.path}$sep$name');
+      await Directory('${folder.path}${sep}sub').create(recursive: true);
+      final bytes = List<int>.generate(70000, (i) => i % 251);
+      await File('${folder.path}${sep}sub${sep}a.bin').writeAsBytes(bytes);
+
+      final protection = ProtectionController();
+      protection.password.text = _password;
+      protection.confirm.text = _password;
+      final out = await ContainersService.create(
+        [folder.path],
+        name,
+        protection,
+      );
+
+      Object? rejected;
+      try {
+        await ContainersService.open(out, password: 'bad-password');
+      } catch (e) {
+        rejected = e;
+      }
+      expect(errorText(rejected!), 'البيانات معدّلة أو كلمة مرور خاطئة');
+
+      final (target, files) = await ContainersService.open(
+        out,
+        password: _password,
+      );
+      final restored = Directory('$target$sep$name');
+      try {
+        expect(files, ['$name/sub/a.bin']);
+        expect(
+          await File('${restored.path}${sep}sub${sep}a.bin').readAsBytes(),
+          bytes,
+        );
+        expect(File('$out.tmp').existsSync(), isFalse);
+      } finally {
+        await restored.delete(recursive: true);
+        await File(out).delete();
+        await source.delete(recursive: true);
+      }
     });
   });
 }

@@ -3,6 +3,7 @@
 use haris_core::error::HarisError;
 use haris_core::{envelope, keys, store};
 
+use super::contacts::contact_public_key;
 use super::session::UnlockedKey;
 use super::system::audited;
 
@@ -22,9 +23,7 @@ pub fn encrypt_message(
     let result = (|| {
         let mut recipients = Vec::with_capacity(recipient_contact_ids.len());
         for id in &recipient_contact_ids {
-            let contact = store::contact_get(*id)?
-                .ok_or_else(|| HarisError::InvalidInput("جهة الاتصال غير موجودة".to_string()))?;
-            recipients.push(keys::parse_public_pem(&contact.public_key_pem)?);
+            recipients.push(contact_public_key(*id)?);
         }
         envelope::seal(&text, &key.private, &recipients)
     })();

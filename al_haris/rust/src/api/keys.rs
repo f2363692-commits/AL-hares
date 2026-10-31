@@ -29,8 +29,7 @@ impl From<KeyRow> for KeyInfo {
 }
 
 fn require_key(key_id: i64) -> haris_core::error::Result<KeyRow> {
-    store::key_get(key_id)?
-        .ok_or_else(|| HarisError::InvalidInput("المفتاح غير موجود".to_string()))
+    store::key_get(key_id)?.ok_or_else(|| HarisError::InvalidInput("المفتاح غير موجود".to_string()))
 }
 
 /// إنشاء زوج مفاتيح؛ أول مفتاح يصبح الأساسي (FR-01, FR-02).
