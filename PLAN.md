@@ -96,7 +96,7 @@
 ---
 
 ## المرحلة 3 — الرسائل المشفّرة الموقّعة `ALHARIS1.` (UC-03, UC-04)
-- [ ] **3.1 `envelope.rs`.** الصيغة الثنائية:
+- [x] **3.1 `envelope.rs`.** الصيغة الثنائية:
   | الحقل | الحجم |
   |---|---|
   | version | u8 = 1 |
@@ -116,8 +116,8 @@
   - `peek_sender(armored) -> Result<[u8;32]>`.
   - `open(armored, sender_pub: &RsaPublicKey, me: &RsaPrivateKey) -> Result<String>` بالترتيب الإلزامي: صيغة ← توقيع ← البحث عن بصمتي ← unwrap ← GCM (FR-11). كل فشل بخطئه المحدد.
   *اختبارات:* مستلم واحد ومتعدد (كل مستلم يفتح)، نص عربي + emoji، توقيع مزوّر، بايت معدّل في كل جزء ← رفض 100% (NFR-03)، ليست موجهة لي، بادئة مفقودة.
-- [ ] **3.2 الجسر `api/messaging.rs`:** `encrypt_message(key: &UnlockedKey, text, recipient_contact_ids: Vec<i64>) -> String`؛ `decrypt_message(key: &UnlockedKey, armored) -> DecryptedMessage{text, sender_name, sender_fingerprint, sender_verified}` (يبحث عن المرسل بـ `peek_sender` في جهات الاتصال؛ غير موجود ← `UnknownSender`). يسجل `MSG_ENCRYPT/MSG_DECRYPT`.
-- [ ] **3.3 Flutter `features/messaging/` (Fig. 3-9, 3-10):** تبويب **تشفير** (3 خطوات: النص ← اختيار مستلم/مستلمين مع البصمة ← تشفير) والنتيجة مع نسخ/مشاركة. تبويب **فك** (لصق ← فك) يعرض النص + اسم المرسل + شارة التحقق، أو سبب الرفض.
+- [x] **3.2 الجسر `api/messaging.rs`:** `encrypt_message(key: &UnlockedKey, text, recipient_contact_ids: Vec<i64>) -> String`؛ `decrypt_message(key: &UnlockedKey, armored) -> DecryptedMessage{text, sender_name, sender_fingerprint, sender_verified}` (يبحث عن المرسل بـ `peek_sender` في جهات الاتصال؛ غير موجود ← `UnknownSender`). يسجل `MSG_ENCRYPT/MSG_DECRYPT`.
+- [x] **3.3 Flutter `features/messaging/` (Fig. 3-9, 3-10):** تبويب **تشفير** (3 خطوات: النص ← اختيار مستلم/مستلمين مع البصمة ← تشفير) والنتيجة مع نسخ/مشاركة. تبويب **فك** (لصق ← فك) يعرض النص + اسم المرسل + شارة التحقق، أو سبب الرفض.
   *قبول:* Windows ← واتساب ← Android والعكس (NFR-09)؛ تعديل حرف واحد يُرفض بسبب واضح.
   **⏸ توقف.**
 

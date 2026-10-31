@@ -2,7 +2,12 @@ import 'dart:io';
 
 import 'package:al_haris/app.dart';
 import 'package:al_haris/core/session/app_session.dart';
+import 'package:al_haris/core/utils/ui_helpers.dart';
+import 'package:al_haris/features/keys/data/keys_service.dart';
 import 'package:al_haris/features/keys/ui/create_key_form.dart';
+import 'package:al_haris/features/messaging/data/messaging_service.dart'
+    hide ContactInfo;
+import 'package:al_haris/features/unlock/data/unlock_service.dart';
 import 'package:al_haris/src/rust/api/system.dart';
 import 'package:al_haris/src/rust/frb_generated.dart';
 import 'package:flutter/material.dart';
@@ -73,5 +78,36 @@ Future<void> main() async {
     await tester.pumpAndSettle();
     expect(find.text('فتح'), findsOneWidget);
     expect(AppSession.instance.isUnlocked, isFalse);
+  });
+
+  testWidgets('تشفير رسالة وفكها عبر الجسر مع رفض التعديل', (tester) async {
+    await tester.runAsync(() async {
+      await UnlockService.unlock(_password);
+      final me = (await KeysService.listKeys()).first;
+      final pem = await KeysService.exportPublic(me.keyId);
+      final contact = await KeysService.importContact('أنا', pem);
+      expect(contact.fingerprint, me.fingerprint);
+      expect(() => KeysService.importContact('مكرر', pem), throwsA(anything));
+
+      const text = 'رسالة سرية 🌙';
+      final armored = await MessagingService.encrypt(text, [contact.contactId]);
+      expect(armored, startsWith('ALHARIS1.'));
+      final opened = await MessagingService.decrypt(armored);
+      expect(opened.text, text);
+      expect(opened.senderName, 'أنا');
+      expect(opened.senderVerified, isFalse);
+
+      final i = armored.length - 10;
+      final flipped = armored[i] == 'A' ? 'B' : 'A';
+      final tampered = armored.replaceRange(i, i + 1, flipped);
+      Object? rejected;
+      try {
+        await MessagingService.decrypt(tampered);
+      } catch (e) {
+        rejected = e;
+      }
+      expect(errorText(rejected!), 'توقيع غير صالح');
+      AppSession.instance.lock();
+    });
   });
 }
