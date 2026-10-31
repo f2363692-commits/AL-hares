@@ -52,7 +52,7 @@
   - متجه PBKDF2-HMAC-SHA256: P=`"password"`, S=`"salt"`, c=1, 32 بايت ← `120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b`.
   - 10,000 تشفير بنفس المفتاح ← لا تكرار في nonce.
   - تعديل بايت واحد في ct أو aad ← `Integrity`.
-- [ ] **1.2 `keys.rs` (KeyIdentity).**
+- [x] **1.2 `keys.rs` (KeyIdentity).**
   - `generate(bits: u32) -> Result<RsaPrivateKey>` (يقبل 2048/3072/4096 فقط).
   - `private_to_encrypted_pem(&RsaPrivateKey, password) -> Result<String>`: PKCS#8 مشفّر عبر `pkcs8::pkcs5::pbes2::Parameters::pbkdf2_sha256_aes256cbc(100_000, &salt16, &iv16)` ثم `PrivateKeyInfo::encrypt_with_params` ثم PEM (`ENCRYPTED PRIVATE KEY`).
   - `unlock(enc_pem, password) -> Result<RsaPrivateKey>` (`DecodePrivateKey::from_pkcs8_encrypted_pem`؛ فشل ← `WrongPassword`).
