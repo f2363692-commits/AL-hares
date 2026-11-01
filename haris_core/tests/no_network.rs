@@ -167,8 +167,9 @@ fn nfr12_local_operations_never_start_network_runtime() {
     fs::create_dir_all(&root).unwrap();
     let file = root.join("a.txt");
     fs::write(&file, "x").unwrap();
-    let blob = container::create(&[file], &protection).unwrap();
-    let files = container::open_and_extract(&blob, &unlock, &root.join("out")).unwrap();
+    let path = root.join("c.alh");
+    container::create_file(&[file], &protection, &path, &|_, _| {}).unwrap();
+    let files = container::open_file(&path, &unlock, &root.join("out"), &|_, _| {}).unwrap();
     assert_eq!(files, vec!["a.txt".to_string()]);
     fs::remove_dir_all(&root).unwrap();
 

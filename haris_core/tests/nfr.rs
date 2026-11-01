@@ -96,6 +96,37 @@ fn nfr03_every_byte_of_container() {
     fs::remove_dir_all(&root).unwrap();
 }
 
+/// NFR-03: الأمر نفسه لصيغة الحاوية بالمقاطع، عبر الملفات.
+#[test]
+fn nfr03_every_byte_of_stream_container() {
+    let root = std::env::temp_dir().join(format!("alh_nfr_{}", hex::encode(random_bytes::<8>())));
+    fs::create_dir_all(&root).unwrap();
+    let file = root.join("a.txt");
+    fs::write(&file, "x").unwrap();
+    let path = root.join("c.alh");
+    let protection = Protection::Password("pw".to_string());
+    container::create_file(&[file], &protection, &path, &|_, _| {}).unwrap();
+    let blob = fs::read(&path).unwrap();
+    let target = root.join("out");
+    let unlock = Unlock::Password("pw".to_string());
+    for i in 0..blob.len() {
+        let mut bad = blob.clone();
+        bad[i] ^= 0x01;
+        fs::write(&path, &bad).unwrap();
+        assert!(
+            container::open_file(&path, &unlock, &target, &|_, _| {}).is_err(),
+            "لم يُرفض تعديل البايت {i}"
+        );
+        assert!(!target.exists());
+    }
+    fs::write(&path, &blob).unwrap();
+    assert_eq!(
+        container::open_file(&path, &unlock, &target, &|_, _| {}).unwrap(),
+        vec!["a.txt".to_string()]
+    );
+    fs::remove_dir_all(&root).unwrap();
+}
+
 /// NFR-05: زمن اشتقاق المفتاح وسرعة AES-GCM.
 #[test]
 fn nfr05_performance() {
