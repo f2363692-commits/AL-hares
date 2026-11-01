@@ -73,6 +73,9 @@ class _HideTabState extends State<_HideTab> {
   String? _payloadFolderLabel;
   bool _compress = false;
   int? _payloadSize;
+
+  /// سبب تجاوز السعة في صورة PNG؛ يظهر معه خيار التحويل إلى Polyglot (UC-05 4a).
+  String? _capacityError;
   _Media _media = _Media.png;
   PickedFile? _carrier;
   int? _capacity;
@@ -173,7 +176,10 @@ class _HideTabState extends State<_HideTab> {
       showError(context, problem);
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _capacityError = null;
+    });
     try {
       if (_media == _Media.text) {
         final out = await StegoService.hideInText(
@@ -201,10 +207,26 @@ class _HideTabState extends State<_HideTab> {
         }
       }
     } catch (e) {
-      if (mounted) showError(context, e);
+      if (!mounted) return;
+      final reason = errorText(e);
+      if (_media == _Media.png && reason.startsWith('السعة غير كافية')) {
+        setState(() => _capacityError = reason);
+      } else {
+        showError(context, e);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// يعيد العملية بنفس المدخلات: الصورة تبقى كما هي والكتلة تُلحق بها.
+  Future<void> _switchToPolyglot() async {
+    setState(() {
+      _media = _Media.polyglot;
+      _capacity = null;
+      _capacityError = null;
+    });
+    await _run();
   }
 
   void _restart() {
@@ -217,6 +239,7 @@ class _HideTabState extends State<_HideTab> {
       _payloadFolderLabel = null;
       _compress = false;
       _payloadSize = null;
+      _capacityError = null;
       _carrier = null;
       _capacity = null;
       _outPath = null;
@@ -252,9 +275,27 @@ class _HideTabState extends State<_HideTab> {
           title: const Text('الحماية'),
           subtitle: const Text('التشفير إلزامي قبل الإخفاء'),
           isActive: _step >= 2,
-          content: ProtectionPicker(
-            controller: _protection,
-            contacts: _contacts,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ProtectionPicker(controller: _protection, contacts: _contacts),
+              if (_capacityError != null) ...[
+                const SizedBox(height: 12),
+                ResultPanel.rejected(
+                  title: 'لم تُخفَ البيانات',
+                  subtitle: _capacityError,
+                  children: [
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                        onPressed: _busy ? null : _switchToPolyglot,
+                        child: const Text('التحويل إلى Polyglot'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
           ),
         ),
       ],
@@ -345,6 +386,8 @@ class _HideTabState extends State<_HideTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DropdownButtonFormField<_Media>(
+          // يتبع التحويل التلقائي إلى Polyglot.
+          key: ValueKey(_media),
           isExpanded: true,
           initialValue: _media,
           decoration: const InputDecoration(labelText: 'نوع الوسيط'),
@@ -365,6 +408,7 @@ class _HideTabState extends State<_HideTab> {
             _media = v!;
             _carrier = null;
             _capacity = null;
+            _capacityError = null;
           }),
         ),
         const SizedBox(height: 12),

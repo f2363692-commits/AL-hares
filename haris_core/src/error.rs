@@ -20,7 +20,9 @@ pub enum HarisError {
     WrongPassword,
     #[error("مفتاح غير صالح: {0}")]
     InvalidKey(String),
-    #[error("السعة غير كافية: المطلوب {needed} بايت والمتاح {available} بايت")]
+    #[error(
+        "السعة غير كافية: المطلوب {needed} بايت والمتاح {available} بايت. اختر وسيطًا أكبر أو استخدم وضع Polyglot."
+    )]
     CapacityExceeded { needed: usize, available: usize },
     #[error("مسار غير آمن: {0}")]
     UnsafePath(String),
@@ -45,6 +47,9 @@ mod tests {
             needed: 10,
             available: 5,
         };
-        assert!(e.to_string().contains("10"));
+        assert_eq!(
+            e.to_string(),
+            "السعة غير كافية: المطلوب 10 بايت والمتاح 5 بايت. اختر وسيطًا أكبر أو استخدم وضع Polyglot."
+        );
     }
 }

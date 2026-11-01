@@ -579,14 +579,28 @@ Future<void> main() async {
     _type('تأكيد كلمة المرور', _password);
     await _tap('إخفاء البيانات');
     await _waitFor(find.textContaining('السعة غير كافية'));
+    expect(find.textContaining('استخدم وضع Polyglot'), findsOneWidget);
     await _shot('stego-capacity');
-    // العودة إلى البداية بحمولة ووسيط جديدين.
-    await _tap('رجوع');
-    await _tap('رجوع');
+
+    // UC-05 4a: التحويل إلى Polyglot بنفس المدخلات، بلا إعادة إدخالها.
+    await _tap('التحويل إلى Polyglot');
+    await _waitFor(find.text('أُخفيت البيانات بعد تشفيرها'));
+    await _shot('stego-capacity-polyglot');
+    await _tap(exportLabel);
+    final convertedOut = exported.last.$1;
+    currentMedia = 'Polyglot (إلحاق بصورة PNG)';
+    await _tap('إخفاء جديد', last: true);
+    await _waitFor(find.text('ماذا تُخفي؟'));
+    await extractFile(
+      convertedOut,
+      password: _password,
+      expectTitle: 'استُخرج الملف',
+    );
+    await _tap('إخفاء جديد');
+    await _settle();
 
     // WAV + ملف.
-    await _tap('التالي');
-    await _waitFor(find.text('نوع الوسيط'));
+    await toCarrierStep(file: PickedFile('secret.bin', secretPath));
     await chooseMedia('صوت WAV', carrier: PickedFile('carrier.wav', wavPath));
     await _waitFor(find.textContaining('السعة المتاحة'));
     await protect();
