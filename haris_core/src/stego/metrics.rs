@@ -122,14 +122,19 @@ pub fn image_metrics(
     })
 }
 
-/// مقاييس بايتات إطارات الفيديو؛ لا SSIM لها في Table 2-2.
-pub fn video_metrics(before: &[u8], after: &[u8], ber_value: f64) -> Result<Metrics> {
+/// مقاييس بايتات إطارات الفيديو؛ SSIM يُحسب من الإطارات إن سمحت صيغتها (Table 2-2).
+pub fn video_metrics(
+    before: &[u8],
+    after: &[u8],
+    ssim_value: Option<f64>,
+    ber_value: f64,
+) -> Result<Metrics> {
     let to_f64 = |s: &[u8]| -> Vec<f64> { s.iter().map(|v| f64::from(*v)).collect() };
     let m = mse(&to_f64(before), &to_f64(after))?;
     Ok(Metrics {
         mse: Some(m),
         psnr: Some(psnr(m, 255.0)),
-        ssim: None,
+        ssim: ssim_value,
         ber: ber_value,
     })
 }

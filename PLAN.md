@@ -317,7 +317,7 @@
   - **الواجهة:** عند هذا الخطأ في صورة PNG أضف زر "التحويل إلى Polyglot" يعيد العملية بنفس المدخلات.
   - حدّث اختبار `messages_are_arabic`.
 
-- [ ] **10.7 SSIM لإطارات الفيديو (Table 2-2: SSIM ينطبق على "Images and video frames").**
+- [x] **10.7 SSIM لإطارات الفيديو (Table 2-2: SSIM ينطبق على "Images and video frames").**
   - **`stego/avi.rs`:** حلّل `strf` داخل `LIST hdrl/strl` (BITMAPINFOHEADER):
     - العرض والارتفاع من `biWidth` و`biHeight`.
     - `biBitCount == 24`، و`biCompression == 0` (BI_RGB).

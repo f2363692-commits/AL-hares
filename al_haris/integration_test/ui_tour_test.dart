@@ -181,7 +181,9 @@ List<int> _wav(int samples) {
   return out.takeBytes();
 }
 
-List<int> _avi(int frames, int frameLen) {
+/// AVI 24-bit BI_RGB بعرض وارتفاع محددين وترويسة strf صحيحة.
+List<int> _avi(int frames, int width, int height) {
+  final frameLen = (width * 3 + 3) ~/ 4 * 4 * height;
   List<int> le(int v) => [
     v & 255,
     (v >> 8) & 255,
@@ -195,8 +197,32 @@ List<int> _avi(int frames, int frameLen) {
       ..addAll(le(frameLen))
       ..addAll(List<int>.generate(frameLen, (i) => (i + n) % 256));
   }
+  List<int> chunk(String id, List<int> data) => [
+    ...id.codeUnits,
+    ...le(data.length),
+    ...data,
+  ];
+  final strh = <int>[...'vids'.codeUnits, ...List<int>.filled(52, 0)];
+  final strf = <int>[
+    ...le(40),
+    ...le(width),
+    ...le(height),
+    1,
+    0,
+    24,
+    0,
+    ...le(0),
+    ...List<int>.filled(20, 0),
+  ];
+  final strl = <int>[
+    ...'strl'.codeUnits,
+    ...chunk('strh', strh),
+    ...chunk('strf', strf),
+  ];
+  final hdrl = <int>[...'hdrl'.codeUnits, ...chunk('LIST', strl)];
   final body = <int>[
     ...'AVI '.codeUnits,
+    ...chunk('LIST', hdrl),
     ...'LIST'.codeUnits,
     ...le(movi.length),
     ...movi,
@@ -231,7 +257,7 @@ Future<void> main() async {
       wavPath = '${temp.path}${sep}carrier.wav';
       await File(wavPath).writeAsBytes(_wav(60000));
       aviPath = '${temp.path}${sep}carrier.avi';
-      await File(aviPath).writeAsBytes(_avi(12, 4000));
+      await File(aviPath).writeAsBytes(_avi(12, 64, 64));
       secretPath = '${temp.path}${sep}secret.bin';
       await File(secretPath).writeAsBytes(secretBytes);
       final out = await outputDirectory();
@@ -633,7 +659,25 @@ Future<void> main() async {
     );
     await _waitFor(find.textContaining('السعة المتاحة'));
     await protect(recipient: true);
-    final aviOut = await finishHide('stego-avi-result');
+    final aviOut = await () async {
+      await _tap('إخفاء البيانات');
+      await _waitFor(find.text('أُخفيت البيانات بعد تشفيرها'));
+      // Table 2-2: SSIM يُعرض لإطارات الفيديو.
+      final ssimRow = find.ancestor(
+        of: find.text('SSIM'),
+        matching: find.byType(Row),
+      );
+      expect(
+        find.descendant(of: ssimRow, matching: find.text('لا ينطبق')),
+        findsNothing,
+      );
+      await _shot('stego-avi-result');
+      await _tap(exportLabel);
+      final path = exported.last.$1;
+      await _tap('إخفاء جديد', last: true);
+      await _waitFor(find.text('ماذا تُخفي؟'));
+      return path;
+    }();
     await extractFile(aviOut, expectTitle: 'استُخرج النص المخفي');
     expect(find.text('سر داخل فيديو'), findsOneWidget);
     await _tap('إخفاء جديد');

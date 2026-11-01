@@ -75,6 +75,7 @@ pub fn embed(
             let metrics = metrics::video_metrics(
                 &avi::frame_bytes(carrier_bytes)?,
                 &avi::frame_bytes(&bytes)?,
+                avi::mean_ssim(carrier_bytes, &bytes)?,
                 ber,
             )?;
             Ok(Embedded { bytes, metrics })
@@ -158,7 +159,10 @@ mod tests {
             (Carrier::PngLsb, rgb(128, 128)),
             (Carrier::PngLsb, rgba(128, 128)),
             (Carrier::Wav, test_audio::sample(100_000)),
-            (Carrier::Avi, avi::test_video::sample(b"00db", 16, 4001)),
+            (
+                Carrier::Avi,
+                avi::test_video::sample(b"00db", 16, 64, 64, 24),
+            ),
             (Carrier::Text, "غطاء بريء".as_bytes().to_vec()),
             (Carrier::Polyglot, rgb(32, 32)),
         ]
@@ -199,8 +203,11 @@ mod tests {
                 Carrier::PngLsb => {
                     assert!(m.mse.is_some() && m.psnr.is_some() && m.ssim.is_some());
                 }
-                Carrier::Wav | Carrier::Avi => {
+                Carrier::Wav => {
                     assert!(m.mse.is_some() && m.psnr.is_some() && m.ssim.is_none());
+                }
+                Carrier::Avi => {
+                    assert!(m.mse.is_some() && m.psnr.is_some() && m.ssim.is_some());
                 }
                 Carrier::Text | Carrier::Polyglot => {
                     assert!(m.mse.is_none() && m.psnr.is_none() && m.ssim.is_none());
