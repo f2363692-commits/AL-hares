@@ -7,6 +7,8 @@ import '../../../core/utils/files.dart';
 import '../../../core/utils/ui_helpers.dart';
 import '../../../core/widgets/protection_picker.dart';
 import '../../../core/widgets/ui_kit.dart';
+import '../../keys/data/keys_service.dart' show UnlockedKey;
+import '../../keys/ui/key_unlock.dart';
 import '../data/stego_service.dart';
 
 /// صفحة الإخفاء بتبويبي الإخفاء والاستخراج (Fig. 3-11, 3-12).
@@ -451,9 +453,28 @@ class _ExtractTabState extends State<_ExtractTab> {
     });
     final password = _usePassword ? _password.text : null;
     try {
-      final result = _fromFile
-          ? await StegoService.extractFile(_file!.path, password: password)
-          : await StegoService.extractText(_text.text, password: password);
+      final source = _fromFile ? _file!.path : _text.text;
+      final fromFile = _fromFile;
+      final keyId = password == null
+          ? await StegoService.myKeyFor(source)
+          : null;
+      Future<ExtractedPayload> run(UnlockedKey? key) => fromFile
+          ? StegoService.extractFile(source, password: password, key: key)
+          : StegoService.extractText(source, password: password, key: key);
+      final ExtractedPayload? result;
+      if (keyId == null) {
+        // كلمة مرور، أو ليست لأي من مفاتيحي: النواة تشرح السبب.
+        result = await run(null);
+      } else {
+        if (!mounted) return;
+        result = await runWithMyKey<ExtractedPayload>(
+          context,
+          keyId: keyId,
+          prompt: (owner) =>
+              'هذه البيانات موجهة لمفتاحك «$owner»، أدخل كلمة مروره.',
+          action: run,
+        );
+      }
       _password.clear();
       if (mounted) setState(() => _result = result);
     } catch (e) {

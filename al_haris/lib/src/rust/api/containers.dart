@@ -42,6 +42,10 @@ Future<void> verifyAndDeleteSources({
   sources: sources,
 );
 
+/// رقم مفتاحي الموجهة إليه الحاوية، إن كانت بوضع المستلم.
+Future<PlatformInt64?> myKeyForContainer({required String path}) =>
+    RustLib.instance.api.crateApiContainersMyKeyForContainer(path: path);
+
 Future<List<String>> openContainerPassword({
   required String path,
   required String password,

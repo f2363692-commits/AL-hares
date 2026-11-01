@@ -6,6 +6,7 @@ import '../../../src/rust/api/session.dart' as session;
 export '../../../src/rust/api/contacts.dart'
     show ContactInfo, ImportResult, KeyPreview;
 export '../../../src/rust/api/keys.dart' show KeyInfo;
+export '../../../src/rust/api/session.dart' show UnlockedKey;
 
 /// وصول صفحات المفاتيح وجهات الاتصال إلى النواة.
 class KeysService {
@@ -26,6 +27,14 @@ class KeysService {
       trimmed.substring(newline + 1),
     );
   }
+
+  /// رقم المفتاح المفتوح في الجلسة الحالية.
+  static int sessionKeyId() =>
+      session.unlockedKeyId(key: AppSession.instance.requireKey);
+
+  /// فتح مفتاح غير مفتاح الجلسة لعملية واحدة؛ على المستدعي dispose بعدها.
+  static Future<session.UnlockedKey> unlockKey(int id, String password) =>
+      session.unlockKey(keyId: id, password: password);
 
   /// هل هذا هو المفتاح المفتوح في الجلسة الحالية؟
   static bool isSessionKey(int id) {

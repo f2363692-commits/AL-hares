@@ -6,12 +6,23 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `my_key_with_fingerprint`
+
 /// رقم المفتاح المفتوح في الجلسة.
 PlatformInt64 unlockedKeyId({required UnlockedKey key}) =>
     RustLib.instance.api.crateApiSessionUnlockedKeyId(key: key);
 
 /// هل توجد هوية محفوظة؟
 bool hasIdentity() => RustLib.instance.api.crateApiSessionHasIdentity();
+
+/// فتح مفتاح محدد من مفاتيحي، لعملية واحدة ثم يُمحى (Fig. 3-9, 3-10).
+Future<UnlockedKey> unlockKey({
+  required PlatformInt64 keyId,
+  required String password,
+}) => RustLib.instance.api.crateApiSessionUnlockKey(
+  keyId: keyId,
+  password: password,
+);
 
 /// فتح المفتاح الأساسي بكلمة المرور (FR-02).
 Future<UnlockedKey> unlockPrimary({required String password}) =>

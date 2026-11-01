@@ -768,6 +768,157 @@ Future<void> main() async {
     await _tap('فتح الحاوية');
     await _waitFor(find.text('استُعيدت الملفات (1)'));
 
+    // ---------- مفتاح غير أساسي: التوقيع والفتح بكلمة مروره (Fig. 3-9, 3-10) ----------
+    const thirdPassword = 'third-password';
+    final thirdKey = (await tester.runAsync(() async {
+      final key = await KeysService.createIdentity(
+        'مفتاح ثالث',
+        2048,
+        thirdPassword,
+      );
+      final pemThird = await KeysService.exportPublic(key.keyId);
+      await KeysService.importContact('ثالث', pemThird);
+      return key;
+    }))!;
+
+    Future<void> enterKeyPassword() async {
+      await _waitFor(find.text('كلمة مرور المفتاح').hitTestable());
+      _type('كلمة مرور المفتاح', 'wrong-pass');
+      await _tap('فتح المفتاح');
+      await _waitFor(find.text('كلمة المرور خاطئة'));
+      _type('كلمة مرور المفتاح', thirdPassword);
+      await _tap('فتح المفتاح');
+      await _settle();
+    }
+
+    // ظرف موجّه للمفتاح الثالث وحده.
+    await _section('الرسائل');
+    await _tap('تشفير');
+    await _settle();
+    _typeVisible('موجهة للمفتاح الثالث');
+    await _tap('التالي');
+    await _waitFor(find.text('تشفير الرسالة'));
+    await _tap('ثالث');
+    await _shot('msg-signing-key');
+    await _tap('تشفير الرسالة');
+    await _waitFor(find.text('شُفّرت الرسالة ووُقّعت'));
+    final toThird = tester.widget<MonoBlock>(find.byType(MonoBlock)).text;
+    await _tap('رسالة جديدة');
+    await _settle();
+
+    await _tap('فك');
+    await _settle();
+    _type('الرسالة المشفّرة', toThird);
+    await _tap('فك الرسالة');
+    await _waitFor(find.textContaining('موجهة لمفتاحك «مفتاح ثالث»'));
+    await _shot('msg-other-key-dialog');
+    await enterKeyPassword();
+    await _waitFor(find.text('التوقيع سليم'));
+    expect(find.text('موجهة للمفتاح الثالث'), findsOneWidget);
+
+    // إلغاء نافذة كلمة المرور لا يعرض خطأ ولا محتوى.
+    await _tap('فك الرسالة');
+    await _waitFor(find.textContaining('موجهة لمفتاحك «مفتاح ثالث»'));
+    await _tap('إلغاء');
+    await _settle();
+    expect(find.text('موجهة للمفتاح الثالث'), findsNothing);
+    expect(find.text('رُفضت الرسالة'), findsNothing);
+
+    // التوقيع بالمفتاح الثالث، والمرسل يظهر باسم جهة اتصاله.
+    await _tap('تشفير');
+    await _settle();
+    _typeVisible('موقعة بالمفتاح الثالث');
+    await _tap('التالي');
+    await _waitFor(find.text('مفتاح التوقيع'));
+    await _pickDropdown('سلمى (المفتوح الآن)', 'مفتاح ثالث');
+    await _tap('نفسي');
+    await _tap('تشفير الرسالة');
+    await enterKeyPassword();
+    await _waitFor(find.text('شُفّرت الرسالة ووُقّعت'));
+    final fromThird = tester.widget<MonoBlock>(find.byType(MonoBlock)).text;
+    await _tap('رسالة جديدة');
+    await _settle();
+    await _tap('فك');
+    await _settle();
+    _type('الرسالة المشفّرة', fromThird);
+    await _tap('فك الرسالة');
+    await _waitFor(find.text('من ثالث'));
+    expect(find.text('موقعة بالمفتاح الثالث'), findsOneWidget);
+
+    // حاوية موجهة للمفتاح الثالث.
+    await _section('الحاويات');
+    await _tap('إنشاء');
+    await _settle();
+    final thirdFile = '${temp.path}${sep}third_$stamp.txt';
+    await tester.runAsync(() => File(thirdFile).writeAsString('للثالث'));
+    nextPick = [PickedFile('third_$stamp.txt', thirdFile)];
+    await _tap('اختيار ملفات');
+    await _waitFor(find.text('third_$stamp.txt'));
+    await _tap('التالي');
+    await _waitFor(find.text('مفتاح مستلم'));
+    await _tap('مفتاح مستلم');
+    await _tap('المستلم');
+    await _tap('ثالث', last: true);
+    await _tap('التالي');
+    await _waitFor(find.text('إنشاء الحاوية'));
+    await _tap('إنشاء الحاوية');
+    await _waitFor(find.text('أُنشئت الحاوية'));
+    await _tap(exportLabel);
+    final thirdContainer = exported.last.$1;
+    await _tap('حاوية جديدة');
+    await _settle();
+    await _tap('فتح');
+    nextPick = [PickedFile('t.alh', thirdContainer)];
+    await _tapFinder(find.byIcon(Icons.file_open_outlined));
+    await _tap('مفتاحي');
+    await _tap('فتح الحاوية');
+    await _waitFor(
+      find.textContaining('هذه الحاوية موجهة لمفتاحك «مفتاح ثالث»'),
+    );
+    await enterKeyPassword();
+    await _waitFor(find.text('استُعيدت الملفات (1)'));
+
+    // بيانات مخفية موجهة للمفتاح الثالث.
+    await _section('الإخفاء');
+    await _tap('إخفاء جديد');
+    await _settle();
+    await toCarrierStep(text: 'سر للثالث');
+    await chooseMedia('صوت WAV', carrier: PickedFile('carrier.wav', wavPath));
+    await _waitFor(find.textContaining('السعة المتاحة'));
+    await _tap('التالي');
+    await _waitFor(find.text('إخفاء البيانات'));
+    await _tap('مفتاح مستلم');
+    await _tap('المستلم');
+    await _tap('ثالث', last: true);
+    final thirdStego = await finishHide('stego-other-key-result');
+    await _tap('استخراج');
+    await _tap('من ملف');
+    nextPick = [PickedFile('t.wav', thirdStego)];
+    await _tapFinder(find.byIcon(Icons.file_open_outlined));
+    await _tap('مفتاحي');
+    await _tap('استخراج البيانات');
+    await _waitFor(
+      find.textContaining('هذه البيانات موجهة لمفتاحك «مفتاح ثالث»'),
+    );
+    await enterKeyPassword();
+    await _waitFor(find.text('استُخرج النص المخفي'));
+    expect(find.text('سر للثالث'), findsOneWidget);
+    await _tap('إخفاء جديد');
+    await _settle();
+
+    // بعد حذف المفتاح الثالث: ليست لأي من مفاتيحي، دون طلب كلمة مرور.
+    await tester.runAsync(() => KeysService.deleteKey(thirdKey.keyId));
+    await _section('الرسائل');
+    await _tap('فك');
+    await _settle();
+    _type('الرسالة المشفّرة', toThird);
+    await _tap('فك الرسالة');
+    await _waitFor(find.text('الرسالة ليست موجهة لك'));
+    expect(find.text('كلمة مرور المفتاح'), findsNothing);
+    await _shot('msg-not-for-me');
+    await _tap('تشفير');
+    await _settle();
+
     // ---------- UC-09: شاشات المحادثة ----------
     final other = (await tester.runAsync(() async {
       final key = await KeysService.createIdentity('مؤقت', 2048, _password);

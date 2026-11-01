@@ -4,7 +4,7 @@ use haris_core::error::HarisError;
 use haris_core::{envelope, keys, store};
 
 use super::contacts::contact_public_key;
-use super::session::UnlockedKey;
+use super::session::{my_key_with_fingerprint, UnlockedKey};
 use super::system::audited;
 
 pub struct DecryptedMessage {
@@ -12,6 +12,24 @@ pub struct DecryptedMessage {
     pub sender_name: String,
     pub sender_fingerprint: String,
     pub sender_verified: bool,
+}
+
+/// أرقام مفاتيحي الموجودة في قائمة مستلمي الظرف، من تحليل الصيغة فقط.
+#[flutter_rust_bridge::frb(sync)]
+pub fn my_recipient_keys(armored: String) -> anyhow::Result<Vec<i64>> {
+    let recipients = envelope::peek_recipients(&armored)?;
+    let mut mine = Vec::new();
+    for fp in recipients {
+        if let Some(id) = my_key_with_fingerprint(fp)? {
+            mine.push(id);
+        }
+    }
+    Ok(mine)
+}
+
+/// الظرف ليس موجهًا لأي من مفاتيحي: رفض مسجَّل دون طلب كلمة مرور (FR-11).
+pub fn reject_not_for_me() -> anyhow::Result<()> {
+    audited("MSG_DECRYPT", None, Err(HarisError::NotForYou))
 }
 
 /// تشفير رسالة لجهات اتصال محددة (FR-07..10).

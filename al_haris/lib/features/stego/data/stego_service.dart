@@ -4,6 +4,7 @@ import '../../../core/session/app_session.dart';
 import '../../../core/utils/files.dart';
 import '../../../core/widgets/protection_picker.dart';
 import '../../../src/rust/api/contacts.dart' as contacts;
+import '../../../src/rust/api/session.dart' show UnlockedKey;
 import '../../../src/rust/api/stego.dart' as api;
 
 export '../../../src/rust/api/stego.dart'
@@ -65,15 +66,22 @@ class StegoService {
     protection: _input(protection),
   );
 
+  /// رقم مفتاحي الموجهة إليه البيانات المخفية، إن كانت بوضع المستلم.
+  static Future<int?> myKeyFor(String pathOrText) async {
+    final id = await api.myKeyForStego(pathOrText: pathOrText);
+    return id?.toInt();
+  }
+
   static Future<api.ExtractedPayload> extractFile(
     String path, {
     String? password,
+    UnlockedKey? key,
   }) async {
     final out = (await outputDirectory('extracted')).path;
     return password != null
         ? api.extractFilePassword(path: path, password: password, outDir: out)
         : api.extractFileKey(
-            key: AppSession.instance.requireKey,
+            key: key ?? AppSession.instance.requireKey,
             path: path,
             outDir: out,
           );
@@ -82,12 +90,13 @@ class StegoService {
   static Future<api.ExtractedPayload> extractText(
     String text, {
     String? password,
+    UnlockedKey? key,
   }) async {
     final out = (await outputDirectory('extracted')).path;
     return password != null
         ? api.extractTextPassword(text: text, password: password, outDir: out)
         : api.extractTextKey(
-            key: AppSession.instance.requireKey,
+            key: key ?? AppSession.instance.requireKey,
             text: text,
             outDir: out,
           );

@@ -5,6 +5,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/files.dart';
 import '../../../core/utils/ui_helpers.dart';
 import '../../../core/widgets/ui_kit.dart';
+import '../../keys/data/keys_service.dart' show KeyInfo, KeysService;
+import '../../keys/ui/key_unlock.dart';
 import '../data/messaging_service.dart';
 
 /// صفحة الرسائل بتبويبي التشفير والفك (Fig. 3-9, 3-10).
@@ -49,6 +51,8 @@ class _EncryptTabState extends State<_EncryptTab> {
   final _text = TextEditingController();
   final Set<int> _selected = {};
   List<ContactInfo> _contacts = [];
+  List<KeyInfo> _myKeys = [];
+  int? _signingKey;
   int _step = 0;
   bool _busy = false;
   String? _result;
@@ -67,9 +71,18 @@ class _EncryptTabState extends State<_EncryptTab> {
 
   Future<void> _loadContacts() async {
     final list = await MessagingService.listContacts();
+    final keys = await KeysService.listKeys();
     if (mounted) {
       setState(() {
         _contacts = list;
+        _myKeys = keys;
+        if (!keys.any((k) => k.keyId == _signingKey)) {
+          // قد تُقفل الجلسة أثناء التحميل، فلا يُفترض وجود مفتاح مفتوح.
+          _signingKey = keys
+              .where((k) => KeysService.isSessionKey(k.keyId))
+              .map((k) => k.keyId)
+              .firstOrNull;
+        }
       });
     }
   }
@@ -77,11 +90,19 @@ class _EncryptTabState extends State<_EncryptTab> {
   Future<void> _encrypt() async {
     setState(() => _busy = true);
     try {
-      final armored = await MessagingService.encrypt(
-        _text.text,
-        _selected.toList(),
+      // مفتاح غير مفتاح الجلسة يُفتح بكلمة مروره لهذه العملية فقط (UC-03).
+      final armored = await runWithMyKey<String>(
+        context,
+        keyId: _signingKey ?? KeysService.sessionKeyId(),
+        prompt: (owner) => 'أدخل كلمة مرور مفتاح التوقيع «$owner».',
+        action: (key) =>
+            MessagingService.encrypt(_text.text, _selected.toList(), key: key),
       );
-      if (mounted) setState(() => _result = armored);
+      if (!mounted) return;
+      setState(() {
+        _result = armored;
+        if (armored == null) _step = 1;
+      });
     } catch (e) {
       if (mounted) {
         setState(() => _step = 1);
@@ -201,6 +222,29 @@ class _EncryptTabState extends State<_EncryptTab> {
                 )
               : Column(
                   children: [
+                    if (_myKeys.length > 1) ...[
+                      DropdownButtonFormField<int>(
+                        key: ValueKey(_myKeys.length),
+                        isExpanded: true,
+                        initialValue: _signingKey,
+                        decoration: const InputDecoration(
+                          labelText: 'مفتاح التوقيع',
+                        ),
+                        items: [
+                          for (final k in _myKeys)
+                            DropdownMenuItem(
+                              value: k.keyId,
+                              child: Text(
+                                KeysService.isSessionKey(k.keyId)
+                                    ? '${k.ownerName} (المفتوح الآن)'
+                                    : k.ownerName,
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) => setState(() => _signingKey = v),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     for (final c in _contacts)
                       CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
@@ -261,7 +305,29 @@ class _DecryptTabState extends State<_DecryptTab> {
       _error = null;
     });
     try {
-      final message = await MessagingService.decrypt(_input.text);
+      final armored = _input.text;
+      final mine = MessagingService.myRecipientKeys(armored);
+      // صيغة غير صالحة: الفك نفسه يرفض بسببها ويسجل العملية.
+      if (mine == null) {
+        await MessagingService.decrypt(armored);
+        return;
+      }
+      if (mine.isEmpty) {
+        await MessagingService.rejectNotForMe();
+        return;
+      }
+      final keyId = mine.firstWhere(
+        KeysService.isSessionKey,
+        orElse: () => mine.first,
+      );
+      if (!mounted) return;
+      final message = await runWithMyKey<DecryptedMessage>(
+        context,
+        keyId: keyId,
+        prompt: (owner) =>
+            'هذه الرسالة موجهة لمفتاحك «$owner»، أدخل كلمة مروره.',
+        action: (key) => MessagingService.decrypt(armored, key: key),
+      );
       if (mounted) setState(() => _message = message);
     } catch (e) {
       // سبب الرفض واضح ولا يُعرض أي جزء من المحتوى (NFR-03, FR-11).

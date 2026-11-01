@@ -3,7 +3,7 @@
 use super::metrics::{self, Metrics};
 use super::{Frame, Payload, avi, open_blob, png, polyglot, text, wav};
 use crate::error::{HarisError, Result};
-use crate::sealed::{Protection, Unlock};
+use crate::sealed::{self, Protection, Unlock};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Carrier {
@@ -121,16 +121,27 @@ pub fn capacity(bytes: &[u8], kind: Carrier) -> Result<Option<usize>> {
 
 /// كشف الوسيط واستخراج الحمولة وفتحها.
 pub fn extract(bytes: &[u8], unlock: &Unlock) -> Result<Payload> {
-    match detect(bytes)? {
-        Carrier::Polyglot => open_blob(polyglot::extract(bytes)?, unlock),
-        Carrier::PngLsb => open_blob(&png::extract(bytes)?[4..], unlock),
-        Carrier::Wav => open_blob(&wav::extract(bytes)?[4..], unlock),
-        Carrier::Avi => open_blob(&avi::extract(bytes)?[4..], unlock),
+    open_blob(&extract_blob(bytes)?, unlock)
+}
+
+/// الكتلة المختومة من أي وسيط، بلا فتحها.
+fn extract_blob(bytes: &[u8]) -> Result<Vec<u8>> {
+    let frame = match detect(bytes)? {
+        Carrier::Polyglot => return Ok(polyglot::extract(bytes)?.to_vec()),
+        Carrier::PngLsb => png::extract(bytes)?,
+        Carrier::Wav => wav::extract(bytes)?,
+        Carrier::Avi => avi::extract(bytes)?,
         Carrier::Text => {
             let s = std::str::from_utf8(bytes).map_err(|_| HarisError::InvalidFormat)?;
-            open_blob(&text::extract(s)?[4..], unlock)
+            text::extract(s)?
         }
-    }
+    };
+    Ok(frame[4..].to_vec())
+}
+
+/// بصمة مستلم البيانات المخفية إن كانت بوضع المفتاح، دون أي فك.
+pub fn peek_recipient(bytes: &[u8]) -> Result<Option<[u8; 32]>> {
+    Ok(sealed::peek_recipient(&extract_blob(bytes)?))
 }
 
 #[cfg(test)]
@@ -212,6 +223,21 @@ mod tests {
             extract(&out.bytes, &Unlock::Key(test_key(1))),
             Err(HarisError::NotForYou)
         );
+    }
+
+    #[test]
+    fn peek_recipient_on_every_carrier() {
+        let public = test_key(0).to_public_key();
+        let fp = crate::keys::fingerprint(&public).unwrap();
+        let protection = Protection::Recipient(public);
+        let payload = Payload::text("سر");
+        for (kind, carrier) in carriers() {
+            let out = embed(&carrier, kind, &payload, &protection).unwrap();
+            assert_eq!(peek_recipient(&out.bytes).unwrap(), Some(fp), "{kind:?}");
+            let locked = embed(&carrier, kind, &payload, &pw()).unwrap();
+            assert_eq!(peek_recipient(&locked.bytes).unwrap(), None, "{kind:?}");
+        }
+        assert!(peek_recipient(&rgb(32, 32)).is_err(), "وسيط نظيف");
     }
 
     #[test]

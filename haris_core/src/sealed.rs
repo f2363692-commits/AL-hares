@@ -59,6 +59,16 @@ pub fn seal(magic: &[u8; 4], plaintext: &[u8], protection: &Protection) -> Resul
     Ok(out)
 }
 
+/// بصمة المستلم في وضع المفتاح؛ لا شيء لوضع كلمة المرور أو لبيانات غير صالحة.
+pub fn peek_recipient(blob: &[u8]) -> Option<[u8; 32]> {
+    let mut r = Reader::new(blob);
+    r.take(4).ok()?;
+    if r.u8().ok()? != VERSION || r.u8().ok()? != MODE_RECIPIENT {
+        return None;
+    }
+    r.array::<32>().ok()
+}
+
 /// فتح كتلة مختومة؛ أي تعديل أو كلمة خاطئة ← رفض بلا محتوى.
 pub fn open(magic: &[u8; 4], blob: &[u8], unlock: &Unlock) -> Result<Vec<u8>> {
     let mut r = Reader::new(blob);
@@ -141,6 +151,21 @@ mod tests {
         assert_eq!(open(MAGIC_STEGO, &blob, &mine).unwrap(), b"data");
         let other = Unlock::Key(test_key(1));
         assert_eq!(open(MAGIC_STEGO, &blob, &other), Err(HarisError::NotForYou));
+    }
+
+    #[test]
+    fn peek_recipient_reads_fingerprint_only_in_recipient_mode() {
+        let public = test_key(0).to_public_key();
+        let blob = seal(
+            MAGIC_CONTAINER,
+            b"data",
+            &Protection::Recipient(public.clone()),
+        )
+        .unwrap();
+        assert_eq!(peek_recipient(&blob), Some(fingerprint(&public).unwrap()));
+        let locked = seal(MAGIC_CONTAINER, b"data", &password("pw")).unwrap();
+        assert_eq!(peek_recipient(&locked), None);
+        assert_eq!(peek_recipient(b"short"), None);
     }
 
     #[test]

@@ -47,6 +47,11 @@ Future<String> hideInText({
   protection: protection,
 );
 
+/// رقم مفتاحي الموجهة إليه البيانات المخفية؛ المُدخل مسار ملف أو نص ملصوق.
+/// الوسيط النظيف أو غير المدعوم لا يُعد خطأ هنا: الاستخراج نفسه يشرح السبب.
+Future<PlatformInt64?> myKeyForStego({required String pathOrText}) =>
+    RustLib.instance.api.crateApiStegoMyKeyForStego(pathOrText: pathOrText);
+
 /// استخراج من ملف بكلمة مرور (FR-19).
 Future<ExtractedPayload> extractFilePassword({
   required String path,

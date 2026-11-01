@@ -74,7 +74,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => -2024736340;
+  int get rustContentHash => 583013548;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -237,6 +237,16 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiContactsMarkVerified({required PlatformInt64 contactId});
 
+  Future<PlatformInt64?> crateApiContainersMyKeyForContainer({
+    required String path,
+  });
+
+  Future<PlatformInt64?> crateApiStegoMyKeyForStego({
+    required String pathOrText,
+  });
+
+  Int64List crateApiMessagingMyRecipientKeys({required String armored});
+
   Future<List<String>> crateApiContainersOpenContainerKey({
     required UnlockedKey key,
     required String path,
@@ -249,6 +259,8 @@ abstract class RustLibApi extends BaseApi {
     required String targetDir,
   });
 
+  Future<void> crateApiMessagingRejectNotForMe();
+
   Future<void> crateApiChatSetContactEndpoint({
     required PlatformInt64 contactId,
     String? endpointId,
@@ -257,6 +269,11 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateApiKeysSetPrimary({required PlatformInt64 keyId});
 
   void crateApiSystemSetSetting({required String name, required String value});
+
+  Future<UnlockedKey> crateApiSessionUnlockKey({
+    required PlatformInt64 keyId,
+    required String password,
+  });
 
   Future<UnlockedKey> crateApiSessionUnlockPrimary({required String password});
 
@@ -1574,6 +1591,97 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "mark_verified", argNames: ["contactId"]);
 
   @override
+  Future<PlatformInt64?> crateApiContainersMyKeyForContainer({
+    required String path,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 41,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiContainersMyKeyForContainerConstMeta,
+        argValues: [path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiContainersMyKeyForContainerConstMeta =>
+      const TaskConstMeta(
+        debugName: "my_key_for_container",
+        argNames: ["path"],
+      );
+
+  @override
+  Future<PlatformInt64?> crateApiStegoMyKeyForStego({
+    required String pathOrText,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(pathOrText, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 42,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStegoMyKeyForStegoConstMeta,
+        argValues: [pathOrText],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStegoMyKeyForStegoConstMeta => const TaskConstMeta(
+    debugName: "my_key_for_stego",
+    argNames: ["pathOrText"],
+  );
+
+  @override
+  Int64List crateApiMessagingMyRecipientKeys({required String armored}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(armored, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMessagingMyRecipientKeysConstMeta,
+        argValues: [armored],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMessagingMyRecipientKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "my_recipient_keys",
+        argNames: ["armored"],
+      );
+
+  @override
   Future<List<String>> crateApiContainersOpenContainerKey({
     required UnlockedKey key,
     required String path,
@@ -1592,7 +1700,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 44,
             port: port_,
           );
         },
@@ -1629,7 +1737,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 45,
             port: port_,
           );
         },
@@ -1651,6 +1759,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<void> crateApiMessagingRejectNotForMe() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 46,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMessagingRejectNotForMeConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMessagingRejectNotForMeConstMeta =>
+      const TaskConstMeta(debugName: "reject_not_for_me", argNames: []);
+
+  @override
   Future<void> crateApiChatSetContactEndpoint({
     required PlatformInt64 contactId,
     String? endpointId,
@@ -1664,7 +1799,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 47,
             port: port_,
           );
         },
@@ -1695,7 +1830,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 48,
             port: port_,
           );
         },
@@ -1721,7 +1856,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(name, serializer);
           sse_encode_String(value, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 49)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1740,6 +1875,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<UnlockedKey> crateApiSessionUnlockKey({
+    required PlatformInt64 keyId,
+    required String password,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(keyId, serializer);
+          sse_encode_String(password, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 50,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerUnlockedKey,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiSessionUnlockKeyConstMeta,
+        argValues: [keyId, password],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSessionUnlockKeyConstMeta => const TaskConstMeta(
+    debugName: "unlock_key",
+    argNames: ["keyId", "password"],
+  );
+
+  @override
   Future<UnlockedKey> crateApiSessionUnlockPrimary({required String password}) {
     return handler.executeNormal(
       NormalTask(
@@ -1749,7 +1919,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 46,
+            funcId: 51,
             port: port_,
           );
         },
@@ -1778,7 +1948,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             key,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_i_64,
@@ -1801,7 +1971,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(endpointId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 48)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1836,7 +2006,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 49,
+            funcId: 54,
             port: port_,
           );
         },

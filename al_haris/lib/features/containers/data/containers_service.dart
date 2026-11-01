@@ -5,6 +5,7 @@ import '../../../core/utils/files.dart';
 import '../../../core/widgets/protection_picker.dart';
 import '../../../src/rust/api/contacts.dart' as contacts;
 import '../../../src/rust/api/containers.dart' as api;
+import '../../../src/rust/api/session.dart' show UnlockedKey;
 
 /// وصول صفحة الحاويات إلى النواة.
 class ContainersService {
@@ -63,10 +64,17 @@ class ContainersService {
     return candidate;
   }
 
+  /// رقم مفتاحي الموجهة إليه الحاوية، إن كانت بوضع المستلم.
+  static Future<int?> myKeyFor(String path) async {
+    final id = await api.myKeyForContainer(path: path);
+    return id?.toInt();
+  }
+
   /// يستعيد الحاوية في Documents/AlHaris/restored ويعيد المجلد والملفات.
   static Future<(String, List<String>)> open(
     String path, {
     String? password,
+    UnlockedKey? key,
   }) async {
     final target = (await outputDirectory('restored')).path;
     final files = password != null
@@ -76,7 +84,7 @@ class ContainersService {
             targetDir: target,
           )
         : await api.openContainerKey(
-            key: AppSession.instance.requireKey,
+            key: key ?? AppSession.instance.requireKey,
             path: path,
             targetDir: target,
           );

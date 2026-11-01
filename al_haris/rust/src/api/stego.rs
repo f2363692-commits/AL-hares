@@ -10,7 +10,7 @@ use haris_core::stego::metrics::Metrics;
 use haris_core::stego::{Payload, KIND_TEXT};
 
 use super::contacts::contact_public_key;
-use super::session::UnlockedKey;
+use super::session::{my_key_with_fingerprint, UnlockedKey};
 use super::system::{audited, read_file, write_atomic};
 
 pub enum CarrierKind {
@@ -126,6 +126,20 @@ pub fn hide_in_text(
         String::from_utf8(embedded.bytes).map_err(|_| HarisError::InvalidFormat)
     });
     audited("STEGO_EMBED", None, result)
+}
+
+/// رقم مفتاحي الموجهة إليه البيانات المخفية؛ المُدخل مسار ملف أو نص ملصوق.
+/// الوسيط النظيف أو غير المدعوم لا يُعد خطأ هنا: الاستخراج نفسه يشرح السبب.
+pub fn my_key_for_stego(path_or_text: String) -> anyhow::Result<Option<i64>> {
+    let bytes = if Path::new(&path_or_text).is_file() {
+        read_file(&path_or_text)?
+    } else {
+        path_or_text.into_bytes()
+    };
+    Ok(match detect::peek_recipient(&bytes).ok().flatten() {
+        Some(fp) => my_key_with_fingerprint(fp)?,
+        None => None,
+    })
 }
 
 /// اسم آمن للملف المستخرج: آخر مقطع فقط، فالاسم قادم من خارج الجهاز.

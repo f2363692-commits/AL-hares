@@ -7,6 +7,14 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'session.dart';
 
+/// أرقام مفاتيحي الموجودة في قائمة مستلمي الظرف، من تحليل الصيغة فقط.
+Int64List myRecipientKeys({required String armored}) =>
+    RustLib.instance.api.crateApiMessagingMyRecipientKeys(armored: armored);
+
+/// الظرف ليس موجهًا لأي من مفاتيحي: رفض مسجَّل دون طلب كلمة مرور (FR-11).
+Future<void> rejectNotForMe() =>
+    RustLib.instance.api.crateApiMessagingRejectNotForMe();
+
 /// تشفير رسالة لجهات اتصال محددة (FR-07..10).
 Future<String> encryptMessage({
   required UnlockedKey key,

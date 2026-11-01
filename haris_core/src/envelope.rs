@@ -163,6 +163,16 @@ pub fn peek_sender(armored: &str) -> Result<[u8; 32]> {
     Ok(parse(&binary)?.sender_fp)
 }
 
+/// بصمات مستلمي الظرف من تحليل الصيغة فقط، بلا أي فك أو تحقق تشفيري.
+pub fn peek_recipients(armored: &str) -> Result<Vec<[u8; 32]>> {
+    let binary = decode(armored)?;
+    Ok(parse(&binary)?
+        .recipients
+        .iter()
+        .map(|(fp, _)| *fp)
+        .collect())
+}
+
 /// فتح الظرف بالترتيب الإلزامي: صيغة ← توقيع ← بصمتي ← unwrap ← GCM (FR-11).
 pub fn open(armored: &str, sender_pub: &RsaPublicKey, me: &RsaPrivateKey) -> Result<String> {
     let binary = decode(armored)?;
@@ -215,6 +225,19 @@ mod tests {
         let armored = seal(TEXT, test_key(0), &[pubkey(1), pubkey(2)]).unwrap();
         assert_eq!(open(&armored, &pubkey(0), test_key(1)).unwrap(), TEXT);
         assert_eq!(open(&armored, &pubkey(0), test_key(2)).unwrap(), TEXT);
+    }
+
+    #[test]
+    fn peek_recipients_lists_all_without_decrypting() {
+        let armored = seal(TEXT, test_key(0), &[pubkey(1), pubkey(2)]).unwrap();
+        assert_eq!(
+            peek_recipients(&armored).unwrap(),
+            vec![
+                fingerprint(&pubkey(1)).unwrap(),
+                fingerprint(&pubkey(2)).unwrap()
+            ]
+        );
+        assert_eq!(peek_recipients("hello"), Err(HarisError::InvalidFormat));
     }
 
     #[test]

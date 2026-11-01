@@ -6,6 +6,7 @@ import '../../../core/utils/files.dart';
 import '../../../core/utils/ui_helpers.dart';
 import '../../../core/widgets/protection_picker.dart';
 import '../../../core/widgets/ui_kit.dart';
+import '../../keys/ui/key_unlock.dart';
 import '../data/containers_service.dart';
 
 /// صفحة الحاويات بتبويبي الإنشاء والفتح (Fig. 3-13, 3-14).
@@ -331,12 +332,29 @@ class _OpenTabState extends State<_OpenTab> {
       _error = null;
     });
     try {
-      final (target, files) = await ContainersService.open(
-        _file!.path,
-        password: _usePassword ? _password.text : null,
-      );
+      final path = _file!.path;
+      final (String, List<String>)? opened;
+      final keyId = _usePassword
+          ? null
+          : await ContainersService.myKeyFor(path);
+      if (_usePassword) {
+        opened = await ContainersService.open(path, password: _password.text);
+      } else if (keyId == null) {
+        // ليست لأي من مفاتيحي، أو بكلمة مرور: النواة تشرح السبب.
+        opened = await ContainersService.open(path);
+      } else {
+        if (!mounted) return;
+        opened = await runWithMyKey<(String, List<String>)>(
+          context,
+          keyId: keyId,
+          prompt: (owner) =>
+              'هذه الحاوية موجهة لمفتاحك «$owner»، أدخل كلمة مروره.',
+          action: (key) => ContainersService.open(path, key: key),
+        );
+      }
       _password.clear();
-      if (!mounted) return;
+      if (!mounted || opened == null) return;
+      final (target, files) = opened;
       setState(() {
         _target = target;
         _restored = files;

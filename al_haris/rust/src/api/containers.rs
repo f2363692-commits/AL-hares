@@ -5,10 +5,10 @@ use std::path::{Path, PathBuf};
 use haris_core::container;
 use haris_core::crypto::sha256_hex;
 use haris_core::error::Result as CoreResult;
-use haris_core::sealed::{Protection, Unlock};
+use haris_core::sealed::{self, Protection, Unlock};
 
 use super::contacts::contact_public_key;
-use super::session::UnlockedKey;
+use super::session::{my_key_with_fingerprint, UnlockedKey};
 use super::system::{audited, read_file, write_atomic};
 
 fn create(paths: Vec<String>, protection: &Protection, out_path: &str) -> CoreResult<String> {
@@ -61,6 +61,15 @@ pub fn verify_and_delete_sources(
         }
     }
     Ok(())
+}
+
+/// رقم مفتاحي الموجهة إليه الحاوية، إن كانت بوضع المستلم.
+pub fn my_key_for_container(path: String) -> anyhow::Result<Option<i64>> {
+    let blob = read_file(&path)?;
+    Ok(match sealed::peek_recipient(&blob) {
+        Some(fp) => my_key_with_fingerprint(fp)?,
+        None => None,
+    })
 }
 
 fn open(path: &str, unlock: &Unlock, target_dir: &str) -> anyhow::Result<Vec<String>> {
