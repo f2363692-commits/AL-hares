@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/ui_helpers.dart';
 import '../../../core/widgets/ui_kit.dart';
+import '../../keys/data/keys_service.dart' show KeysService;
 import '../data/chat_service.dart';
 import 'chat_thread_page.dart';
 
@@ -66,10 +67,32 @@ class _ChatPageState extends State<ChatPage> {
     _load();
   }
 
+  /// لا تبدأ محادثة مع جهة غير موثّقة دون رؤية بصمتها والاختيار صراحة (FR-26).
+  /// الجلسة القائمة (الواردة مثلًا) تُفتح مباشرة وتحمل شريط التحذير نفسه.
   Future<void> _open(ChatContact contact) async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => ChatThreadPage(contact: contact)));
+    var verified = contact.verified;
+    if (!verified && _service.connOf(contact.contactId) == null) {
+      final choice = await showDialog<_VerifyChoice>(
+        context: context,
+        builder: (_) => _VerifyDialog(contact: contact),
+      );
+      if (choice == null || !mounted) return;
+      if (choice == _VerifyChoice.matched) {
+        try {
+          await KeysService.markVerified(contact.contactId);
+          verified = true;
+        } catch (e) {
+          if (mounted) showError(context, e);
+          return;
+        }
+      }
+      if (!mounted) return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatThreadPage(contact: contact, verified: verified),
+      ),
+    );
     _load();
   }
 
@@ -188,6 +211,46 @@ class _ChatPageState extends State<ChatPage> {
             ),
         ],
       ),
+    );
+  }
+}
+
+enum _VerifyChoice { matched, continueUnverified }
+
+/// عرض بصمة الجهة قبل بدء المحادثة (UC-09 خطوة 1).
+class _VerifyDialog extends StatelessWidget {
+  const _VerifyDialog({required this.contact});
+
+  final ChatContact contact;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('${contact.displayName} غير موثَّقة'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('طابق هذه البصمة مع صاحبها عبر قناة أخرى قبل أن تثق به.'),
+          const SizedBox(height: 12),
+          FingerprintPlate(contact.fingerprint),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('إلغاء'),
+        ),
+        TextButton(
+          onPressed: () =>
+              Navigator.pop(context, _VerifyChoice.continueUnverified),
+          child: const Text('متابعة دون تحقق'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _VerifyChoice.matched),
+          child: const Text('طابقت البصمة'),
+        ),
+      ],
     );
   }
 }

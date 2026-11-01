@@ -8,9 +8,16 @@ import '../data/chat_service.dart';
 
 /// شاشة المحادثة: شريط التشفير وشارة المسار وشارة تحقق لكل رسالة (Fig. 3-15).
 class ChatThreadPage extends StatefulWidget {
-  const ChatThreadPage({super.key, required this.contact});
+  const ChatThreadPage({
+    super.key,
+    required this.contact,
+    required this.verified,
+  });
 
   final ChatContact contact;
+
+  /// حالة التوثيق عند فتح الشاشة، بعد نافذة مطابقة البصمة إن ظهرت.
+  final bool verified;
 
   @override
   State<ChatThreadPage> createState() => _ChatThreadPageState();
@@ -162,7 +169,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 4),
-            TrustBadge(verified: widget.contact.verified),
+            TrustBadge(verified: widget.verified),
             const SizedBox(height: 12),
             FingerprintPlate(widget.contact.fingerprint),
           ],
@@ -256,6 +263,30 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               ],
             ),
           ),
+          // شريط ثابت: رسائل هذه الجهة تبقى "غير موثّقة" (FR-28).
+          if (!widget.verified)
+            Container(
+              width: double.infinity,
+              color: colors.errorContainer,
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 18,
+                    color: colors.onErrorContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'جهة غير موثّقة: لم تطابق بصمتها بعد.',
+                      style: TextStyle(color: colors.onErrorContainer),
+                    ),
+                  ),
+                  TextButton(onPressed: _info, child: const Text('عرض البصمة')),
+                ],
+              ),
+            ),
           if (_connecting) const LinearProgressIndicator(),
           ?banner,
           Expanded(

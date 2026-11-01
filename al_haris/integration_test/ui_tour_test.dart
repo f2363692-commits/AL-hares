@@ -1097,8 +1097,20 @@ Future<void> main() async {
     await _tap('الموثّقون');
     await _settle();
 
+    // جهة غير موثّقة: البصمة تظهر قبل بدء المحادثة (FR-26).
     await _tap('بلا عنوان');
+    await _waitFor(find.text('متابعة دون تحقق'));
+    expect(find.byType(FingerprintPlate), findsOneWidget);
+    await _shot('chat-verify-dialog');
+    // الإلغاء لا يبدأ شيئًا.
+    await _tap('إلغاء');
+    await _settle();
+    expect(find.text('إضافة العنوان'), findsNothing);
+    await _tap('بلا عنوان');
+    await _waitFor(find.text('متابعة دون تحقق'));
+    await _tap('متابعة دون تحقق');
     await _waitFor(find.text('إضافة العنوان'));
+    expect(find.text('جهة غير موثّقة: لم تطابق بصمتها بعد.'), findsOneWidget);
     await _shot('chat-no-address');
     await _tap('إضافة العنوان');
     await _waitFor(find.text('عنوان اتصال الجهة'));
@@ -1110,8 +1122,24 @@ Future<void> main() async {
     await _back();
     await _settle();
 
+    // "طابقت البصمة" توثّق الجهة وتفتح المحادثة بلا شريط تحذير.
+    await _tap('ثالث');
+    await _waitFor(find.text('طابقت البصمة'));
+    await _tap('طابقت البصمة');
+    await _waitFor(find.text('إضافة العنوان'));
+    expect(find.text('جهة غير موثّقة: لم تطابق بصمتها بعد.'), findsNothing);
+    final third = (await tester.runAsync(
+      KeysService.listContacts,
+    ))!.firstWhere((c) => c.displayName == 'ثالث');
+    expect(third.verified, isTrue);
+    await _back();
+    await _settle();
+
+    // جهة موثّقة مسبقًا: لا نافذة ولا تحذير.
     await _tap('نفسي');
     await _waitFor(find.text('الجلسة مشفّرة AES-256-GCM و RSA-PSS'));
+    expect(find.text('متابعة دون تحقق'), findsNothing);
+    expect(find.text('جهة غير موثّقة: لم تطابق بصمتها بعد.'), findsNothing);
     await _waitFor(find.text('إعادة الاتصال'), seconds: 60);
     await _shot('chat-unreachable');
     await _tapFinder(find.byTooltip('معلومات الجهة'));
