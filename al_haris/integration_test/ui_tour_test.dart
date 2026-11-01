@@ -124,6 +124,17 @@ void _size(Size size) {
   _t.view.physicalSize = size;
 }
 
+/// عدد مقابس UDP المفتوحة لهذه العملية؛ النقل عبر iroh يعمل فوق UDP.
+Future<int> _udpSockets() async {
+  final result = await Process.run('powershell', [
+    '-NoProfile',
+    '-Command',
+    '(Get-NetUDPEndpoint -OwningProcess $pid -ErrorAction SilentlyContinue | '
+        'Measure-Object).Count',
+  ]);
+  return int.parse((result.stdout as String).trim());
+}
+
 /// زر الرجوع؛ pageBack يبحث عن تلميح إنجليزي فلا يعمل بالعربية.
 Future<void> _back() async {
   await _tapFinder(find.byType(BackButton));
@@ -1087,8 +1098,18 @@ Future<void> main() async {
     }))!;
     expect(other, contains('PUBLIC KEY'));
 
+    // NFR-04, NFR-12: كل العمليات السابقة لم تفتح أي مقبس UDP.
+    if (Platform.isWindows) {
+      final before = await tester.runAsync(_udpSockets);
+      expect(before, 0, reason: 'مقبس UDP قبل دخول المحادثة');
+    }
+
     await _tapFinder(find.byTooltip('المحادثة'));
     await _waitFor(find.text('عنوان اتصالي'));
+    if (Platform.isWindows) {
+      final during = await tester.runAsync(_udpSockets);
+      expect(during, greaterThan(0), reason: 'المحادثة هي من يفتح الشبكة');
+    }
     await _waitFor(find.text('بلا عنوان'));
     await _shot('chat-list');
     await _tap('الموثّقون');
@@ -1253,6 +1274,13 @@ Future<void> main() async {
     await _waitFor(find.text('فتح'));
     expect(AppSession.instance.isUnlocked, isFalse);
     await _shot('locked');
+    // القفل يغلق النقل كله (FR-32).
+    if (Platform.isWindows) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 4)),
+      );
+      expect(await tester.runAsync(_udpSockets), 0, reason: 'مقبس بعد القفل');
+    }
     _type('كلمة المرور', _password);
     await _tap('فتح');
     await _waitFor(find.byType(NavigationBar));

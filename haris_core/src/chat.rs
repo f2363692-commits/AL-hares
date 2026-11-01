@@ -346,6 +346,51 @@ mod tests {
     }
 
     #[test]
+    fn future_timestamp_is_rejected() {
+        let (mut alice, mut bob) = pair();
+        let (frame, _, _) = alice
+            .encrypt_at("x", now_ms() + MAX_SKEW_MS + 1000)
+            .unwrap();
+        assert_eq!(bob.decrypt(&frame), Err(replay_error()));
+    }
+
+    #[test]
+    fn timestamp_inside_window_is_accepted_on_both_sides() {
+        let (mut alice, mut bob) = pair();
+        let (old, _, _) = alice
+            .encrypt_at("قديم", now_ms() - MAX_SKEW_MS + 30_000)
+            .unwrap();
+        assert_eq!(bob.decrypt(&old).unwrap().body, "قديم");
+        let (new, _, _) = alice
+            .encrypt_at("جديد", now_ms() + MAX_SKEW_MS - 30_000)
+            .unwrap();
+        assert_eq!(bob.decrypt(&new).unwrap().body, "جديد");
+    }
+
+    /// طرف ثالث يبني hello بمفتاحه ويدّعي بصمة المبادر (هوية المبادر).
+    #[test]
+    fn forged_hello_with_claimed_fingerprint_is_rejected() {
+        let (a, b, c) = (test_key(0), test_key(1), test_key(2));
+        let (_, mut forged) = initiate(c, &b.to_public_key()).unwrap();
+        forged[..32].copy_from_slice(&fingerprint(&a.to_public_key()).unwrap());
+        assert!(matches!(
+            accept(b, &a.to_public_key(), &forged),
+            Err(HarisError::BadSignature)
+        ));
+    }
+
+    /// ack موقّع من المستجيب الحقيقي لكن لجلسة أخرى لا يُقبل (هوية المستجيب).
+    #[test]
+    fn ack_from_another_session_is_rejected() {
+        let (a, b) = (test_key(0), test_key(1));
+        let (first, hello_one) = initiate(a, &b.to_public_key()).unwrap();
+        let (second, _) = initiate(a, &b.to_public_key()).unwrap();
+        let (_, ack) = accept(b, &a.to_public_key(), &hello_one).unwrap();
+        assert!(confirm(&first, &ack).is_ok());
+        assert_eq!(confirm(&second, &ack), Err(HarisError::BadSignature));
+    }
+
+    #[test]
     fn third_party_signature_is_rejected() {
         let (a, b, c) = (test_key(0), test_key(1), test_key(2));
         let (mut alice, hello) = initiate(a, &b.to_public_key()).unwrap();
@@ -414,6 +459,57 @@ mod tests {
 
         delete_conversation(conv).unwrap();
         assert!(store::message_list(conv).unwrap().is_empty());
+    }
+
+    /// FR-29: النص الصريح لا يظهر في ملف القاعدة على القرص.
+    #[test]
+    fn stored_message_body_never_reaches_disk_in_plaintext() {
+        let _g = store::test_db();
+        let dir =
+            std::env::temp_dir().join(format!("alh_chat_{}", hex::encode(random_bytes::<8>())));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("t.db");
+        store::open(db.to_str().unwrap()).unwrap();
+
+        let body = "نص-سري-مميز-PLAINTEXT-MARKER-12345";
+        let key = storage_key(test_key(0)).unwrap();
+        let contact = store::contact_insert("أ", "pub", 2048, "FP").unwrap();
+        let conv = store::conversation_get_or_create(contact.contact_id).unwrap();
+        save_message(&key, conv, "m1", "sent", "2026-01-01T00:00:00Z", body, true).unwrap();
+        assert_eq!(load_conversation(&key, conv).unwrap()[0].body, body);
+
+        // إغلاق الاتصال بالملف ثم فحص كل بايتات القاعدة.
+        store::open(":memory:").unwrap();
+        let raw = std::fs::read(&db).unwrap();
+        let contains = |needle: &[u8]| raw.windows(needle.len()).any(|w| w == needle);
+        assert!(!contains(body.as_bytes()), "النص الصريح في القاعدة");
+        assert!(!contains(b"PLAINTEXT-MARKER"));
+        assert!(contains(b"m1"), "الفحص يقرأ ملف القاعدة فعلًا");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// FR-29: تغيير المعرّف أو الشيفرة المحفوظة يُفشل الفك، فلا يُعرض محتوى معدّل.
+    #[test]
+    fn tampered_stored_message_is_not_shown() {
+        let _g = store::test_db();
+        let key = storage_key(test_key(0)).unwrap();
+        let contact = store::contact_insert("أ", "pub", 2048, "FP").unwrap();
+        let conv = store::conversation_get_or_create(contact.contact_id).unwrap();
+        let (nonce, mut ct) = gcm_encrypt(&key, b"m1", "سر".as_bytes()).unwrap();
+        ct[0] ^= 1;
+        store::message_insert(&store::MessageRow {
+            message_id: "m1".into(),
+            conversation_id: conv,
+            direction: "received".into(),
+            sent_at: "2026-01-01T00:00:00Z".into(),
+            body_ciphertext: ct,
+            body_nonce: nonce.to_vec(),
+            verification_status: "verified".into(),
+        })
+        .unwrap();
+        let shown = &load_conversation(&key, conv).unwrap()[0].body;
+        assert!(!shown.contains("سر"));
+        assert!(shown.starts_with('['));
     }
 
     #[test]

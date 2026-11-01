@@ -556,6 +556,48 @@ mod tests {
         with(|c| c.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))).unwrap()
     }
 
+    fn columns(table: &str) -> Vec<String> {
+        with(|c| {
+            let mut st = c.prepare(&format!("SELECT name FROM pragma_table_info('{table}')"))?;
+            st.query_map([], |r| r.get(0))?.collect()
+        })
+        .unwrap()
+    }
+
+    /// FR-29: رسائل المحادثة بلا أي عمود نص صريح.
+    #[test]
+    fn chat_message_has_no_plaintext_column() {
+        let _g = test_db();
+        assert_eq!(
+            columns("chat_message"),
+            [
+                "message_id",
+                "conversation_id",
+                "direction",
+                "sent_at",
+                "body_ciphertext",
+                "body_nonce",
+                "verification_status",
+            ]
+        );
+    }
+
+    /// FR-30: السجل يحفظ الوقت والنوع والحالة وSHA-256 فقط.
+    #[test]
+    fn audit_log_has_no_content_column() {
+        let _g = test_db();
+        assert_eq!(
+            columns("audit_log"),
+            [
+                "event_id",
+                "occurred_at",
+                "operation_type",
+                "status",
+                "file_sha256",
+            ]
+        );
+    }
+
     #[test]
     fn creates_all_tables() {
         let _g = test_db();

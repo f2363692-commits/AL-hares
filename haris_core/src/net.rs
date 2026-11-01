@@ -34,8 +34,14 @@ pub enum NetEvent {
 }
 
 /// كل المهام الشبكية تعمل على هذا الـ runtime الخاص بالوحدة.
+static RUNTIME: OnceLock<Runtime> = OnceLock::new();
+
+/// هل بدأ runtime الشبكة؟ يُبنى عند أول استخدام للنقل فقط (NFR-04, NFR-12).
+pub fn runtime_started() -> bool {
+    RUNTIME.get().is_some()
+}
+
 fn runtime() -> Result<&'static Runtime> {
-    static RUNTIME: OnceLock<Runtime> = OnceLock::new();
     if let Some(rt) = RUNTIME.get() {
         return Ok(rt);
     }
