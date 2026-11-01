@@ -27,7 +27,7 @@ class ChatService {
     _bind();
     if (!_hooked) {
       _hooked = true;
-      AppSession.instance.addLockHook(() => unawaited(stop()));
+      AppSession.instance.addLockHook(stop);
     }
     return api.chatStart(key: AppSession.instance.requireKey);
   }

@@ -36,7 +36,13 @@ class AppSession extends ChangeNotifier {
 
   UnlockedKey? _key;
   Timer? _idleTimer;
-  final List<VoidCallback> _onLock = [];
+  final List<Future<void> Function()> _onLock = [];
+  Future<void> _lockWork = Future.value();
+  DateTime? _leftAt;
+
+  /// مصدر الوقت؛ يُستبدل في الاختبار لمحاكاة البقاء في الخلفية.
+  @visibleForTesting
+  DateTime Function() clock = DateTime.now;
 
   UnlockedKey? get key => _key;
   bool get isUnlocked => _key != null;
@@ -50,19 +56,49 @@ class AppSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// عملية تُنفَّذ قبل القفل (مثل إغلاق المحادثات).
-  void addLockHook(VoidCallback hook) => _onLock.add(hook);
+  /// عملية تُنفَّذ عند القفل (مثل إغلاق المحادثات ومحو النسخ المؤقتة).
+  void addLockHook(Future<void> Function() hook) => _onLock.add(hook);
 
   void lock() {
     if (_key == null) return;
-    for (final hook in _onLock) {
-      hook();
-    }
+    _lockWork = Future.wait([for (final hook in _onLock) hook()]);
     _idleTimer?.cancel();
+    _leftAt = null;
     _key!.dispose();
     _key = null;
     notifyListeners();
   }
+
+  /// طلب إغلاق التطبيق: محو المفاتيح أولًا، ثم انتظار قصير لإغلاق المحادثات (FR-32).
+  Future<void> lockForExit() async {
+    lock();
+    try {
+      await _lockWork.timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // الإغلاق لا يتعطل بسبب عملية تنظيف؛ المفاتيح مُحيت من الذاكرة.
+    }
+  }
+
+  /// خرج التطبيق إلى الخلفية؛ قد لا يعمل المؤقت هناك على Android.
+  void noteLeft() {
+    if (_key != null) _leftAt ??= clock();
+  }
+
+  /// عاد التطبيق: يُقفل إن تجاوز الغياب مدة القفل.
+  void noteReturned() {
+    final left = _leftAt;
+    _leftAt = null;
+    if (left == null || _key == null) return;
+    if (shouldLockAfter(clock().difference(left), lockMinutes)) {
+      lock();
+    } else {
+      touch();
+    }
+  }
+
+  /// هل تجاوز الغياب مدة القفل؟
+  static bool shouldLockAfter(Duration away, int minutes) =>
+      away >= Duration(minutes: minutes);
 
   int get lockMinutes =>
       int.tryParse(api.getSetting(name: lockSetting) ?? '') ??

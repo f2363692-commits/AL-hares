@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -17,6 +16,6 @@ Future<void> main() async {
   await initStore(dbPath: '${dir.path}${Platform.pathSeparator}alharis.db');
   AppSession.instance.loadSettings();
   // لا تبقى نسخ صريحة من الملفات المختارة بعد قفل الجلسة.
-  AppSession.instance.addLockHook(() => unawaited(clearTemporaryCopies()));
+  AppSession.instance.addLockHook(clearTemporaryCopies);
   runApp(const HarisApp());
 }

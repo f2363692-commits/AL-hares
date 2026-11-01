@@ -69,7 +69,10 @@ Future<void> main() async {
     // كلمة صحيحة تفتح الهيكل العام.
     tester.widget<TextField>(passwordField).controller!.text = _password;
     await tester.tap(find.text('فتح'));
-    await waitFor(tester, find.byType(NavigationBar));
+    await waitFor(
+      tester,
+      find.byWidgetPredicate((w) => w is NavigationBar || w is NavigationRail),
+    );
     expect(AppSession.instance.isUnlocked, isTrue);
 
     // صفحة المفاتيح تعرض البصمة بأربع مجموعات hex متتالية.
@@ -83,6 +86,60 @@ Future<void> main() async {
     await tester.pumpAndSettle();
     expect(find.text('فتح'), findsOneWidget);
     expect(AppSession.instance.isUnlocked, isFalse);
+  });
+
+  testWidgets('FR-32: القفل عند الغياب في الخلفية والإغلاق', (tester) async {
+    final session = AppSession.instance;
+    final binding = tester.binding;
+    var now = DateTime(2026, 11, 1, 12);
+    session.clock = () => now;
+    addTearDown(() => session.clock = DateTime.now);
+    await tester.pumpWidget(const HarisApp());
+
+    void goToBackground() {
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    }
+
+    void comeBack() {
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    }
+
+    await tester.runAsync(() => UnlockService.unlock(_password));
+    await tester.pump();
+    expect(session.isUnlocked, isTrue);
+
+    // غياب أقل من المدة: تبقى الجلسة مفتوحة.
+    goToBackground();
+    now = now.add(const Duration(minutes: 4));
+    comeBack();
+    expect(session.isUnlocked, isTrue);
+
+    // غياب يبلغ المدة: تُقفل عند العودة.
+    goToBackground();
+    now = now.add(const Duration(minutes: 5));
+    expect(session.isUnlocked, isTrue, reason: 'يُفحص عند العودة');
+    comeBack();
+    expect(session.isUnlocked, isFalse);
+
+    // طلب الإغلاق يمحو المفتاح قبل الخروج.
+    await tester.runAsync(() => UnlockService.unlock(_password));
+    expect(session.isUnlocked, isTrue);
+    await tester.runAsync(session.lockForExit);
+    expect(session.isUnlocked, isFalse);
+
+    // فصل المحرك يقفل كذلك.
+    await tester.runAsync(() => UnlockService.unlock(_password));
+    expect(session.isUnlocked, isTrue);
+    goToBackground();
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.detached);
+    expect(session.isUnlocked, isFalse);
+    // إعادة حالة دورة الحياة للاختبارات التالية.
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
   });
 
   testWidgets('تشفير رسالة وفكها عبر الجسر مع رفض التعديل', (tester) async {

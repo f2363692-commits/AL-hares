@@ -263,7 +263,7 @@
 > كل مهمة هنا فجوة مؤكدة بين الكود والتوثيق. نفّذها بنفس القواعد: مهمة واحدة ← تحقق ← `[x]` ← commit مستقل.
 > لا تغيّر أي صيغة ثنائية قائمة إلا كما هو مذكور، وحافظ على قراءة الملفات القديمة (NFR-11).
 
-- [ ] **10.1 قفل الجلسة عند الإغلاق والخلفية (FR-32: "erase keys … on locking or closing").**
+- [x] **10.1 قفل الجلسة عند الإغلاق والخلفية (FR-32: "erase keys … on locking or closing").**
   في `app.dart` أضف `AppLifecycleListener`:
   - `onExitRequested` ← `AppSession.instance.lock()` ثم `AppExitResponse.exit`، وهذا مهم على Windows.
   - `onDetach` ← `lock()`.
