@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'session.dart';
 
-// These functions are ignored because they are not marked as `pub`: `extract_bytes`, `finish`, `free_path`, `payload_from`, `resolve`, `safe_name`
+// These functions are ignored because they are not marked as `pub`: `base_name`, `extract_bytes`, `finish`, `free_path`, `resolve`, `resolve`, `safe_name`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`
 
 /// السعة بالبايت؛ null إن لم يكن للوسيط حد (Polyglot).
@@ -19,19 +19,21 @@ Future<BigInt?> capacity({
   kind: kind,
 );
 
-/// إخفاء نص أو ملف في وسيط وحفظ الناتج مع المقاييس (FR-13..15, FR-20, FR-34).
+/// الحجم الذي ستشغله البيانات في الوسيط بعد الضغط والختم (2.1.3.2).
+Future<BigInt> payloadSize({required PayloadInput payload}) =>
+    RustLib.instance.api.crateApiStegoPayloadSize(payload: payload);
+
+/// إخفاء نص أو ملف أو مجلد في وسيط وحفظ الناتج مع المقاييس (FR-13..15, FR-20, FR-34).
 Future<StegoMetrics> hidePayload({
   required String carrierPath,
   required CarrierKind kind,
-  String? payloadText,
-  String? payloadFilePath,
+  required PayloadInput payload,
   required ProtectionInput protection,
   required String outPath,
 }) => RustLib.instance.api.crateApiStegoHidePayload(
   carrierPath: carrierPath,
   kind: kind,
-  payloadText: payloadText,
-  payloadFilePath: payloadFilePath,
+  payload: payload,
   protection: protection,
   outPath: outPath,
 );
@@ -40,10 +42,12 @@ Future<StegoMetrics> hidePayload({
 Future<String> hideInText({
   required String cover,
   required String secret,
+  required bool compress,
   required ProtectionInput protection,
 }) => RustLib.instance.api.crateApiStegoHideInText(
   cover: cover,
   secret: secret,
+  compress: compress,
   protection: protection,
 );
 
@@ -102,16 +106,24 @@ class ExtractedPayload {
   final String? text;
   final String? savedPath;
 
+  /// ملفات المجلد المستعاد، نسبة إلى saved_path.
+  final List<String> files;
+
   const ExtractedPayload({
     required this.kind,
     required this.name,
     this.text,
     this.savedPath,
+    required this.files,
   });
 
   @override
   int get hashCode =>
-      kind.hashCode ^ name.hashCode ^ text.hashCode ^ savedPath.hashCode;
+      kind.hashCode ^
+      name.hashCode ^
+      text.hashCode ^
+      savedPath.hashCode ^
+      files.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -121,7 +133,40 @@ class ExtractedPayload {
           kind == other.kind &&
           name == other.name &&
           text == other.text &&
-          savedPath == other.savedPath;
+          savedPath == other.savedPath &&
+          files == other.files;
+}
+
+/// ما يُراد إخفاؤه: نص أو ملف أو مجلد، مع خيار الضغط.
+class PayloadInput {
+  final String? text;
+  final String? filePath;
+  final String? folderPath;
+  final bool compress;
+
+  const PayloadInput({
+    this.text,
+    this.filePath,
+    this.folderPath,
+    required this.compress,
+  });
+
+  @override
+  int get hashCode =>
+      text.hashCode ^
+      filePath.hashCode ^
+      folderPath.hashCode ^
+      compress.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PayloadInput &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          filePath == other.filePath &&
+          folderPath == other.folderPath &&
+          compress == other.compress;
 }
 
 /// الحماية: كلمة مرور أو جهة اتصال.

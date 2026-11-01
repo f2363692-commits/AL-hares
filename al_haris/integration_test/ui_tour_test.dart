@@ -597,7 +597,7 @@ Future<void> main() async {
       expectTitle: 'استُخرج الملف',
     );
     final wavExtracted = (await tester.runAsync(() async {
-      final dir = await outputDirectory('extracted');
+      final dir = await outputDirectory('restored');
       final list = await dir.list().toList();
       final file = list.whereType<File>().firstWhere(
         (f) => f.path.endsWith('secret.bin'),
@@ -639,6 +639,75 @@ Future<void> main() async {
       password: _password,
       expectTitle: 'استُخرج الملف',
     );
+    await _tap('إخفاء جديد');
+    await _settle();
+
+    // مجلد متداخل (Fig. 3-11): مجلد على Windows، وملفات تُجمَّع على Android.
+    final hiddenStamp = DateTime.now().microsecondsSinceEpoch;
+    final hiddenDir = Directory('${temp.path}${sep}hidden_$hiddenStamp');
+    final hiddenInner = File(
+      '${hiddenDir.path}${sep}sub${sep}h_$hiddenStamp.bin',
+    );
+    final hiddenBytes = List<int>.generate(700, (i) => (i * 3) % 256);
+    await tester.runAsync(() async {
+      await hiddenInner.parent.create(recursive: true);
+      await hiddenInner.writeAsBytes(hiddenBytes);
+    });
+    await _tap('مجلد');
+    if (Platform.isAndroid) {
+      nextPick = [PickedFile('h_$hiddenStamp.bin', hiddenInner.path)];
+    } else {
+      debugPickDirectory = () async => hiddenDir.path;
+    }
+    await _tapFinder(find.byIcon(Icons.folder_outlined));
+    await _settle();
+    await _shot('stego-folder-source');
+    expect(find.text('ضغط قبل الإخفاء').hitTestable(), findsNothing);
+    await _tap('التالي');
+    await _waitFor(find.text('نوع الوسيط'));
+    await chooseMedia('صورة PNG', carrier: PickedFile('carrier.png', pngPath));
+    await _waitFor(find.textContaining('حجم بياناتك'));
+    await protect();
+    final folderOut = await finishHide('stego-folder-result');
+    debugPickDirectory = null;
+    await extractFile(
+      folderOut,
+      password: _password,
+      expectTitle: 'استُخرج المجلد',
+    );
+    await _shot('stego-folder-extracted');
+    final hiddenFound = (await tester.runAsync(() async {
+      final dir = await outputDirectory('restored');
+      final all = await dir.list(recursive: true).toList();
+      return all
+          .whereType<File>()
+          .firstWhere((f) => f.path.endsWith('h_$hiddenStamp.bin'))
+          .readAsBytes();
+    }))!;
+    expect(hiddenFound, hiddenBytes, reason: 'NFR-07');
+    await _tap('إخفاء جديد');
+    await _settle();
+
+    // نص مضغوط: يشغل أقل، ويُستخرج مطابقًا (2.1.3.2).
+    final longSecret = 'سر طويل مكرر ' * 1500;
+    await _tap('نص');
+    _type('النص السري', longSecret);
+    await _tap('ضغط قبل الإخفاء');
+    await _shot('stego-compress');
+    await _tap('التالي');
+    await _waitFor(find.text('نوع الوسيط'));
+    await chooseMedia('صورة PNG', carrier: PickedFile('carrier.png', pngPath));
+    await _waitFor(find.textContaining('حجم بياناتك'));
+    final compressedOut = await () async {
+      await protect();
+      return finishHide('stego-compressed-result');
+    }();
+    await extractFile(
+      compressedOut,
+      password: _password,
+      expectTitle: 'استُخرج النص المخفي',
+    );
+    expect(find.text(longSecret), findsOneWidget);
     await _tap('إخفاء جديد');
     await _settle();
 

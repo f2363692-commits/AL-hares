@@ -34,9 +34,11 @@ class StegoService {
     required api.CarrierKind kind,
     String? text,
     String? filePath,
+    String? folderPath,
+    bool compress = false,
     required ProtectionController protection,
   }) async {
-    await ensureWithinLimit([carrierPath, ?filePath]);
+    await ensureWithinLimit([carrierPath, ?filePath, ?folderPath]);
     final dir = await outputDirectory();
     final extension = switch (kind) {
       api.CarrierKind.wav => 'wav',
@@ -48,8 +50,12 @@ class StegoService {
     final metrics = await api.hidePayload(
       carrierPath: carrierPath,
       kind: kind,
-      payloadText: text,
-      payloadFilePath: filePath,
+      payload: api.PayloadInput(
+        text: text,
+        filePath: filePath,
+        folderPath: folderPath,
+        compress: compress,
+      ),
       protection: _input(protection),
       outPath: out,
     );
@@ -59,12 +65,32 @@ class StegoService {
   static Future<String> hideInText(
     String cover,
     String secret,
-    ProtectionController protection,
-  ) => api.hideInText(
+    ProtectionController protection, {
+    bool compress = false,
+  }) => api.hideInText(
     cover: cover,
     secret: secret,
+    compress: compress,
     protection: _input(protection),
   );
+
+  /// الحجم الذي ستشغله البيانات في الوسيط بعد الضغط والختم.
+  static Future<int> payloadSize({
+    String? text,
+    String? filePath,
+    String? folderPath,
+    bool compress = false,
+  }) async {
+    final size = await api.payloadSize(
+      payload: api.PayloadInput(
+        text: text,
+        filePath: filePath,
+        folderPath: folderPath,
+        compress: compress,
+      ),
+    );
+    return size.toInt();
+  }
 
   /// رقم مفتاحي الموجهة إليه البيانات المخفية، إن كانت بوضع المستلم.
   static Future<int?> myKeyFor(String pathOrText) async {
@@ -77,7 +103,7 @@ class StegoService {
     String? password,
     UnlockedKey? key,
   }) async {
-    final out = (await outputDirectory('extracted')).path;
+    final out = (await outputDirectory('restored')).path;
     return password != null
         ? api.extractFilePassword(path: path, password: password, outDir: out)
         : api.extractFileKey(
@@ -92,7 +118,7 @@ class StegoService {
     String? password,
     UnlockedKey? key,
   }) async {
-    final out = (await outputDirectory('extracted')).path;
+    final out = (await outputDirectory('restored')).path;
     return password != null
         ? api.extractTextPassword(text: text, password: password, outDir: out)
         : api.extractTextKey(

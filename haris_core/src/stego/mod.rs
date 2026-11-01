@@ -11,12 +11,26 @@ pub mod polyglot;
 pub mod text;
 pub mod wav;
 
+use std::io::{Read, Write};
+
+use flate2::Compression;
+use flate2::read::GzDecoder;
+use flate2::write::GzEncoder;
+
 use crate::envelope::Reader;
 use crate::error::{HarisError, Result};
 use crate::sealed::{self, MAGIC_STEGO, Protection, Unlock};
 
 pub const KIND_TEXT: u8 = 1;
 pub const KIND_FILE: u8 = 2;
+/// مجلد: البيانات tar.gz من `container::pack`، ويُفك بـ `container::extract_tar_gz`.
+pub const KIND_FOLDER: u8 = 3;
+
+/// البت الأعلى في kind: البيانات مضغوطة gzip، للنص والملف فقط.
+/// الحمولات القديمة بلا هذا البت تُقرأ كما هي.
+const FLAG_GZIP: u8 = 0x80;
+/// حد فك الضغط: البيانات المفكوكة لا تتجاوزه مهما صغر حجمها المضغوط.
+const MAX_UNPACKED: u64 = 256 * 1024 * 1024;
 
 /// أقل زيادة تضيفها الصيغة فوق الحمولة: الإطار والختم بكلمة مرور وترويسة الحمولة.
 pub const MIN_OVERHEAD: usize = 4 + 54 + 3;
@@ -27,6 +41,8 @@ pub struct Payload {
     pub kind: u8,
     pub name: String,
     pub data: Vec<u8>,
+    /// تُضغط البيانات عند الختم (2.1.3.2)؛ لا معنى له للمجلد لأنه مضغوط أصلًا.
+    pub compressed: bool,
 }
 
 impl Payload {
@@ -35,6 +51,7 @@ impl Payload {
             kind: KIND_TEXT,
             name: String::new(),
             data: secret.as_bytes().to_vec(),
+            compressed: false,
         }
     }
 
@@ -43,7 +60,29 @@ impl Payload {
             kind: KIND_FILE,
             name: name.to_string(),
             data,
+            compressed: false,
         }
+    }
+
+    /// مجلد مجمّع مسبقًا بـ `container::pack`.
+    pub fn folder(name: &str, tar_gz: Vec<u8>) -> Self {
+        Payload {
+            kind: KIND_FOLDER,
+            name: name.to_string(),
+            data: tar_gz,
+            compressed: false,
+        }
+    }
+
+    /// يطلب ضغط البيانات قبل الختم.
+    pub fn compress(mut self) -> Self {
+        self.compressed = self.kind != KIND_FOLDER;
+        self
+    }
+
+    /// الحجم الذي ستشغله في الوسيط بعد الضغط والختم بكلمة مرور؛ وضع المستلم أكبر قليلًا.
+    pub fn sealed_size(&self) -> Result<usize> {
+        Ok(self.encode()?.len() + MIN_OVERHEAD - 3)
     }
 
     fn encode(&self) -> Result<Vec<u8>> {
@@ -51,28 +90,65 @@ impl Payload {
         let name_len = u16::try_from(name.len())
             .map_err(|_| HarisError::InvalidInput("اسم الملف طويل جدًا".to_string()))?;
         let mut out = Vec::with_capacity(3 + name.len() + self.data.len());
-        out.push(self.kind);
+        out.push(if self.compressed {
+            self.kind | FLAG_GZIP
+        } else {
+            self.kind
+        });
         out.extend_from_slice(&name_len.to_be_bytes());
         out.extend_from_slice(name);
+        if self.compressed {
+            let io = |e: std::io::Error| HarisError::Io(e.to_string());
+            let mut gz = GzEncoder::new(out, Compression::default());
+            gz.write_all(&self.data).map_err(io)?;
+            return gz.finish().map_err(io);
+        }
         out.extend_from_slice(&self.data);
         Ok(out)
     }
 
     fn decode(bytes: &[u8]) -> Result<Self> {
         let mut r = Reader::new(bytes);
-        let kind = r.u8()?;
-        if kind != KIND_TEXT && kind != KIND_FILE {
+        let raw_kind = r.u8()?;
+        let compressed = raw_kind & FLAG_GZIP != 0;
+        let kind = raw_kind & !FLAG_GZIP;
+        let valid = match kind {
+            KIND_TEXT | KIND_FILE => true,
+            KIND_FOLDER => !compressed,
+            _ => false,
+        };
+        if !valid {
             return Err(HarisError::InvalidFormat);
         }
         let name_len = r.u16()? as usize;
         let name =
             String::from_utf8(r.take(name_len)?.to_vec()).map_err(|_| HarisError::InvalidFormat)?;
+        let rest = r.rest();
+        let data = if compressed {
+            gunzip(rest)?
+        } else {
+            rest.to_vec()
+        };
         Ok(Payload {
             kind,
             name,
-            data: r.rest().to_vec(),
+            data,
+            compressed,
         })
     }
+}
+
+/// فك الضغط بحد أقصى، فلا تستنزف بيانات مصنوعة ذاكرة الجهاز.
+fn gunzip(bytes: &[u8]) -> Result<Vec<u8>> {
+    let mut out = Vec::new();
+    GzDecoder::new(bytes)
+        .take(MAX_UNPACKED + 1)
+        .read_to_end(&mut out)
+        .map_err(|_| HarisError::InvalidFormat)?;
+    if out.len() as u64 > MAX_UNPACKED {
+        return Err(HarisError::InvalidFormat);
+    }
+    Ok(out)
 }
 
 /// حمولة مختومة جاهزة للتضمين: `len u32 · sealed_blob`.
@@ -182,6 +258,46 @@ mod tests {
     fn payload_roundtrip() {
         let p = Payload::file("ملف.txt", vec![1, 2, 3]);
         assert_eq!(Payload::decode(&p.encode().unwrap()).unwrap(), p);
+    }
+
+    #[test]
+    fn compressed_text_roundtrip_is_smaller() {
+        let text = "سر مكرر ".repeat(500);
+        let plain = Payload::text(&text);
+        let packed = Payload::text(&text).compress();
+        assert!(packed.sealed_size().unwrap() < plain.sealed_size().unwrap() / 4);
+        let encoded = packed.encode().unwrap();
+        assert_ne!(encoded[0] & FLAG_GZIP, 0);
+        let decoded = Payload::decode(&encoded).unwrap();
+        assert_eq!(decoded.kind, KIND_TEXT);
+        assert_eq!(decoded.data, text.as_bytes());
+    }
+
+    /// حمولة بالصيغة القديمة: kind بلا بت الضغط والبيانات كما هي (NFR-11).
+    #[test]
+    fn legacy_payloads_are_read_as_is() {
+        let mut bytes = vec![KIND_FILE, 0, 1, b'a'];
+        bytes.extend_from_slice(b"raw");
+        let decoded = Payload::decode(&bytes).unwrap();
+        assert_eq!(decoded.kind, KIND_FILE);
+        assert_eq!(decoded.name, "a");
+        assert_eq!(decoded.data, b"raw");
+        assert!(!decoded.compressed);
+
+        let text = [KIND_TEXT, 0, 0, b'x'];
+        assert_eq!(Payload::decode(&text).unwrap().data, b"x");
+    }
+
+    #[test]
+    fn invalid_kind_and_compressed_folder_are_rejected() {
+        assert!(Payload::decode(&[9, 0, 0]).is_err());
+        assert!(Payload::decode(&[KIND_FOLDER | FLAG_GZIP, 0, 0]).is_err());
+        assert!(Payload::decode(&[KIND_TEXT | FLAG_GZIP, 0, 0, 1, 2, 3]).is_err());
+    }
+
+    #[test]
+    fn compress_is_ignored_for_folders() {
+        assert!(!Payload::folder("d", vec![1]).compress().compressed);
     }
 
     #[test]

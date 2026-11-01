@@ -79,6 +79,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
+  PayloadInput dco_decode_box_autoadd_payload_input(dynamic raw);
+
+  @protected
   ProtectionInput dco_decode_box_autoadd_protection_input(dynamic raw);
 
   @protected
@@ -175,6 +178,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
   @protected
+  PayloadInput dco_decode_payload_input(dynamic raw);
+
+  @protected
   ProtectionInput dco_decode_protection_input(dynamic raw);
 
   @protected
@@ -244,6 +250,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  PayloadInput sse_decode_box_autoadd_payload_input(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ProtectionInput sse_decode_box_autoadd_protection_input(
@@ -348,6 +359,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  PayloadInput sse_decode_payload_input(SseDeserializer deserializer);
+
+  @protected
   ProtectionInput sse_decode_protection_input(SseDeserializer deserializer);
 
   @protected
@@ -431,6 +445,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_i_64(
     PlatformInt64 self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_payload_input(
+    PayloadInput self,
     SseSerializer serializer,
   );
 
@@ -565,6 +585,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_payload_input(PayloadInput self, SseSerializer serializer);
 
   @protected
   void sse_encode_protection_input(

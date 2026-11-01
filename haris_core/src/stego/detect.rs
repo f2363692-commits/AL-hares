@@ -179,6 +179,18 @@ mod tests {
     }
 
     #[test]
+    fn compressed_payload_roundtrip_on_every_carrier() {
+        let data = vec![7u8; 3000];
+        let payload = Payload::file("ملف.bin", data.clone()).compress();
+        for (kind, carrier) in carriers() {
+            let out = embed(&carrier, kind, &payload, &pw()).unwrap();
+            let got = extract(&out.bytes, &unlock()).unwrap();
+            assert_eq!(got.data, data, "{kind:?}");
+            assert_eq!(got.name, "ملف.bin");
+        }
+    }
+
+    #[test]
     fn metrics_follow_table_2_2() {
         let payload = Payload::text("سر");
         for (kind, carrier) in carriers() {

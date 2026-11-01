@@ -1,13 +1,14 @@
 //! الجسر: الإخفاء بعد التشفير (UC-05, UC-06).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use haris_core::container;
 use haris_core::crypto::sha256_hex;
 use haris_core::error::{HarisError, Result as CoreResult};
 use haris_core::sealed::{Protection, Unlock};
 use haris_core::stego::detect::{self, Carrier};
 use haris_core::stego::metrics::Metrics;
-use haris_core::stego::{Payload, KIND_TEXT};
+use haris_core::stego::{Payload, KIND_FOLDER, KIND_TEXT};
 
 use super::contacts::contact_public_key;
 use super::session::{my_key_with_fingerprint, UnlockedKey};
@@ -72,6 +73,8 @@ pub struct ExtractedPayload {
     pub name: String,
     pub text: Option<String>,
     pub saved_path: Option<String>,
+    /// ملفات المجلد المستعاد، نسبة إلى saved_path.
+    pub files: Vec<String>,
 }
 
 /// السعة بالبايت؛ null إن لم يكن للوسيط حد (Polyglot).
@@ -80,32 +83,58 @@ pub fn capacity(carrier_path: String, kind: CarrierKind) -> anyhow::Result<Optio
     Ok(detect::capacity(&bytes, kind.into())?.map(|c| c as u64))
 }
 
-fn payload_from(text: Option<String>, file_path: Option<String>) -> CoreResult<Payload> {
-    match (text, file_path) {
-        (Some(text), _) => Ok(Payload::text(&text)),
-        (None, Some(path)) => {
-            let name = Path::new(&path)
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            Ok(Payload::file(&name, read_file(&path)?))
-        }
-        (None, None) => Err(HarisError::InvalidInput("حدد ما تريد إخفاءه".to_string())),
+fn base_name(path: &str) -> String {
+    Path::new(path)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// ما يُراد إخفاؤه: نص أو ملف أو مجلد، مع خيار الضغط.
+pub struct PayloadInput {
+    pub text: Option<String>,
+    pub file_path: Option<String>,
+    pub folder_path: Option<String>,
+    pub compress: bool,
+}
+
+impl PayloadInput {
+    fn resolve(self) -> CoreResult<Payload> {
+        let payload = match (self.text, self.file_path, self.folder_path) {
+            (Some(text), _, _) => Payload::text(&text),
+            (None, Some(path), _) => Payload::file(&base_name(&path), read_file(&path)?),
+            (None, None, Some(path)) => {
+                let tar_gz = container::pack(&[PathBuf::from(&path)])?;
+                Payload::folder(&base_name(&path), tar_gz)
+            }
+            (None, None, None) => {
+                return Err(HarisError::InvalidInput("حدد ما تريد إخفاءه".to_string()));
+            }
+        };
+        Ok(if self.compress {
+            payload.compress()
+        } else {
+            payload
+        })
     }
 }
 
-/// إخفاء نص أو ملف في وسيط وحفظ الناتج مع المقاييس (FR-13..15, FR-20, FR-34).
+/// الحجم الذي ستشغله البيانات في الوسيط بعد الضغط والختم (2.1.3.2).
+pub fn payload_size(payload: PayloadInput) -> anyhow::Result<u64> {
+    Ok(payload.resolve()?.sealed_size()? as u64)
+}
+
+/// إخفاء نص أو ملف أو مجلد في وسيط وحفظ الناتج مع المقاييس (FR-13..15, FR-20, FR-34).
 pub fn hide_payload(
     carrier_path: String,
     kind: CarrierKind,
-    payload_text: Option<String>,
-    payload_file_path: Option<String>,
+    payload: PayloadInput,
     protection: ProtectionInput,
     out_path: String,
 ) -> anyhow::Result<StegoMetrics> {
     let result = (|| {
         let carrier = read_file(&carrier_path)?;
-        let payload = payload_from(payload_text, payload_file_path)?;
+        let payload = payload.resolve()?;
         let embedded = detect::embed(&carrier, kind.into(), &payload, &protection.resolve()?)?;
         write_atomic(&out_path, &embedded.bytes)?;
         Ok((sha256_hex(&embedded.bytes), embedded.metrics))
@@ -119,10 +148,16 @@ pub fn hide_payload(
 pub fn hide_in_text(
     cover: String,
     secret: String,
+    compress: bool,
     protection: ProtectionInput,
 ) -> anyhow::Result<String> {
     let result = protection.resolve().and_then(|p| {
-        let embedded = detect::embed(cover.as_bytes(), Carrier::Text, &Payload::text(&secret), &p)?;
+        let payload = if compress {
+            Payload::text(&secret).compress()
+        } else {
+            Payload::text(&secret)
+        };
+        let embedded = detect::embed(cover.as_bytes(), Carrier::Text, &payload, &p)?;
         String::from_utf8(embedded.bytes).map_err(|_| HarisError::InvalidFormat)
     });
     audited("STEGO_EMBED", None, result)
@@ -172,6 +207,18 @@ fn finish(payload: Payload, out_dir: &str) -> CoreResult<ExtractedPayload> {
             name: payload.name,
             text: Some(text),
             saved_path: None,
+            files: Vec::new(),
+        });
+    }
+    if payload.kind == KIND_FOLDER {
+        // نفس فك الحاويات: تحقق كامل قبل الكتابة (FR-24).
+        let files = container::extract_tar_gz(&payload.data, Path::new(out_dir))?;
+        return Ok(ExtractedPayload {
+            kind: payload.kind,
+            name: safe_name(&payload.name),
+            text: None,
+            saved_path: Some(out_dir.to_string()),
+            files,
         });
     }
     let name = safe_name(&payload.name);
@@ -182,6 +229,7 @@ fn finish(payload: Payload, out_dir: &str) -> CoreResult<ExtractedPayload> {
         name,
         text: None,
         saved_path: Some(path),
+        files: Vec::new(),
     })
 }
 

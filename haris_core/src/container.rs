@@ -144,11 +144,16 @@ pub fn verify(blob: &[u8], unlock: &Unlock) -> Result<()> {
 
 /// فتح الحاوية: GCM كامل ← مرور تحقق ← فك آمن (FR-23, FR-24).
 pub fn open_and_extract(blob: &[u8], unlock: &Unlock, target_dir: &Path) -> Result<Vec<String>> {
-    let tar_gz = sealed::open(MAGIC_CONTAINER, blob, unlock)?;
-    validate(&tar_gz)?;
+    extract_tar_gz(&sealed::open(MAGIC_CONTAINER, blob, unlock)?, target_dir)
+}
+
+/// فك tar.gz بأمان: مرور تحقق كامل ← فك في مجلد مؤقت ← نقل (FR-24, NFR-10).
+/// مشتركة بين الحاويات والمجلدات المخفية.
+pub fn extract_tar_gz(tar_gz: &[u8], target_dir: &Path) -> Result<Vec<String>> {
+    validate(tar_gz)?;
     fs::create_dir_all(target_dir).map_err(io_err)?;
     let temp = target_dir.join(format!(".alharis_tmp_{}", hex::encode(random_bytes::<8>())));
-    let result = extract_via_temp(&tar_gz, target_dir, &temp);
+    let result = extract_via_temp(tar_gz, target_dir, &temp);
     // المجلد المؤقت يُحذف في كل الحالات.
     let _ = fs::remove_dir_all(&temp);
     result
@@ -272,6 +277,51 @@ mod tests {
         assert_unsafe(crafted("/tmp/evil.txt", EntryType::Regular, None));
         assert_unsafe(crafted("C:\\evil.txt", EntryType::Regular, None));
         assert_unsafe(crafted("..\\evil.txt", EntryType::Regular, None));
+    }
+
+    /// مجلد متداخل يمر عبر الإخفاء بكامله ثم يُستعاد بمطابقة SHA-256 (NFR-07).
+    #[test]
+    fn hidden_folder_roundtrip_matches_sha256() {
+        use crate::stego::detect::{Carrier, embed, extract};
+        use crate::stego::{KIND_FOLDER, Payload};
+
+        let source = TempDir::new();
+        let dir = sample_tree(&source.0);
+        let payload = Payload::folder("مجلدي", pack(std::slice::from_ref(&dir)).unwrap());
+        let out = embed("غطاء".as_bytes(), Carrier::Text, &payload, &password()).unwrap();
+        let got = extract(&out.bytes, &unlock()).unwrap();
+        assert_eq!(got.kind, KIND_FOLDER);
+        assert_eq!(got.name, "مجلدي");
+
+        let target = TempDir::new();
+        let files = extract_tar_gz(&got.data, &target.0).unwrap();
+        assert_eq!(files.len(), 3);
+        for rel in ["a.txt", "sub/b.bin", "sub/deep/c.bin"] {
+            assert_eq!(
+                sha256_hex(&fs::read(target.0.join("مجلدي").join(rel)).unwrap()),
+                sha256_hex(&fs::read(dir.join(rel)).unwrap()),
+            );
+        }
+    }
+
+    /// مجلد مخفي يحوي `../` يُرفض بنفس حماية الحاويات ولا يُكتب شيء (FR-24).
+    #[test]
+    fn hidden_folder_with_traversal_is_rejected() {
+        use crate::stego::Payload;
+        use crate::stego::detect::{Carrier, embed, extract};
+
+        let evil = crafted("../evil.txt", EntryType::Regular, None);
+        let payload = Payload::folder("x", evil);
+        let out = embed("غطاء".as_bytes(), Carrier::Text, &payload, &password()).unwrap();
+        let got = extract(&out.bytes, &unlock()).unwrap();
+        let root = TempDir::new();
+        let target = root.0.join("target");
+        assert!(matches!(
+            extract_tar_gz(&got.data, &target),
+            Err(HarisError::UnsafePath(_))
+        ));
+        assert!(!target.exists());
+        assert_eq!(fs::read_dir(&root.0).unwrap().count(), 0);
     }
 
     #[test]

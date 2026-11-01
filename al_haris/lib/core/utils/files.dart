@@ -57,11 +57,29 @@ Future<List<PickedFile>> pickManyFiles() async {
 Future<String?> pickDirectory() =>
     debugPickDirectory?.call() ?? FilePicker.getDirectoryPath();
 
+/// يجمع ملفات متعددة في مجلد مؤقت؛ بديل اختيار المجلد على Android.
+Future<String> gatherIntoFolder(List<PickedFile> files) async {
+  final temp = await getTemporaryDirectory();
+  final sep = Platform.pathSeparator;
+  final stamp = DateTime.now().millisecondsSinceEpoch;
+  final dir = Directory('${temp.path}${sep}hidden_files_$stamp');
+  await dir.create();
+  _temporaryCopies.add(dir.path);
+  for (final file in files) {
+    await File(file.path).copy('${dir.path}$sep${file.name}');
+  }
+  return dir.path;
+}
+
 /// يمحو ما تركه التطبيق ومنتقي الملفات من نسخ صريحة في المجلد المؤقت.
 Future<void> clearTemporaryCopies() async {
   for (final path in List.of(_temporaryCopies)) {
     try {
-      await File(path).delete();
+      if (await FileSystemEntity.isDirectory(path)) {
+        await Directory(path).delete(recursive: true);
+      } else {
+        await File(path).delete();
+      }
     } on FileSystemException {
       // قد يكون الملف حُذف مسبقًا.
     }

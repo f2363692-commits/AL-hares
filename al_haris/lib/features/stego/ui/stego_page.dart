@@ -49,6 +49,8 @@ const _notice = NoteLine(
 
 enum _Media { png, wav, avi, text, polyglot }
 
+enum _Payload { text, file, folder }
+
 /// ثلاث خطوات: الحمولة ← الوسيط ← الحماية (NFR-08).
 class _HideTab extends StatefulWidget {
   const _HideTab();
@@ -65,8 +67,12 @@ class _HideTabState extends State<_HideTab> {
 
   int _step = 0;
   bool _busy = false;
-  bool _payloadIsText = true;
+  _Payload _payload = _Payload.text;
   PickedFile? _payloadFile;
+  String? _payloadFolder;
+  String? _payloadFolderLabel;
+  bool _compress = false;
+  int? _payloadSize;
   _Media _media = _Media.png;
   PickedFile? _carrier;
   int? _capacity;
@@ -112,11 +118,19 @@ class _HideTabState extends State<_HideTab> {
 
   String? _validateStep() {
     if (_step == 0) {
-      if (_payloadIsText && _secret.text.isEmpty) return 'اكتب النص السري';
-      if (!_payloadIsText && _payloadFile == null) return 'اختر الملف';
+      switch (_payload) {
+        case _Payload.text when _secret.text.isEmpty:
+          return 'اكتب النص السري';
+        case _Payload.file when _payloadFile == null:
+          return 'اختر الملف';
+        case _Payload.folder when _payloadFolder == null:
+          return 'اختر المجلد';
+        case _:
+          break;
+      }
     } else if (_step == 1) {
       if (_media == _Media.text) {
-        if (!_payloadIsText) return 'وسيط النص يخفي نصًا فقط';
+        if (_payload != _Payload.text) return 'وسيط النص يخفي نصًا فقط';
         if (_cover.text.isEmpty) return 'اكتب نص الغطاء';
       } else if (_carrier == null) {
         return 'اختر ملف الوسيط';
@@ -133,9 +147,17 @@ class _HideTabState extends State<_HideTab> {
     }
     if (_step == 0) {
       final list = await StegoService.listContacts();
+      // الحجم بعد الضغط والختم، لمقارنته بسعة الوسيط.
+      final size = await StegoService.payloadSize(
+        text: _payload == _Payload.text ? _secret.text : null,
+        filePath: _payload == _Payload.file ? _payloadFile!.path : null,
+        folderPath: _payload == _Payload.folder ? _payloadFolder : null,
+        compress: _compress,
+      );
       if (!mounted) return;
       setState(() {
         _contacts = list;
+        _payloadSize = size;
         _step = 1;
       });
     } else if (_step == 1) {
@@ -158,14 +180,17 @@ class _HideTabState extends State<_HideTab> {
           _cover.text,
           _secret.text,
           _protection,
+          compress: _compress,
         );
         if (mounted) setState(() => _outText = out);
       } else {
         final (path, metrics) = await StegoService.hide(
           carrierPath: _carrier!.path,
           kind: _kind,
-          text: _payloadIsText ? _secret.text : null,
-          filePath: _payloadIsText ? null : _payloadFile!.path,
+          text: _payload == _Payload.text ? _secret.text : null,
+          filePath: _payload == _Payload.file ? _payloadFile!.path : null,
+          folderPath: _payload == _Payload.folder ? _payloadFolder : null,
+          compress: _compress,
           protection: _protection,
         );
         if (mounted) {
@@ -188,6 +213,10 @@ class _HideTabState extends State<_HideTab> {
       _cover.clear();
       _protection.clear();
       _payloadFile = null;
+      _payloadFolder = null;
+      _payloadFolderLabel = null;
+      _compress = false;
+      _payloadSize = null;
       _carrier = null;
       _capacity = null;
       _outPath = null;
@@ -232,20 +261,55 @@ class _HideTabState extends State<_HideTab> {
     );
   }
 
+  /// المجلد على Windows؛ وعلى Android ملفات متعددة تُجمَّع في مجلد.
+  Future<void> _pickPayloadFolder() async {
+    try {
+      final String? path;
+      final String? label;
+      if (Platform.isAndroid) {
+        final files = await pickManyFiles();
+        if (files.isEmpty) return;
+        path = await gatherIntoFolder(files);
+        label = 'ملفات محددة: ${files.length}';
+      } else {
+        path = await pickDirectory();
+        label = path?.split(Platform.pathSeparator).last;
+      }
+      if (path != null && mounted) {
+        setState(() {
+          _payloadFolder = path;
+          _payloadFolderLabel = label;
+        });
+      }
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
   Widget _payloadStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedButton<bool>(
+        SegmentedButton<_Payload>(
           segments: const [
-            ButtonSegment(value: true, label: Text('نص')),
-            ButtonSegment(value: false, label: Text('ملف')),
+            ButtonSegment(value: _Payload.text, label: Text('نص')),
+            ButtonSegment(value: _Payload.file, label: Text('ملف')),
+            ButtonSegment(value: _Payload.folder, label: Text('مجلد')),
           ],
-          selected: {_payloadIsText},
-          onSelectionChanged: (s) => setState(() => _payloadIsText = s.first),
+          selected: {_payload},
+          onSelectionChanged: (s) => setState(() => _payload = s.first),
         ),
         const SizedBox(height: 12),
-        if (_payloadIsText)
+        if (_payload == _Payload.folder)
+          OutlinedButton.icon(
+            onPressed: _pickPayloadFolder,
+            icon: const Icon(Icons.folder_outlined),
+            label: Text(
+              _payloadFolderLabel ??
+                  (Platform.isAndroid ? 'اختيار ملفات' : 'اختيار مجلد'),
+            ),
+          )
+        else if (_payload == _Payload.text)
           TextField(
             controller: _secret,
             minLines: 2,
@@ -262,6 +326,14 @@ class _HideTabState extends State<_HideTab> {
             },
             icon: const Icon(Icons.attach_file),
             label: Text(_payloadFile?.name ?? 'اختيار ملف'),
+          ),
+        // المجلد مضغوط أصلًا.
+        if (_payload != _Payload.folder)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('ضغط قبل الإخفاء'),
+            value: _compress,
+            onChanged: (v) => setState(() => _compress = v),
           ),
       ],
     );
@@ -319,6 +391,16 @@ class _HideTabState extends State<_HideTab> {
                 capacity == null
                     ? 'لا حد للحجم من الوسيط'
                     : 'السعة المتاحة: ${_formatBytes(capacity)}',
+              ),
+            ),
+          if (_carrier != null && _payloadSize != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'حجم بياناتك: ${_formatBytes(_payloadSize!)}',
+                style: capacity != null && _payloadSize! > capacity
+                    ? TextStyle(color: Theme.of(context).colorScheme.error)
+                    : null,
               ),
             ),
         ],
@@ -555,7 +637,44 @@ class _ExtractTabState extends State<_ExtractTab> {
               ),
             ],
           ),
-        if (result != null && result.savedPath != null)
+        if (result != null && result.files.isNotEmpty)
+          ResultPanel.sealed(
+            title: 'استُخرج المجلد',
+            subtitle: ltrIsolate(result.name),
+            children: [
+              PathText(result.savedPath!),
+              const SizedBox(height: 8),
+              for (final f in result.files)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        f,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.start,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: exportLabel,
+                      icon: const Icon(Icons.ios_share),
+                      onPressed: () async {
+                        final sep = Platform.pathSeparator;
+                        final path =
+                            '${result.savedPath}$sep${f.replaceAll('/', sep)}';
+                        try {
+                          await shareOrSaveFile(path, f.split('/').last);
+                        } catch (e) {
+                          if (context.mounted) showError(context, e);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        if (result != null && result.savedPath != null && result.files.isEmpty)
           ResultPanel.sealed(
             title: 'استُخرج الملف',
             subtitle: ltrIsolate(result.name),
