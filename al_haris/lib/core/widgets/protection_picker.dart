@@ -118,11 +118,15 @@ class OpenMethodPicker extends StatelessWidget {
     required this.usePassword,
     required this.onChanged,
     required this.password,
+    this.keyPicker,
   });
 
   final bool usePassword;
   final ValueChanged<bool> onChanged;
   final TextEditingController password;
+
+  /// قائمة اختيار المفتاح، تظهر عند الفتح بالمفتاح.
+  final Widget? keyPicker;
 
   @override
   Widget build(BuildContext context) {
@@ -140,6 +144,9 @@ class OpenMethodPicker extends StatelessWidget {
         if (usePassword) ...[
           const SizedBox(height: 12),
           PasswordField(controller: password, label: 'كلمة المرور'),
+        ] else if (keyPicker != null) ...[
+          const SizedBox(height: 12),
+          keyPicker!,
         ],
       ],
     );

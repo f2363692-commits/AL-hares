@@ -559,12 +559,24 @@ class _ExtractTabState extends State<_ExtractTab> {
   bool _busy = false;
   ExtractedPayload? _result;
   String? _error;
+  final _keyChooser = MyKeyChooser();
 
   @override
   void dispose() {
     _text.dispose();
     _password.dispose();
+    _keyChooser.dispose();
     super.dispose();
+  }
+
+  /// يحدّث القائمة، ويحدد مسبقًا المفتاح الموجهة إليه البيانات.
+  Future<void> _syncKeys() {
+    final source = _fromFile ? _file?.path : _text.text;
+    return _keyChooser.refresh(
+      source == null || source.isEmpty
+          ? null
+          : () => StegoService.myKeyFor(source),
+    );
   }
 
   Future<void> _run() async {
@@ -581,23 +593,22 @@ class _ExtractTabState extends State<_ExtractTab> {
     try {
       final source = _fromFile ? _file!.path : _text.text;
       final fromFile = _fromFile;
-      final keyId = password == null
-          ? await StegoService.myKeyFor(source)
-          : null;
+      if (password == null) await _syncKeys();
+      final keyId = password == null ? _keyChooser.selected : null;
       Future<ExtractedPayload> run(UnlockedKey? key) => fromFile
           ? StegoService.extractFile(source, password: password, key: key)
           : StegoService.extractText(source, password: password, key: key);
       final ExtractedPayload? result;
       if (keyId == null) {
-        // كلمة مرور، أو ليست لأي من مفاتيحي: النواة تشرح السبب.
         result = await run(null);
       } else {
         if (!mounted) return;
         result = await runWithMyKey<ExtractedPayload>(
           context,
           keyId: keyId,
-          prompt: (owner) =>
-              'هذه البيانات موجهة لمفتاحك «$owner»، أدخل كلمة مروره.',
+          prompt: (owner) => keyId == _keyChooser.detected
+              ? 'هذه البيانات موجهة لمفتاحك «$owner»، أدخل كلمة مروره.'
+              : 'أدخل كلمة مرور مفتاحك «$owner».',
           action: run,
         );
       }
@@ -621,14 +632,22 @@ class _ExtractTabState extends State<_ExtractTab> {
             ButtonSegment(value: false, label: Text('من نص')),
           ],
           selected: {_fromFile},
-          onSelectionChanged: (s) => setState(() => _fromFile = s.first),
+          onSelectionChanged: (s) {
+            setState(() => _fromFile = s.first);
+            _keyChooser.forgetChoice();
+            if (!_usePassword) _syncKeys();
+          },
         ),
         const SizedBox(height: 12),
         if (_fromFile)
           OutlinedButton.icon(
             onPressed: () async {
               final file = await pickOneFile();
-              if (file != null && mounted) setState(() => _file = file);
+              if (file != null && mounted) {
+                setState(() => _file = file);
+                _keyChooser.forgetChoice();
+                await _syncKeys();
+              }
             },
             icon: const Icon(Icons.file_open_outlined),
             label: Text(_file?.name ?? 'اختيار ملف'),
@@ -658,8 +677,12 @@ class _ExtractTabState extends State<_ExtractTab> {
         const SizedBox(height: 16),
         OpenMethodPicker(
           usePassword: _usePassword,
-          onChanged: (v) => setState(() => _usePassword = v),
+          onChanged: (v) {
+            setState(() => _usePassword = v);
+            if (!v) _syncKeys();
+          },
           password: _password,
+          keyPicker: MyKeyDropdown(chooser: _keyChooser),
         ),
         const SizedBox(height: 16),
         BusyButton(label: 'استخراج البيانات', onPressed: _run, busy: _busy),

@@ -978,6 +978,20 @@ Future<void> main() async {
     await _tap('فك');
     await _settle();
     _type('الرسالة المشفّرة', toThird);
+    // القائمة تحدد المفتاح الموجهة إليه الرسالة مسبقًا، وتسمح باختيار غيره.
+    await _waitFor(find.text('الرسالة موجّهة لهذا المفتاح.'));
+    expect(find.text('مفتاح ثالث').hitTestable(), findsOneWidget);
+    await _shot('msg-key-picker');
+    await _pickDropdown('مفتاح ثالث', 'سلمى (المفتوح الآن)');
+    await _waitFor(
+      find.text('الرسالة موجّهة لمفتاحك «مفتاح ثالث»، لا للمفتاح المختار.'),
+    );
+    await _shot('msg-wrong-key-selected');
+    await _tap('فك الرسالة');
+    await _waitFor(find.text('الرسالة ليست موجهة لك'));
+    expect(find.text('كلمة مرور المفتاح'), findsNothing);
+    expect(find.text('موجهة للمفتاح الثالث'), findsNothing);
+    await _pickDropdown('سلمى (المفتوح الآن)', 'مفتاح ثالث');
     await _tap('فك الرسالة');
     await _waitFor(find.textContaining('موجهة لمفتاحك «مفتاح ثالث»'));
     await _shot('msg-other-key-dialog');
@@ -1040,6 +1054,19 @@ Future<void> main() async {
     nextPick = [PickedFile('t.alh', thirdContainer)];
     await _tapFinder(find.byIcon(Icons.file_open_outlined));
     await _tap('مفتاحي');
+    // القائمة تحدد المفتاح الموجهة إليه الحاوية مسبقًا، وتسمح باختيار غيره.
+    await _waitFor(find.text('الملف موجّه لهذا المفتاح.'));
+    expect(find.text('مفتاح ثالث').hitTestable(), findsOneWidget);
+    await _shot('container-key-picker');
+    await _pickDropdown('مفتاح ثالث', 'سلمى (المفتوح الآن)');
+    await _waitFor(
+      find.text('الملف موجّه لمفتاحك «مفتاح ثالث»، لا للمفتاح المختار.'),
+    );
+    await _tap('فتح الحاوية');
+    await _waitFor(find.text('لم تُفتح الحاوية'));
+    expect(find.text('الرسالة ليست موجهة لك'), findsOneWidget);
+    await _shot('container-wrong-key');
+    await _pickDropdown('سلمى (المفتوح الآن)', 'مفتاح ثالث');
     await _tap('فتح الحاوية');
     await _waitFor(
       find.textContaining('هذه الحاوية موجهة لمفتاحك «مفتاح ثالث»'),
@@ -1065,6 +1092,8 @@ Future<void> main() async {
     nextPick = [PickedFile('t.wav', thirdStego)];
     await _tapFinder(find.byIcon(Icons.file_open_outlined));
     await _tap('مفتاحي');
+    await _waitFor(find.text('الملف موجّه لهذا المفتاح.'));
+    expect(find.text('مفتاح ثالث').hitTestable(), findsOneWidget);
     await _tap('استخراج البيانات');
     await _waitFor(
       find.textContaining('هذه البيانات موجهة لمفتاحك «مفتاح ثالث»'),

@@ -312,10 +312,12 @@ class _OpenTabState extends State<_OpenTab> {
   /// لأن الكتابة المباشرة في مجلدات المستخدم مقيّدة على Android.
   String? _chosenDir;
   late final Future<String> _defaultDir = ContainersService.defaultRestoreDir();
+  final _keyChooser = MyKeyChooser();
 
   @override
   void dispose() {
     _password.dispose();
+    _keyChooser.dispose();
     super.dispose();
   }
 
@@ -327,7 +329,17 @@ class _OpenTabState extends State<_OpenTab> {
         _target = null;
         _error = null;
       });
+      _keyChooser.forgetChoice();
+      await _syncKeys();
     }
+  }
+
+  /// يحدّث القائمة، ويحدد مسبقًا المفتاح الموجهة إليه الحاوية.
+  Future<void> _syncKeys() {
+    final path = _file?.path;
+    return _keyChooser.refresh(
+      path == null ? null : () => ContainersService.myKeyFor(path),
+    );
   }
 
   Future<void> _pickRestoreDir() async {
@@ -357,9 +369,8 @@ class _OpenTabState extends State<_OpenTab> {
     try {
       final path = _file!.path;
       final (String, List<String>)? opened;
-      final keyId = _usePassword
-          ? null
-          : await ContainersService.myKeyFor(path);
+      if (!_usePassword) await _syncKeys();
+      final keyId = _keyChooser.selected;
       if (_usePassword) {
         opened = await ContainersService.open(
           path,
@@ -367,15 +378,15 @@ class _OpenTabState extends State<_OpenTab> {
           targetDir: _chosenDir,
         );
       } else if (keyId == null) {
-        // ليست لأي من مفاتيحي، أو بكلمة مرور: النواة تشرح السبب.
         opened = await ContainersService.open(path, targetDir: _chosenDir);
       } else {
         if (!mounted) return;
         opened = await runWithMyKey<(String, List<String>)>(
           context,
           keyId: keyId,
-          prompt: (owner) =>
-              'هذه الحاوية موجهة لمفتاحك «$owner»، أدخل كلمة مروره.',
+          prompt: (owner) => keyId == _keyChooser.detected
+              ? 'هذه الحاوية موجهة لمفتاحك «$owner»، أدخل كلمة مروره.'
+              : 'أدخل كلمة مرور مفتاحك «$owner».',
           action: (key) =>
               ContainersService.open(path, key: key, targetDir: _chosenDir),
         );
@@ -415,8 +426,12 @@ class _OpenTabState extends State<_OpenTab> {
         const SizedBox(height: 16),
         OpenMethodPicker(
           usePassword: _usePassword,
-          onChanged: (v) => setState(() => _usePassword = v),
+          onChanged: (v) {
+            setState(() => _usePassword = v);
+            if (!v) _syncKeys();
+          },
           password: _password,
+          keyPicker: MyKeyDropdown(chooser: _keyChooser),
         ),
         const SizedBox(height: 16),
         FutureBuilder(

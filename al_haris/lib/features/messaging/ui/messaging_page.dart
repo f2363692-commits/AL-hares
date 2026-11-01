@@ -286,16 +286,51 @@ class _DecryptTabState extends State<_DecryptTab> {
   bool _busy = false;
   DecryptedMessage? _message;
   String? _error;
+  final _keyChooser = MyKeyChooser();
+
+  @override
+  void initState() {
+    super.initState();
+    _syncKeys();
+  }
 
   @override
   void dispose() {
     _input.dispose();
+    _keyChooser.dispose();
     super.dispose();
+  }
+
+  /// يحدّث القائمة، ويحدد مسبقًا مفتاحي الموجهة إليه الرسالة (Fig. 3-10).
+  Future<void> _syncKeys() {
+    final armored = _input.text;
+    return _keyChooser.refresh(() async {
+      final mine = MessagingService.myRecipientKeys(armored);
+      if (mine == null || mine.isEmpty) return null;
+      return mine.firstWhere(
+        KeysService.isSessionKey,
+        orElse: () => mine.first,
+      );
+    });
+  }
+
+  /// رسالة جديدة: يعود التحديد المسبق بدل الاختيار السابق.
+  void _onInputChanged() {
+    // نتيجة الرسالة السابقة لا تبقى ظاهرة مع نص جديد.
+    setState(() {
+      _message = null;
+      _error = null;
+    });
+    _keyChooser.forgetChoice();
+    _syncKeys();
   }
 
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
-    if (data?.text != null) _input.text = data!.text!;
+    if (data?.text != null) {
+      _input.text = data!.text!;
+      _onInputChanged();
+    }
   }
 
   Future<void> _decrypt() async {
@@ -312,14 +347,13 @@ class _DecryptTabState extends State<_DecryptTab> {
         await MessagingService.decrypt(armored);
         return;
       }
-      if (mine.isEmpty) {
+      await _syncKeys();
+      final keyId = _keyChooser.selected;
+      // المفتاح المختار ليس بين المستلمين: رفض مسجَّل دون طلب كلمة مرور.
+      if (keyId == null || !mine.contains(keyId)) {
         await MessagingService.rejectNotForMe();
         return;
       }
-      final keyId = mine.firstWhere(
-        KeysService.isSessionKey,
-        orElse: () => mine.first,
-      );
       if (!mounted) return;
       final message = await runWithMyKey<DecryptedMessage>(
         context,
@@ -348,6 +382,7 @@ class _DecryptTabState extends State<_DecryptTab> {
           maxLines: 8,
           textDirection: TextDirection.ltr,
           style: AppTheme.mono.copyWith(fontSize: 12),
+          onChanged: (_) => _onInputChanged(),
           decoration: const InputDecoration(
             labelText: 'الرسالة المشفّرة',
             alignLabelWithHint: true,
@@ -355,6 +390,8 @@ class _DecryptTabState extends State<_DecryptTab> {
             hintTextDirection: TextDirection.ltr,
           ),
         ),
+        const SizedBox(height: 12),
+        MyKeyDropdown(chooser: _keyChooser, subject: 'الرسالة موجّهة'),
         const SizedBox(height: 8),
         Row(
           children: [

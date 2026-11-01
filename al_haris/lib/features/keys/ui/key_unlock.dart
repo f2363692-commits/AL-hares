@@ -5,6 +5,107 @@ import '../../../core/utils/ui_helpers.dart';
 import '../../../core/widgets/ui_kit.dart';
 import '../data/keys_service.dart';
 
+/// اختيار المفتاح الذي تُفتح به حاوية أو بيانات مخفية. يُحدَّد مسبقًا المفتاح
+/// الموجهة إليه، ويبقى للمستخدم أن يختار غيره.
+class MyKeyChooser extends ChangeNotifier {
+  List<KeyInfo> keys = [];
+  int? selected;
+
+  /// مفتاحي الموجهة إليه البيانات، إن كانت بوضع المستلم.
+  int? detected;
+  bool _chosenByUser = false;
+
+  /// يبدأ من جديد عند اختيار ملف آخر.
+  void forgetChoice() => _chosenByUser = false;
+
+  void choose(int? id) {
+    selected = id;
+    _chosenByUser = true;
+    notifyListeners();
+  }
+
+  Future<void> refresh(Future<int?> Function()? detect) async {
+    keys = await KeysService.listKeys();
+    try {
+      detected = await detect?.call();
+    } catch (_) {
+      // ملف غير مقروء: الفتح نفسه يشرح السبب.
+      detected = null;
+    }
+    final stillValid = keys.any((k) => k.keyId == selected);
+    if (!_chosenByUser || !stillValid) {
+      _chosenByUser = false;
+      selected =
+          detected ??
+          keys
+              .where((k) => KeysService.isSessionKey(k.keyId))
+              .map((k) => k.keyId)
+              .firstOrNull;
+    }
+    notifyListeners();
+  }
+
+  String ownerOf(int id) => keys.firstWhere((k) => k.keyId == id).ownerName;
+}
+
+/// قائمة مفاتيحي مع توضيح المفتاح الموجهة إليه البيانات.
+class MyKeyDropdown extends StatelessWidget {
+  const MyKeyDropdown({
+    super.key,
+    required this.chooser,
+    this.subject = 'الملف موجّه',
+  });
+
+  final MyKeyChooser chooser;
+
+  /// بداية جملة التوضيح، بما يطابق المحتوى: "الملف موجّه" أو "الرسالة موجّهة".
+  final String subject;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: chooser,
+      builder: (context, _) {
+        final selected = chooser.selected;
+        final detected = chooser.detected;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DropdownButtonFormField<int>(
+              key: ValueKey('$selected/${chooser.keys.length}'),
+              isExpanded: true,
+              initialValue: selected,
+              decoration: const InputDecoration(
+                labelText: 'المفتاح الذي يفك التشفير',
+              ),
+              items: [
+                for (final k in chooser.keys)
+                  DropdownMenuItem(
+                    value: k.keyId,
+                    child: Text(
+                      KeysService.isSessionKey(k.keyId)
+                          ? '${k.ownerName} (المفتوح الآن)'
+                          : k.ownerName,
+                    ),
+                  ),
+              ],
+              onChanged: chooser.choose,
+            ),
+            if (detected != null) ...[
+              const SizedBox(height: 8),
+              NoteLine(
+                detected == selected
+                    ? '$subject لهذا المفتاح.'
+                    : '$subject لمفتاحك «${chooser.ownerOf(detected)}»، لا للمفتاح المختار.',
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// ينفذ عملية بأحد مفاتيحي: مفتاح الجلسة مباشرة، وغيره بعد إدخال كلمة مروره،
 /// ويُمحى من الذاكرة فور انتهاء العملية. يعيد null إن ألغى المستخدم.
 Future<T?> runWithMyKey<T>(
