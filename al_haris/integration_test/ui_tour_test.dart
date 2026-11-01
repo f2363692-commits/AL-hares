@@ -738,6 +738,37 @@ Future<void> main() async {
       () => File(restoredPath).readAsBytes(),
     ))!;
     expect(restored, secretBytes, reason: 'NFR-07');
+    if (Platform.isAndroid) {
+      // Android: المسار ظاهر، وزر مشاركة كل الملفات المستعادة.
+      final before = exported.length;
+      await _tap('مشاركة الملفات المستعادة');
+      expect(exported.length, before + 1);
+      expect(find.text('اختيار مجلد الاستعادة'), findsNothing);
+    } else {
+      // Windows: الاستعادة إلى مجلد يختاره المستخدم (UC-08 خطوة 1).
+      final chosen = '${temp.path}${sep}chosen_$stamp';
+      await tester.runAsync(() => Directory(chosen).create());
+      debugPickDirectory = () async => chosen;
+      await _tap('اختيار مجلد الاستعادة');
+      await _waitFor(find.text(chosen));
+      await _shot('container-restore-dir');
+      _type('كلمة المرور', _password);
+      await _tap('فتح الحاوية');
+      await _waitFor(find.text('استُعيدت الملفات (1)'));
+      final inChosen = File('$chosen$sep$folderName${sep}sub${sep}a.bin');
+      expect(
+        await tester.runAsync(inChosen.readAsBytes),
+        secretBytes,
+        reason: 'NFR-07',
+      );
+      // رفض تعارض الأسماء يبقى كما هو، والأصل لا يُمس.
+      _type('كلمة المرور', _password);
+      await _tap('فتح الحاوية');
+      await _waitFor(find.text('لم تُفتح الحاوية'));
+      expect(find.textContaining('الاسم موجود مسبقًا'), findsOneWidget);
+      expect(await tester.runAsync(inChosen.readAsBytes), secretBytes);
+      debugPickDirectory = null;
+    }
 
     // حاوية بمفتاح مستلم تُفتح بمفتاحي (الملف نفسه ما زال في مجلد الاستعادة).
     await _tap('إنشاء');

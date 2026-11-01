@@ -308,6 +308,11 @@ class _OpenTabState extends State<_OpenTab> {
   String? _error;
   List<String> _restored = [];
 
+  /// مجلد الاستعادة؛ null يعني الافتراضي. الاختيار على Windows فقط،
+  /// لأن الكتابة المباشرة في مجلدات المستخدم مقيّدة على Android.
+  String? _chosenDir;
+  late final Future<String> _defaultDir = ContainersService.defaultRestoreDir();
+
   @override
   void dispose() {
     _password.dispose();
@@ -325,6 +330,24 @@ class _OpenTabState extends State<_OpenTab> {
     }
   }
 
+  Future<void> _pickRestoreDir() async {
+    final dir = await pickDirectory();
+    if (dir != null && mounted) setState(() => _chosenDir = dir);
+  }
+
+  String _restoredPath(String relative) {
+    final sep = Platform.pathSeparator;
+    return '$_target$sep${relative.replaceAll('/', sep)}';
+  }
+
+  Future<void> _shareRestored() async {
+    try {
+      await shareFiles([for (final f in _restored) _restoredPath(f)]);
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
   Future<void> _open() async {
     setState(() {
       _busy = true;
@@ -338,10 +361,14 @@ class _OpenTabState extends State<_OpenTab> {
           ? null
           : await ContainersService.myKeyFor(path);
       if (_usePassword) {
-        opened = await ContainersService.open(path, password: _password.text);
+        opened = await ContainersService.open(
+          path,
+          password: _password.text,
+          targetDir: _chosenDir,
+        );
       } else if (keyId == null) {
         // ليست لأي من مفاتيحي، أو بكلمة مرور: النواة تشرح السبب.
-        opened = await ContainersService.open(path);
+        opened = await ContainersService.open(path, targetDir: _chosenDir);
       } else {
         if (!mounted) return;
         opened = await runWithMyKey<(String, List<String>)>(
@@ -349,7 +376,8 @@ class _OpenTabState extends State<_OpenTab> {
           keyId: keyId,
           prompt: (owner) =>
               'هذه الحاوية موجهة لمفتاحك «$owner»، أدخل كلمة مروره.',
-          action: (key) => ContainersService.open(path, key: key),
+          action: (key) =>
+              ContainersService.open(path, key: key, targetDir: _chosenDir),
         );
       }
       _password.clear();
@@ -368,10 +396,8 @@ class _OpenTabState extends State<_OpenTab> {
 
   /// الملفات المستعادة في مجلد خاص بالتطبيق على Android، فلا طريق إليها إلا هذا.
   Future<void> _export(String relative) async {
-    final sep = Platform.pathSeparator;
-    final path = '$_target$sep${relative.replaceAll('/', sep)}';
     try {
-      await shareOrSaveFile(path, relative.split('/').last);
+      await shareOrSaveFile(_restoredPath(relative), relative.split('/').last);
     } catch (e) {
       if (mounted) showError(context, e);
     }
@@ -393,6 +419,33 @@ class _OpenTabState extends State<_OpenTab> {
           password: _password,
         ),
         const SizedBox(height: 16),
+        FutureBuilder(
+          future: _defaultDir,
+          builder: (context, snap) {
+            final dir = _chosenDir ?? snap.data ?? '';
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'مجلد الاستعادة',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 4),
+                PathText(dir),
+                if (!Platform.isAndroid)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: _pickRestoreDir,
+                      icon: const Icon(Icons.folder_open_outlined),
+                      label: const Text('اختيار مجلد الاستعادة'),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 12),
         BusyButton(
           label: 'فتح الحاوية',
           onPressed: _file == null ? null : _open,
@@ -425,6 +478,15 @@ class _OpenTabState extends State<_OpenTab> {
                       onPressed: () => _export(f),
                     ),
                   ],
+                ),
+              if (Platform.isAndroid)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: _shareRestored,
+                    icon: const Icon(Icons.share),
+                    label: const Text('مشاركة الملفات المستعادة'),
+                  ),
                 ),
             ],
           ),

@@ -20,6 +20,8 @@ class PickedFile {
 Future<List<PickedFile>> Function()? debugPickFiles;
 @visibleForTesting
 void Function(String path, String name)? debugExport;
+@visibleForTesting
+Future<String?> Function()? debugPickDirectory;
 
 /// نسخ مؤقتة كتبها التطبيق، تُمحى عند قفل الجلسة.
 final List<String> _temporaryCopies = [];
@@ -52,7 +54,8 @@ Future<List<PickedFile>> pickManyFiles() async {
   return Future.wait(files.map(_toLocal));
 }
 
-Future<String?> pickDirectory() => FilePicker.getDirectoryPath();
+Future<String?> pickDirectory() =>
+    debugPickDirectory?.call() ?? FilePicker.getDirectoryPath();
 
 /// يمحو ما تركه التطبيق ومنتقي الملفات من نسخ صريحة في المجلد المؤقت.
 Future<void> clearTemporaryCopies() async {
@@ -119,6 +122,20 @@ Future<void> shareOrSaveFile(String path, String name) async {
   await FilePicker.saveFile(
     fileName: name,
     bytes: await File(path).readAsBytes(),
+  );
+}
+
+/// مشاركة عدة ملفات معًا على Android (الملفات المستعادة داخل مجلد التطبيق).
+Future<void> shareFiles(List<String> paths) async {
+  final hook = debugExport;
+  if (hook != null) {
+    for (final path in paths) {
+      hook(path, path.split(Platform.pathSeparator).last);
+    }
+    return;
+  }
+  await SharePlus.instance.share(
+    ShareParams(files: [for (final path in paths) XFile(path)]),
   );
 }
 

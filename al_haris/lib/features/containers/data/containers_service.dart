@@ -70,13 +70,18 @@ class ContainersService {
     return id?.toInt();
   }
 
-  /// يستعيد الحاوية في Documents/AlHaris/restored ويعيد المجلد والملفات.
+  /// مجلد الاستعادة الافتراضي: Documents/AlHaris/restored.
+  static Future<String> defaultRestoreDir() async =>
+      (await outputDirectory('restored')).path;
+
+  /// يستعيد الحاوية إلى المجلد المحدد أو الافتراضي، ويعيد المجلد والملفات (UC-08).
   static Future<(String, List<String>)> open(
     String path, {
     String? password,
     UnlockedKey? key,
+    String? targetDir,
   }) async {
-    final target = (await outputDirectory('restored')).path;
+    final target = targetDir ?? await defaultRestoreDir();
     final files = password != null
         ? await api.openContainerPassword(
             path: path,
