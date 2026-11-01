@@ -1316,11 +1316,16 @@ fn wire__crate__api__contacts__import_contact_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_name = <String>::sse_decode(&mut deserializer);
             let api_pem = <String>::sse_decode(&mut deserializer);
+            let api_rename_existing = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
-                        let output_ok = crate::api::contacts::import_contact(api_name, api_pem)?;
+                        let output_ok = crate::api::contacts::import_contact(
+                            api_name,
+                            api_pem,
+                            api_rename_existing,
+                        )?;
                         Ok(output_ok)
                     })(),
                 )
@@ -2237,6 +2242,19 @@ impl SseDecode for i64 {
     }
 }
 
+impl SseDecode for crate::api::contacts::ImportResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_contact = <Option<crate::api::contacts::ContactInfo>>::sse_decode(deserializer);
+        let mut var_duplicateOf =
+            <Option<crate::api::contacts::ContactInfo>>::sse_decode(deserializer);
+        return crate::api::contacts::ImportResult {
+            contact: var_contact,
+            duplicate_of: var_duplicateOf,
+        };
+    }
+}
+
 impl SseDecode for crate::api::keys::KeyInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2394,6 +2412,19 @@ impl SseDecode for Option<crate::api::chat::ChatMessage> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::chat::ChatMessage>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::contacts::ContactInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::contacts::ContactInfo>::sse_decode(
+                deserializer,
+            ));
         } else {
             return None;
         }
@@ -2838,6 +2869,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::audit::HomeStats>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::contacts::ImportResult {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.contact.into_into_dart().into_dart(),
+            self.duplicate_of.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::contacts::ImportResult
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::contacts::ImportResult>
+    for crate::api::contacts::ImportResult
+{
+    fn into_into_dart(self) -> crate::api::contacts::ImportResult {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::keys::KeyInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3119,6 +3171,14 @@ impl SseEncode for i64 {
     }
 }
 
+impl SseEncode for crate::api::contacts::ImportResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<crate::api::contacts::ContactInfo>>::sse_encode(self.contact, serializer);
+        <Option<crate::api::contacts::ContactInfo>>::sse_encode(self.duplicate_of, serializer);
+    }
+}
+
 impl SseEncode for crate::api::keys::KeyInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3245,6 +3305,16 @@ impl SseEncode for Option<crate::api::chat::ChatMessage> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::chat::ChatMessage>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::contacts::ContactInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::contacts::ContactInfo>::sse_encode(value, serializer);
         }
     }
 }

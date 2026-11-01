@@ -271,7 +271,7 @@
   - `lock()` يغلق اتصالات المحادثة كذلك (`chat_stop`).
   *قبول:* إغلاق نافذة Windows ثم فتحها يطلب كلمة المرور. ترك الجوال في الخلفية أطول من مدة القفل ثم العودة يعرض شاشة الفتح.
 
-- [ ] **10.2 استيراد مفتاح مكرر مع تأكيد (UC-02 4b: "alerts the user and requests confirmation").**
+- [x] **10.2 استيراد مفتاح مكرر مع تأكيد (UC-02 4b: "alerts the user and requests confirmation").**
   - **النواة:** أضف `store::contact_rename(contact_id, name)`.
   - **الجسر:** `import_contact(name, pem, rename_existing: bool) -> ImportResult { contact: Option<ContactInfo>, duplicate_of: Option<ContactInfo> }`.
     - بصمة مكررة و`rename_existing = false` ← `duplicate_of` بلا أي تعديل.

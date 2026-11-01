@@ -13,11 +13,17 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 KeyPreview inspectPublicKey({required String pem}) =>
     RustLib.instance.api.crateApiContactsInspectPublicKey(pem: pem);
 
-/// استيراد مفتاح عام؛ البصمة المكررة ترفض باسم صاحبها (UC-02 4b).
-Future<ContactInfo> importContact({
+/// استيراد مفتاح عام (UC-02 4b): البصمة المكررة بلا تأكيد تُرجع الجهة الموجودة دون
+/// أي تعديل، وبعد التأكيد يتغير اسمها فقط.
+Future<ImportResult> importContact({
   required String name,
   required String pem,
-}) => RustLib.instance.api.crateApiContactsImportContact(name: name, pem: pem);
+  required bool renameExisting,
+}) => RustLib.instance.api.crateApiContactsImportContact(
+  name: name,
+  pem: pem,
+  renameExisting: renameExisting,
+);
 
 Future<List<ContactInfo>> listContacts() =>
     RustLib.instance.api.crateApiContactsListContacts();
@@ -70,6 +76,25 @@ class ContactInfo {
           verified == other.verified &&
           importedAt == other.importedAt &&
           endpointId == other.endpointId;
+}
+
+/// نتيجة الاستيراد: جهة الاتصال، أو الجهة الموجودة بنفس البصمة بانتظار التأكيد.
+class ImportResult {
+  final ContactInfo? contact;
+  final ContactInfo? duplicateOf;
+
+  const ImportResult({this.contact, this.duplicateOf});
+
+  @override
+  int get hashCode => contact.hashCode ^ duplicateOf.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ImportResult &&
+          runtimeType == other.runtimeType &&
+          contact == other.contact &&
+          duplicateOf == other.duplicateOf;
 }
 
 class KeyPreview {

@@ -332,6 +332,17 @@ pub fn contact_set_endpoint(contact_id: i64, endpoint_id: Option<&str>) -> Resul
     })
 }
 
+/// تغيير اسم جهة اتصال موجودة (UC-02 4b).
+pub fn contact_rename(contact_id: i64, name: &str) -> Result<()> {
+    with(|c| {
+        c.execute(
+            "UPDATE contact SET display_name = ?2 WHERE contact_id = ?1",
+            params![contact_id, name],
+        )
+        .map(|_| ())
+    })
+}
+
 pub fn contact_delete(contact_id: i64) -> Result<()> {
     with(|c| {
         c.execute("DELETE FROM contact WHERE contact_id = ?1", [contact_id])
@@ -578,6 +589,25 @@ mod tests {
     fn rejects_bad_key_bits() {
         let _g = test_db();
         assert!(key_insert("أ", 1024, "pub", "enc", "FP").is_err());
+    }
+
+    /// الحالتان: بلا تأكيد لا يتغير شيء، وبعد التأكيد يتغير الاسم فقط (UC-02 4b).
+    #[test]
+    fn duplicate_fingerprint_keeps_row_and_rename_changes_only_name() {
+        let _g = test_db();
+        let first = contact_insert("أ", "pub", 2048, "FP").unwrap();
+        contact_mark_verified(first.contact_id).unwrap();
+
+        assert!(contact_insert("ب", "pub", 2048, "FP").is_err());
+        let found = contact_by_fingerprint("FP").unwrap().unwrap();
+        assert_eq!(found.display_name, "أ");
+
+        contact_rename(found.contact_id, "ب").unwrap();
+        let renamed = contact_by_fingerprint("FP").unwrap().unwrap();
+        assert_eq!(renamed.contact_id, first.contact_id);
+        assert_eq!(renamed.display_name, "ب");
+        assert!(renamed.verified, "تغيير الاسم لا يمس حالة التوثيق");
+        assert_eq!(count("contact"), 1);
     }
 
     #[test]

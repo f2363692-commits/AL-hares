@@ -3,7 +3,8 @@ import '../../../src/rust/api/contacts.dart' as contacts;
 import '../../../src/rust/api/keys.dart' as keys;
 import '../../../src/rust/api/session.dart' as session;
 
-export '../../../src/rust/api/contacts.dart' show ContactInfo, KeyPreview;
+export '../../../src/rust/api/contacts.dart'
+    show ContactInfo, ImportResult, KeyPreview;
 export '../../../src/rust/api/keys.dart' show KeyInfo;
 
 /// وصول صفحات المفاتيح وجهات الاتصال إلى النواة.
@@ -52,8 +53,15 @@ class KeysService {
   static contacts.KeyPreview inspect(String pem) =>
       contacts.inspectPublicKey(pem: pem);
 
-  static Future<contacts.ContactInfo> importContact(String name, String pem) =>
-      contacts.importContact(name: name, pem: pem);
+  static Future<contacts.ImportResult> importContact(
+    String name,
+    String pem, {
+    bool renameExisting = false,
+  }) => contacts.importContact(
+    name: name,
+    pem: pem,
+    renameExisting: renameExisting,
+  );
 
   static Future<List<contacts.ContactInfo>> listContacts() =>
       contacts.listContacts();

@@ -147,9 +147,21 @@ Future<void> main() async {
       await UnlockService.unlock(_password);
       final me = (await KeysService.listKeys()).first;
       final pem = await KeysService.exportPublic(me.keyId);
-      final contact = await KeysService.importContact('أنا', pem);
+      final contact = (await KeysService.importContact('أنا', pem)).contact!;
       expect(contact.fingerprint, me.fingerprint);
-      expect(() => KeysService.importContact('مكرر', pem), throwsA(anything));
+
+      // UC-02 4b: بلا تأكيد لا يتغير شيء، وبعد التأكيد يتغير الاسم فقط.
+      final duplicate = await KeysService.importContact('مكرر', pem);
+      expect(duplicate.contact, isNull);
+      expect(duplicate.duplicateOf!.displayName, 'أنا');
+      final renamed = await KeysService.importContact(
+        'أنا الجديد',
+        pem,
+        renameExisting: true,
+      );
+      expect(renamed.contact!.contactId, contact.contactId);
+      expect(renamed.contact!.displayName, 'أنا الجديد');
+      await KeysService.importContact('أنا', pem, renameExisting: true);
 
       const text = 'رسالة سرية 🌙';
       final armored = await MessagingService.encrypt(text, [contact.contactId]);

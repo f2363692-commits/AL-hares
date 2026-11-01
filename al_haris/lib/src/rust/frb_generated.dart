@@ -212,9 +212,10 @@ abstract class RustLibApi extends BaseApi {
 
   Future<HomeStats> crateApiAuditHomeStats();
 
-  Future<ContactInfo> crateApiContactsImportContact({
+  Future<ImportResult> crateApiContactsImportContact({
     required String name,
     required String pem,
+    required bool renameExisting,
   });
 
   Future<void> crateApiSystemInitApp();
@@ -1310,9 +1311,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "home_stats", argNames: []);
 
   @override
-  Future<ContactInfo> crateApiContactsImportContact({
+  Future<ImportResult> crateApiContactsImportContact({
     required String name,
     required String pem,
+    required bool renameExisting,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -1320,6 +1322,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(name, serializer);
           sse_encode_String(pem, serializer);
+          sse_encode_bool(renameExisting, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -1328,11 +1331,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_contact_info,
+          decodeSuccessData: sse_decode_import_result,
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiContactsImportContactConstMeta,
-        argValues: [name, pem],
+        argValues: [name, pem, renameExisting],
         apiImpl: this,
       ),
     );
@@ -1341,7 +1344,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiContactsImportContactConstMeta =>
       const TaskConstMeta(
         debugName: "import_contact",
-        argNames: ["name", "pem"],
+        argNames: ["name", "pem", "renameExisting"],
       );
 
   @override
@@ -1941,6 +1944,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ContactInfo dco_decode_box_autoadd_contact_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_contact_info(raw);
+  }
+
+  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
@@ -2101,6 +2110,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ImportResult dco_decode_import_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ImportResult(
+      contact: dco_decode_opt_box_autoadd_contact_info(arr[0]),
+      duplicateOf: dco_decode_opt_box_autoadd_contact_info(arr[1]),
+    );
+  }
+
+  @protected
   KeyInfo dco_decode_key_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2192,6 +2213,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ChatMessage? dco_decode_opt_box_autoadd_chat_message(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_chat_message(raw);
+  }
+
+  @protected
+  ContactInfo? dco_decode_opt_box_autoadd_contact_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_contact_info(raw);
   }
 
   @protected
@@ -2361,6 +2388,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_chat_message(deserializer));
+  }
+
+  @protected
+  ContactInfo sse_decode_box_autoadd_contact_info(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_contact_info(deserializer));
   }
 
   @protected
@@ -2543,6 +2578,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ImportResult sse_decode_import_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_contact = sse_decode_opt_box_autoadd_contact_info(deserializer);
+    var var_duplicateOf = sse_decode_opt_box_autoadd_contact_info(deserializer);
+    return ImportResult(contact: var_contact, duplicateOf: var_duplicateOf);
+  }
+
+  @protected
   KeyInfo sse_decode_key_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_keyId = sse_decode_i_64(deserializer);
@@ -2688,6 +2731,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_chat_message(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ContactInfo? sse_decode_opt_box_autoadd_contact_info(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_contact_info(deserializer));
     } else {
       return null;
     }
@@ -2881,6 +2937,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_contact_info(
+    ContactInfo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_contact_info(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_64(self, serializer);
@@ -3021,6 +3086,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_import_result(ImportResult self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_contact_info(self.contact, serializer);
+    sse_encode_opt_box_autoadd_contact_info(self.duplicateOf, serializer);
+  }
+
+  @protected
   void sse_encode_key_info(KeyInfo self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_64(self.keyId, serializer);
@@ -3154,6 +3226,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_chat_message(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_contact_info(
+    ContactInfo? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_contact_info(self, serializer);
     }
   }
 

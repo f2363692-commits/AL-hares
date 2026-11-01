@@ -450,10 +450,27 @@ class _ImportTabState extends State<_ImportTab> {
       return;
     }
     try {
-      final contact = await KeysService.importContact(
-        _name.text.trim(),
-        _pem.text,
-      );
+      final name = _name.text.trim();
+      var result = await KeysService.importContact(name, _pem.text);
+      // بصمة مكررة: لا يتغير شيء إلا بتأكيد صريح (UC-02 4b).
+      final duplicate = result.duplicateOf;
+      if (duplicate != null) {
+        if (!mounted) return;
+        final rename = await confirm(
+          context,
+          'المفتاح موجود مسبقًا',
+          'هذا المفتاح موجود باسم ${duplicate.displayName}. '
+              'هل تريد تغيير اسمه إلى $name؟',
+          action: 'تغيير الاسم',
+        );
+        if (!rename) return;
+        result = await KeysService.importContact(
+          name,
+          _pem.text,
+          renameExisting: true,
+        );
+      }
+      final contact = result.contact!;
       final endpoint = _pendingEndpoint;
       if (endpoint != null && ChatService.instance.isValidEndpoint(endpoint)) {
         await ChatService.instance.setEndpoint(contact.contactId, endpoint);

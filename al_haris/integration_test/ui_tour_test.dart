@@ -366,7 +366,29 @@ Future<void> main() async {
     _type('المفتاح العام', pem);
     await _settle();
     await _tap('حفظ جهة الاتصال');
-    await _waitFor(find.textContaining('المفتاح موجود باسم نفسي'));
+    await _waitFor(find.textContaining('هذا المفتاح موجود باسم نفسي'));
+    await _shot('import-duplicate');
+    await _tap('إلغاء');
+    await _settle();
+    var existing = (await tester.runAsync(KeysService.listContacts))!.single;
+    expect(existing.displayName, 'نفسي', reason: 'الإلغاء لا يغيّر شيئًا');
+    await _tap('حفظ جهة الاتصال');
+    await _waitFor(find.textContaining('هذا المفتاح موجود باسم نفسي'));
+    await _tap('تغيير الاسم');
+    await _waitFor(find.text('حُفظت جهة الاتصال'));
+    existing = (await tester.runAsync(KeysService.listContacts))!.single;
+    expect(existing.displayName, 'مكرر');
+    await tester.runAsync(
+      () => KeysService.importContact('نفسي', pem, renameExisting: true),
+    );
+    // إعادة تحميل قائمة جهات الاتصال بالاسم الأصلي.
+    _type('اسم جهة الاتصال', 'نفسي');
+    _type('المفتاح العام', pem);
+    await _settle();
+    await _tap('حفظ جهة الاتصال');
+    await _waitFor(find.textContaining('هذا المفتاح موجود باسم نفسي'));
+    await _tap('تغيير الاسم');
+    await _waitFor(find.text('حُفظت جهة الاتصال'));
 
     _type('اسم جهة الاتصال', '');
     _type('المفتاح العام', '');

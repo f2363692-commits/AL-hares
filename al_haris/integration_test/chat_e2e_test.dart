@@ -83,10 +83,11 @@ Future<void> main() async {
           debugPrint('E2E_REJECTED_UNKNOWN');
         }
 
-        final contact = await KeysService.importContact(
+        final imported = await KeysService.importContact(
           'peer',
           peer['pem'] as String,
         );
+        final contact = imported.contact!;
         await KeysService.markVerified(contact.contactId);
         await chat.setEndpoint(contact.contactId, peer['addr'] as String);
 

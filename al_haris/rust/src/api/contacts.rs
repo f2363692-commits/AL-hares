@@ -37,6 +37,12 @@ impl From<ContactRow> for ContactInfo {
     }
 }
 
+/// نتيجة الاستيراد: جهة الاتصال، أو الجهة الموجودة بنفس البصمة بانتظار التأكيد.
+pub struct ImportResult {
+    pub contact: Option<ContactInfo>,
+    pub duplicate_of: Option<ContactInfo>,
+}
+
 /// المفتاح العام لجهة اتصال محفوظة.
 pub(crate) fn contact_public_key(contact_id: i64) -> haris_core::error::Result<RsaPublicKey> {
     let contact = store::contact_get(contact_id)?
@@ -54,21 +60,45 @@ pub fn inspect_public_key(pem: String) -> anyhow::Result<KeyPreview> {
     })
 }
 
-/// استيراد مفتاح عام؛ البصمة المكررة ترفض باسم صاحبها (UC-02 4b).
-pub fn import_contact(name: String, pem: String) -> anyhow::Result<ContactInfo> {
+/// استيراد مفتاح عام (UC-02 4b): البصمة المكررة بلا تأكيد تُرجع الجهة الموجودة دون
+/// أي تعديل، وبعد التأكيد يتغير اسمها فقط.
+pub fn import_contact(
+    name: String,
+    pem: String,
+    rename_existing: bool,
+) -> anyhow::Result<ImportResult> {
     let result = (|| {
         let key = keys::parse_public_pem(&pem)?;
         let fp = keys::fingerprint_hex(keys::fingerprint(&key)?);
         if let Some(existing) = store::contact_by_fingerprint(&fp)? {
-            return Err(HarisError::InvalidInput(format!(
-                "المفتاح موجود باسم {}",
-                existing.display_name
-            )));
+            if !rename_existing {
+                // لم يُستورد شيء بعد؛ القرار للمستخدم.
+                return Ok(ImportResult {
+                    contact: None,
+                    duplicate_of: Some(existing.into()),
+                });
+            }
+            store::contact_rename(existing.contact_id, &name)?;
+            let renamed = store::contact_by_fingerprint(&fp)?.map(ContactInfo::from);
+            return Ok(ImportResult {
+                contact: renamed,
+                duplicate_of: None,
+            });
         }
         let normalized = keys::public_pem(&key)?;
-        store::contact_insert(&name, &normalized, keys::key_bits(&key), &fp)
+        let row = store::contact_insert(&name, &normalized, keys::key_bits(&key), &fp)?;
+        Ok(ImportResult {
+            contact: Some(row.into()),
+            duplicate_of: None,
+        })
     })();
-    audited("KEY_IMPORT", None, result).map(ContactInfo::from)
+    match result {
+        Ok(found) if found.contact.is_none() => {
+            store::audit("KEY_IMPORT", "failure", None)?;
+            Ok(found)
+        }
+        other => audited("KEY_IMPORT", None, other),
+    }
 }
 
 pub fn list_contacts() -> anyhow::Result<Vec<ContactInfo>> {
