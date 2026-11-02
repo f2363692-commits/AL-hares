@@ -488,6 +488,25 @@ Future<void> main() async {
     await _tap('فك الرسالة');
     await _waitFor(find.text('صيغة غير صالحة'));
 
+    // زر المسح يزيل الرسالة ونتيجتها.
+    _type('الرسالة المشفّرة', armored);
+    await _tap('فك الرسالة');
+    await _waitFor(find.text('التوقيع سليم'));
+    await _tap('مسح');
+    await _settle();
+    expect(find.text(secretText), findsNothing);
+    expect(find.text('التوقيع سليم'), findsNothing);
+    expect(find.text('يُحدَّد تلقائيًا من الرسالة بعد لصقها.'), findsOneWidget);
+    expect(
+      _t
+          .widget<TextField>(
+            find.widgetWithText(TextField, 'الرسالة المشفّرة').first,
+          )
+          .controller!
+          .text,
+      isEmpty,
+    );
+
     // التبويب يحفظ النتيجة عند العودة إليه.
     await _tap('تشفير');
     await _settle();

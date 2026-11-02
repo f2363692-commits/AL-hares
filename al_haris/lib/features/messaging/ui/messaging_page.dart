@@ -365,6 +365,12 @@ class _DecryptTabState extends State<_DecryptTab> {
     }
   }
 
+  /// يمسح الرسالة المشفّرة ومعها أي نتيجة ظاهرة، فلا يبقى النص الصريح على الشاشة.
+  void _clear() {
+    _input.clear();
+    _onInputChanged();
+  }
+
   Future<void> _decrypt() async {
     setState(() {
       _busy = true;
@@ -452,6 +458,12 @@ class _DecryptTabState extends State<_DecryptTab> {
               onPressed: _paste,
               icon: const Icon(Icons.paste),
               label: const Text('لصق'),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: _busy || _input.text.isEmpty ? null : _clear,
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('مسح'),
             ),
             const SizedBox(width: 8),
             Expanded(
