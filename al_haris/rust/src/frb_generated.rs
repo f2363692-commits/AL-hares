@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1036638315;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -246520723;
 
 // Section: executor
 
@@ -507,6 +507,35 @@ fn wire__crate__api__chat__chat_stop_impl(
                     })(),
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__containers__container_progress_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "container_progress",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Result::<_, ()>::Ok(crate::api::containers::container_progress())?;
+                Ok(output_ok)
+            })())
         },
     )
 }
@@ -2820,69 +2849,69 @@ fn pde_ffi_dispatcher_primary_impl(
         10 => wire__crate__api__chat__chat_send_impl(port, ptr, rust_vec_len, data_len),
         11 => wire__crate__api__chat__chat_start_impl(port, ptr, rust_vec_len, data_len),
         12 => wire__crate__api__chat__chat_stop_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__containers__create_container_password_impl(
+        15 => wire__crate__api__containers__create_container_password_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        15 => wire__crate__api__containers__create_container_recipient_impl(
+        16 => wire__crate__api__containers__create_container_recipient_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        16 => wire__crate__api__keys__create_identity_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__messaging__decrypt_message_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__contacts__delete_contact_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__chat__delete_conversation_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__keys__delete_key_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__messaging__encrypt_message_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__keys__export_public_pem_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__stego__extract_file_key_impl(port, ptr, rust_vec_len, data_len),
-        24 => {
+        17 => wire__crate__api__keys__create_identity_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__messaging__decrypt_message_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__contacts__delete_contact_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__chat__delete_conversation_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__keys__delete_key_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__messaging__encrypt_message_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__keys__export_public_pem_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__stego__extract_file_key_impl(port, ptr, rust_vec_len, data_len),
+        25 => {
             wire__crate__api__stego__extract_file_password_impl(port, ptr, rust_vec_len, data_len)
         }
-        25 => wire__crate__api__stego__extract_text_key_impl(port, ptr, rust_vec_len, data_len),
-        26 => {
+        26 => wire__crate__api__stego__extract_text_key_impl(port, ptr, rust_vec_len, data_len),
+        27 => {
             wire__crate__api__stego__extract_text_password_impl(port, ptr, rust_vec_len, data_len)
         }
-        29 => wire__crate__api__stego__hide_in_text_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__stego__hide_payload_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__audit__home_stats_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__contacts__import_contact_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__system__init_app_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__system__init_store_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__chat__list_chat_contacts_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__contacts__list_contacts_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__keys__list_my_keys_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__chat__load_messages_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__contacts__mark_verified_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__containers__my_key_for_container_impl(
+        30 => wire__crate__api__stego__hide_in_text_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__stego__hide_payload_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__audit__home_stats_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__contacts__import_contact_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__system__init_app_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__system__init_store_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__chat__list_chat_contacts_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__contacts__list_contacts_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__keys__list_my_keys_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__chat__load_messages_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__contacts__mark_verified_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__containers__my_key_for_container_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        43 => wire__crate__api__stego__my_key_for_stego_impl(port, ptr, rust_vec_len, data_len),
-        45 => {
+        44 => wire__crate__api__stego__my_key_for_stego_impl(port, ptr, rust_vec_len, data_len),
+        46 => {
             wire__crate__api__containers__open_container_key_impl(port, ptr, rust_vec_len, data_len)
         }
-        46 => wire__crate__api__containers__open_container_password_impl(
+        47 => wire__crate__api__containers__open_container_password_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        47 => wire__crate__api__stego__payload_size_impl(port, ptr, rust_vec_len, data_len),
-        48 => {
+        48 => wire__crate__api__stego__payload_size_impl(port, ptr, rust_vec_len, data_len),
+        49 => {
             wire__crate__api__messaging__reject_not_for_me_impl(port, ptr, rust_vec_len, data_len)
         }
-        49 => wire__crate__api__chat__set_contact_endpoint_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__keys__set_primary_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__session__unlock_key_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__session__unlock_primary_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__containers__verify_and_delete_sources_impl(
+        50 => wire__crate__api__chat__set_contact_endpoint_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__keys__set_primary_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__session__unlock_key_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__session__unlock_primary_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__containers__verify_and_delete_sources_impl(
             port,
             ptr,
             rust_vec_len,
@@ -2900,15 +2929,16 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        13 => wire__crate__api__system__core_version_impl(ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__system__get_setting_impl(ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__session__has_identity_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__contacts__inspect_public_key_impl(ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__messaging__message_sender_impl(ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__messaging__my_recipient_keys_impl(ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__system__set_setting_impl(ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__session__unlocked_key_id_impl(ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__chat__validate_endpoint_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__containers__container_progress_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__system__core_version_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__system__get_setting_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__session__has_identity_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__contacts__inspect_public_key_impl(ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__messaging__message_sender_impl(ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__messaging__my_recipient_keys_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__system__set_setting_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__session__unlocked_key_id_impl(ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__chat__validate_endpoint_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

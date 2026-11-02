@@ -7,7 +7,11 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'session.dart';
 
-// These functions are ignored because they are not marked as `pub`: `create`, `finish_create`, `open`
+// These functions are ignored because they are not marked as `pub`: `create`, `finish_create`, `open`, `report`
+
+/// نسبة إنجاز عملية الحاوية الجارية من 0 إلى 1.
+double containerProgress() =>
+    RustLib.instance.api.crateApiContainersContainerProgress();
 
 /// حاوية محمية بكلمة مرور (FR-21, FR-22).
 Future<void> createContainerPassword({
