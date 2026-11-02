@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -246520723;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1820056392;
 
 // Section: executor
 
@@ -1957,6 +1957,40 @@ fn wire__crate__api__messaging__reject_not_for_me_impl(
         },
     )
 }
+fn wire__crate__api__messaging__reject_wrong_sender_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "reject_wrong_sender",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::messaging::reject_wrong_sender()?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__chat__set_contact_endpoint_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2661,11 +2695,11 @@ impl SseDecode for Vec<u8> {
 impl SseDecode for crate::api::messaging::MessageSender {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_name = <Option<String>>::sse_decode(deserializer);
+        let mut var_contactId = <Option<i64>>::sse_decode(deserializer);
         let mut var_fingerprint = <String>::sse_decode(deserializer);
         let mut var_verified = <bool>::sse_decode(deserializer);
         return crate::api::messaging::MessageSender {
-            name: var_name,
+            contact_id: var_contactId,
             fingerprint: var_fingerprint,
             verified: var_verified,
         };
@@ -2907,11 +2941,14 @@ fn pde_ffi_dispatcher_primary_impl(
         49 => {
             wire__crate__api__messaging__reject_not_for_me_impl(port, ptr, rust_vec_len, data_len)
         }
-        50 => wire__crate__api__chat__set_contact_endpoint_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__keys__set_primary_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__session__unlock_key_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__session__unlock_primary_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__containers__verify_and_delete_sources_impl(
+        50 => {
+            wire__crate__api__messaging__reject_wrong_sender_impl(port, ptr, rust_vec_len, data_len)
+        }
+        51 => wire__crate__api__chat__set_contact_endpoint_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__keys__set_primary_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__session__unlock_key_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__session__unlock_primary_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__containers__verify_and_delete_sources_impl(
             port,
             ptr,
             rust_vec_len,
@@ -2936,9 +2973,9 @@ fn pde_ffi_dispatcher_sync_impl(
         36 => wire__crate__api__contacts__inspect_public_key_impl(ptr, rust_vec_len, data_len),
         42 => wire__crate__api__messaging__message_sender_impl(ptr, rust_vec_len, data_len),
         45 => wire__crate__api__messaging__my_recipient_keys_impl(ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__system__set_setting_impl(ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__session__unlocked_key_id_impl(ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__chat__validate_endpoint_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__system__set_setting_impl(ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__session__unlocked_key_id_impl(ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__chat__validate_endpoint_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3253,7 +3290,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::contacts::KeyPreview>
 impl flutter_rust_bridge::IntoDart for crate::api::messaging::MessageSender {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
-            self.name.into_into_dart().into_dart(),
+            self.contact_id.into_into_dart().into_dart(),
             self.fingerprint.into_into_dart().into_dart(),
             self.verified.into_into_dart().into_dart(),
         ]
@@ -3647,7 +3684,7 @@ impl SseEncode for Vec<u8> {
 impl SseEncode for crate::api::messaging::MessageSender {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Option<String>>::sse_encode(self.name, serializer);
+        <Option<i64>>::sse_encode(self.contact_id, serializer);
         <String>::sse_encode(self.fingerprint, serializer);
         <bool>::sse_encode(self.verified, serializer);
     }

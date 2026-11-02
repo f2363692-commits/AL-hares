@@ -19,6 +19,10 @@ Int64List myRecipientKeys({required String armored}) =>
 Future<void> rejectNotForMe() =>
     RustLib.instance.api.crateApiMessagingRejectNotForMe();
 
+/// المفتاح العام المختار ليس مفتاح مرسل الظرف: رفض مسجَّل دون طلب كلمة مرور (FR-11).
+Future<void> rejectWrongSender() =>
+    RustLib.instance.api.crateApiMessagingRejectWrongSender();
+
 /// تشفير رسالة لجهات اتصال محددة (FR-07..10).
 Future<String> encryptMessage({
   required UnlockedKey key,
@@ -72,26 +76,27 @@ class DecryptedMessage {
 
 /// المرسل المذكور في الظرف. لم يُتحقق من توقيعه بعد؛ التحقق عند الفك (FR-11).
 class MessageSender {
-  /// اسم جهة الاتصال؛ لا شيء إن كان المرسل غير معروف.
-  final String? name;
+  /// رقم جهة الاتصال؛ لا شيء إن كان المرسل غير معروف.
+  final PlatformInt64? contactId;
   final String fingerprint;
   final bool verified;
 
   const MessageSender({
-    this.name,
+    this.contactId,
     required this.fingerprint,
     required this.verified,
   });
 
   @override
-  int get hashCode => name.hashCode ^ fingerprint.hashCode ^ verified.hashCode;
+  int get hashCode =>
+      contactId.hashCode ^ fingerprint.hashCode ^ verified.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is MessageSender &&
           runtimeType == other.runtimeType &&
-          name == other.name &&
+          contactId == other.contactId &&
           fingerprint == other.fingerprint &&
           verified == other.verified;
 }

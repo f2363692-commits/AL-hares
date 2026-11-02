@@ -1030,9 +1030,23 @@ Future<void> main() async {
     await _tap('فك');
     await _settle();
     _type('الرسالة المشفّرة', fromThird);
+    await _settle();
+    // المفتاح العام محدد مسبقًا لمرسل الرسالة، واختيار غيره يُرفض بلا محتوى.
+    await _pickDropdown('ثالث', 'نفسي');
+    await _waitFor(find.text('المفتاح المختار ليس مفتاح مرسل هذه الرسالة.'));
+    await _shot('msg-wrong-sender-selected');
+    await _tap('فك الرسالة');
+    await _waitFor(
+      find.text('المفتاح العام المختار ليس مفتاح مرسل هذه الرسالة'),
+    );
+    expect(find.text('موقعة بالمفتاح الثالث'), findsNothing);
+    await _pickDropdown('نفسي', 'ثالث');
     await _tap('فك الرسالة');
     await _waitFor(find.text('من ثالث'));
-    expect(find.text('موقعة بالمفتاح الثالث'), findsOneWidget);
+    expect(find.text('نص الرسالة'), findsOneWidget);
+    // الرسالة ظاهرة دون تمرير.
+    expect(find.text('موقعة بالمفتاح الثالث').hitTestable(), findsOneWidget);
+    await _shot('msg-decrypted-message-first');
 
     // حاوية موجهة للمفتاح الثالث.
     await _section('الحاويات');

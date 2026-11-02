@@ -16,8 +16,8 @@ pub struct DecryptedMessage {
 
 /// المرسل المذكور في الظرف. لم يُتحقق من توقيعه بعد؛ التحقق عند الفك (FR-11).
 pub struct MessageSender {
-    /// اسم جهة الاتصال؛ لا شيء إن كان المرسل غير معروف.
-    pub name: Option<String>,
+    /// رقم جهة الاتصال؛ لا شيء إن كان المرسل غير معروف.
+    pub contact_id: Option<i64>,
     pub fingerprint: String,
     pub verified: bool,
 }
@@ -28,7 +28,7 @@ pub fn message_sender(armored: String) -> anyhow::Result<MessageSender> {
     let fp = envelope::peek_sender(&armored)?;
     let contact = store::contact_by_fingerprint(&keys::fingerprint_hex(fp))?;
     Ok(MessageSender {
-        name: contact.as_ref().map(|c| c.display_name.clone()),
+        contact_id: contact.as_ref().map(|c| c.contact_id),
         fingerprint: keys::fingerprint_display(fp),
         verified: contact.is_some_and(|c| c.verified),
     })
@@ -50,6 +50,17 @@ pub fn my_recipient_keys(armored: String) -> anyhow::Result<Vec<i64>> {
 /// الظرف ليس موجهًا لأي من مفاتيحي: رفض مسجَّل دون طلب كلمة مرور (FR-11).
 pub fn reject_not_for_me() -> anyhow::Result<()> {
     audited("MSG_DECRYPT", None, Err(HarisError::NotForYou))
+}
+
+/// المفتاح العام المختار ليس مفتاح مرسل الظرف: رفض مسجَّل دون طلب كلمة مرور (FR-11).
+pub fn reject_wrong_sender() -> anyhow::Result<()> {
+    audited(
+        "MSG_DECRYPT",
+        None,
+        Err(HarisError::InvalidInput(
+            "المفتاح العام المختار ليس مفتاح مرسل هذه الرسالة".to_string(),
+        )),
+    )
 }
 
 /// تشفير رسالة لجهات اتصال محددة (FR-07..10).

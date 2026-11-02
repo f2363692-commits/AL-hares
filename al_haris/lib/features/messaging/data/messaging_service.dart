@@ -54,6 +54,9 @@ class MessagingService {
     }
   }
 
+  /// رفض مسجَّل لمفتاح عام مختار لا يطابق مرسل الظرف؛ يرمي سبب الرفض.
+  static Future<void> rejectWrongSender() => api.rejectWrongSender();
+
   /// رفض مسجَّل لظرف ليس موجهًا لأي من مفاتيحي؛ يرمي سبب الرفض.
   static Future<void> rejectNotForMe() => api.rejectNotForMe();
 }

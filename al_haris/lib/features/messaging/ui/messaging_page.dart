@@ -288,11 +288,38 @@ class _DecryptTabState extends State<_DecryptTab> {
   MessageSender? _sender;
   String? _error;
   final _keyChooser = MyKeyChooser();
+  final _resultKey = GlobalKey();
+  List<ContactInfo> _contacts = [];
+
+  /// جهة الاتصال المختارة مفتاحًا عامًا للمرسل.
+  int? _senderContact;
 
   @override
   void initState() {
     super.initState();
     _syncKeys();
+    _loadContacts();
+  }
+
+  Future<void> _loadContacts() async {
+    final list = await MessagingService.listContacts();
+    if (mounted) setState(() => _contacts = list);
+  }
+
+  /// جهة الاتصال التي تذكرها الرسالة مرسلًا لها.
+  int? get _declaredSender => _sender?.contactId?.toInt();
+
+  /// تنقل الصفحة إلى النتيجة حتى تظهر الرسالة دون تمرير.
+  void _revealResult() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _resultKey.currentContext;
+      if (target != null && target.mounted) {
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 250),
+        );
+      }
+    });
   }
 
   @override
@@ -322,7 +349,10 @@ class _DecryptTabState extends State<_DecryptTab> {
       _message = null;
       _error = null;
       _sender = MessagingService.senderOf(_input.text);
+      // رسالة جديدة: يعود التحديد المسبق لمرسلها.
+      _senderContact = _declaredSender;
     });
+    _loadContacts();
     _keyChooser.forgetChoice();
     _syncKeys();
   }
@@ -349,6 +379,11 @@ class _DecryptTabState extends State<_DecryptTab> {
         await MessagingService.decrypt(armored);
         return;
       }
+      // المفتاح المختار يجب أن يكون مفتاح المرسل نفسه (FR-11).
+      if (_senderContact != null && _senderContact != _declaredSender) {
+        await MessagingService.rejectWrongSender();
+        return;
+      }
       await _syncKeys();
       final keyId = _keyChooser.selected;
       // المفتاح المختار ليس بين المستلمين: رفض مسجَّل دون طلب كلمة مرور.
@@ -369,7 +404,10 @@ class _DecryptTabState extends State<_DecryptTab> {
       // سبب الرفض واضح ولا يُعرض أي جزء من المحتوى (NFR-03, FR-11).
       if (mounted) setState(() => _error = errorText(e));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        _revealResult();
+      }
     }
   }
 
@@ -395,7 +433,18 @@ class _DecryptTabState extends State<_DecryptTab> {
         const SizedBox(height: 12),
         MyKeyDropdown(chooser: _keyChooser, subject: 'الرسالة موجّهة'),
         const SizedBox(height: 12),
-        _SenderKey(sender: _sender, hasText: _input.text.trim().isNotEmpty),
+        _SenderKeyPicker(
+          contacts: _contacts,
+          selected: _senderContact,
+          sender: _sender,
+          hasText: _input.text.trim().isNotEmpty,
+          showFingerprint: message == null,
+          onChanged: (id) => setState(() {
+            _senderContact = id;
+            _message = null;
+            _error = null;
+          }),
+        ),
         const SizedBox(height: 12),
         Row(
           children: [
@@ -415,73 +464,128 @@ class _DecryptTabState extends State<_DecryptTab> {
           ],
         ),
         const SizedBox(height: 16),
-        if (_error != null)
-          ResultPanel.rejected(title: 'رُفضت الرسالة', subtitle: _error),
-        if (message != null)
-          ResultPanel.sealed(
-            title: 'التوقيع سليم',
-            subtitle: 'من ${message.senderName}',
+        KeyedSubtree(
+          key: _resultKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TrustBadge(verified: message.senderVerified),
-              ),
-              const SizedBox(height: 8),
-              FingerprintPlate(message.senderFingerprint),
-              const SizedBox(height: 12),
-              SelectableText(message.text),
+              if (_error != null)
+                ResultPanel.rejected(title: 'رُفضت الرسالة', subtitle: _error),
+              if (message != null) _DecryptedResult(message),
             ],
           ),
+        ),
       ],
     );
   }
 }
 
-/// مفتاح المرسل العام الذي يُتحقق به من التوقيع. يُعرف من بصمته داخل الظرف،
-/// فلا يختاره المستخدم؛ والتحقق الفعلي يتم عند الفك (FR-11).
-class _SenderKey extends StatelessWidget {
-  const _SenderKey({required this.sender, required this.hasText});
+/// نتيجة الفك: الرسالة أولًا، ثم ما يثبت مصدرها (FR-11).
+class _DecryptedResult extends StatelessWidget {
+  const _DecryptedResult(this.message);
 
+  final DecryptedMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    return ResultPanel.sealed(
+      title: 'نص الرسالة',
+      children: [
+        SelectableText(
+          message.text,
+          style: const TextStyle(fontSize: 20, height: 1.5),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => copyText(context, message.text, 'نص الرسالة'),
+            icon: const Icon(Icons.copy),
+            label: const Text('نسخ'),
+          ),
+        ),
+        const Divider(),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Text('التوقيع سليم'),
+            Text('من ${message.senderName}'),
+            TrustBadge(verified: message.senderVerified),
+          ],
+        ),
+        const SizedBox(height: 8),
+        FingerprintPlate(message.senderFingerprint),
+      ],
+    );
+  }
+}
+
+/// اختيار مفتاح المرسل العام الذي يُتحقق به من التوقيع. يُحدَّد مسبقًا من بصمة
+/// المرسل في الظرف، وأي مفتاح آخر يُرفض لأنه لا يطابق توقيع الرسالة (FR-11).
+class _SenderKeyPicker extends StatelessWidget {
+  const _SenderKeyPicker({
+    required this.contacts,
+    required this.selected,
+    required this.sender,
+    required this.hasText,
+    required this.showFingerprint,
+    required this.onChanged,
+  });
+
+  final List<ContactInfo> contacts;
+  final int? selected;
   final MessageSender? sender;
   final bool hasText;
+  final bool showFingerprint;
+  final ValueChanged<int?> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final sender = this.sender;
-    final name = sender?.name;
-    return InputDecorator(
-      decoration: const InputDecoration(
-        labelText: 'مفتاح المرسل العام الذي يتحقق من التوقيع',
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (sender == null)
-            Text(
-              hasText
-                  ? 'تعذرت قراءة المرسل من هذا النص.'
-                  : 'يُحدَّد تلقائيًا من الرسالة بعد لصقها.',
-            )
-          else ...[
-            if (name != null)
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(name, style: Theme.of(context).textTheme.titleSmall),
-                  TrustBadge(verified: sender.verified),
-                ],
-              )
-            else
-              const Text(
-                'هذا المرسل ليس في جهات اتصالك. أضف مفتاحه العام أولًا ثم فك الرسالة.',
+    final declared = sender?.contactId?.toInt();
+    // قائمة جهات الاتصال تُحمَّل لاحقًا، فقد لا تضم المختار بعد.
+    final value = contacts.any((c) => c.contactId.toInt() == selected)
+        ? selected
+        : null;
+    final String? note;
+    if (hasText && sender == null) {
+      note = 'تعذرت قراءة المرسل من هذا النص.';
+    } else if (sender != null && declared == null) {
+      note =
+          'هذا المرسل ليس في جهات اتصالك. أضف مفتاحه العام أولًا ثم فك الرسالة.';
+    } else if (sender != null && value != declared) {
+      note = 'المفتاح المختار ليس مفتاح مرسل هذه الرسالة.';
+    } else {
+      note = null;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DropdownButtonFormField<int>(
+          key: ValueKey('$value/${contacts.length}'),
+          isExpanded: true,
+          initialValue: value,
+          decoration: const InputDecoration(
+            labelText: 'مفتاح المرسل العام الذي يتحقق من التوقيع',
+          ),
+          hint: const Text('يُحدَّد تلقائيًا من الرسالة بعد لصقها.'),
+          items: [
+            for (final c in contacts)
+              DropdownMenuItem(
+                value: c.contactId.toInt(),
+                child: Text(c.displayName, overflow: TextOverflow.ellipsis),
               ),
-            const SizedBox(height: 8),
-            FingerprintPlate(sender.fingerprint, label: 'بصمة المرسل'),
           ],
+          onChanged: onChanged,
+        ),
+        if (note != null) ...[const SizedBox(height: 8), NoteLine(note)],
+        if (sender != null && showFingerprint) ...[
+          const SizedBox(height: 8),
+          FingerprintPlate(sender.fingerprint, label: 'بصمة المرسل'),
         ],
-      ),
+      ],
     );
   }
 }
