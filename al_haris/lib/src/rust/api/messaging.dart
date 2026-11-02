@@ -7,6 +7,10 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'session.dart';
 
+/// قراءة بصمة المرسل من الظرف ومطابقتها مع جهات الاتصال، بلا فك.
+MessageSender messageSender({required String armored}) =>
+    RustLib.instance.api.crateApiMessagingMessageSender(armored: armored);
+
 /// أرقام مفاتيحي الموجودة في قائمة مستلمي الظرف، من تحليل الصيغة فقط.
 Int64List myRecipientKeys({required String armored}) =>
     RustLib.instance.api.crateApiMessagingMyRecipientKeys(armored: armored);
@@ -64,4 +68,30 @@ class DecryptedMessage {
           senderName == other.senderName &&
           senderFingerprint == other.senderFingerprint &&
           senderVerified == other.senderVerified;
+}
+
+/// المرسل المذكور في الظرف. لم يُتحقق من توقيعه بعد؛ التحقق عند الفك (FR-11).
+class MessageSender {
+  /// اسم جهة الاتصال؛ لا شيء إن كان المرسل غير معروف.
+  final String? name;
+  final String fingerprint;
+  final bool verified;
+
+  const MessageSender({
+    this.name,
+    required this.fingerprint,
+    required this.verified,
+  });
+
+  @override
+  int get hashCode => name.hashCode ^ fingerprint.hashCode ^ verified.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MessageSender &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          fingerprint == other.fingerprint &&
+          verified == other.verified;
 }

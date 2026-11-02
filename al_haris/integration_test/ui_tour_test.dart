@@ -463,7 +463,13 @@ Future<void> main() async {
     await _tap('فك');
     await _settle();
     await _shot('msg-decrypt-empty');
+    expect(find.text('يُحدَّد تلقائيًا من الرسالة بعد لصقها.'), findsOneWidget);
     _type('الرسالة المشفّرة', armored);
+    await _settle();
+    // المرسل ظاهر قبل الفك: مفتاحه العام هو ما يتحقق من التوقيع.
+    expect(find.text('نفسي'), findsOneWidget);
+    expect(find.byType(FingerprintPlate), findsOneWidget);
+    await _shot('msg-decrypt-sender');
     await _tap('فك الرسالة');
     await _waitFor(find.text('التوقيع سليم'));
     expect(find.text(secretText), findsOneWidget);

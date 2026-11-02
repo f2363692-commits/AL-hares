@@ -76,7 +76,7 @@ class MyKeyDropdown extends StatelessWidget {
               isExpanded: true,
               initialValue: selected,
               decoration: const InputDecoration(
-                labelText: 'المفتاح الذي يفك التشفير',
+                labelText: 'مفتاحك الخاص الذي يفك التشفير',
               ),
               items: [
                 for (final k in chooser.keys)

@@ -7,7 +7,8 @@ import '../../../src/rust/api/messaging.dart' as api;
 import '../../../src/rust/api/session.dart' show UnlockedKey;
 
 export '../../../src/rust/api/contacts.dart' show ContactInfo;
-export '../../../src/rust/api/messaging.dart' show DecryptedMessage;
+export '../../../src/rust/api/messaging.dart'
+    show DecryptedMessage, MessageSender;
 
 /// وصول صفحة الرسائل إلى النواة.
 class MessagingService {
@@ -39,6 +40,15 @@ class MessagingService {
       return [
         for (final id in api.myRecipientKeys(armored: armored)) id.toInt(),
       ];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// المرسل المذكور في الظرف؛ null إن كانت صيغته غير صالحة.
+  static api.MessageSender? senderOf(String armored) {
+    try {
+      return api.messageSender(armored: armored);
     } catch (_) {
       return null;
     }

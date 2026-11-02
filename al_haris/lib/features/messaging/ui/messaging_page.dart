@@ -285,6 +285,7 @@ class _DecryptTabState extends State<_DecryptTab> {
   final _input = TextEditingController();
   bool _busy = false;
   DecryptedMessage? _message;
+  MessageSender? _sender;
   String? _error;
   final _keyChooser = MyKeyChooser();
 
@@ -320,6 +321,7 @@ class _DecryptTabState extends State<_DecryptTab> {
     setState(() {
       _message = null;
       _error = null;
+      _sender = MessagingService.senderOf(_input.text);
     });
     _keyChooser.forgetChoice();
     _syncKeys();
@@ -392,7 +394,9 @@ class _DecryptTabState extends State<_DecryptTab> {
         ),
         const SizedBox(height: 12),
         MyKeyDropdown(chooser: _keyChooser, subject: 'الرسالة موجّهة'),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
+        _SenderKey(sender: _sender, hasText: _input.text.trim().isNotEmpty),
+        const SizedBox(height: 12),
         Row(
           children: [
             OutlinedButton.icon(
@@ -429,6 +433,55 @@ class _DecryptTabState extends State<_DecryptTab> {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// مفتاح المرسل العام الذي يُتحقق به من التوقيع. يُعرف من بصمته داخل الظرف،
+/// فلا يختاره المستخدم؛ والتحقق الفعلي يتم عند الفك (FR-11).
+class _SenderKey extends StatelessWidget {
+  const _SenderKey({required this.sender, required this.hasText});
+
+  final MessageSender? sender;
+  final bool hasText;
+
+  @override
+  Widget build(BuildContext context) {
+    final sender = this.sender;
+    final name = sender?.name;
+    return InputDecorator(
+      decoration: const InputDecoration(
+        labelText: 'مفتاح المرسل العام الذي يتحقق من التوقيع',
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (sender == null)
+            Text(
+              hasText
+                  ? 'تعذرت قراءة المرسل من هذا النص.'
+                  : 'يُحدَّد تلقائيًا من الرسالة بعد لصقها.',
+            )
+          else ...[
+            if (name != null)
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(name, style: Theme.of(context).textTheme.titleSmall),
+                  TrustBadge(verified: sender.verified),
+                ],
+              )
+            else
+              const Text(
+                'هذا المرسل ليس في جهات اتصالك. أضف مفتاحه العام أولًا ثم فك الرسالة.',
+              ),
+            const SizedBox(height: 8),
+            FingerprintPlate(sender.fingerprint, label: 'بصمة المرسل'),
+          ],
+        ],
+      ),
     );
   }
 }

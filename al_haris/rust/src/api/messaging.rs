@@ -14,6 +14,26 @@ pub struct DecryptedMessage {
     pub sender_verified: bool,
 }
 
+/// المرسل المذكور في الظرف. لم يُتحقق من توقيعه بعد؛ التحقق عند الفك (FR-11).
+pub struct MessageSender {
+    /// اسم جهة الاتصال؛ لا شيء إن كان المرسل غير معروف.
+    pub name: Option<String>,
+    pub fingerprint: String,
+    pub verified: bool,
+}
+
+/// قراءة بصمة المرسل من الظرف ومطابقتها مع جهات الاتصال، بلا فك.
+#[flutter_rust_bridge::frb(sync)]
+pub fn message_sender(armored: String) -> anyhow::Result<MessageSender> {
+    let fp = envelope::peek_sender(&armored)?;
+    let contact = store::contact_by_fingerprint(&keys::fingerprint_hex(fp))?;
+    Ok(MessageSender {
+        name: contact.as_ref().map(|c| c.display_name.clone()),
+        fingerprint: keys::fingerprint_display(fp),
+        verified: contact.is_some_and(|c| c.verified),
+    })
+}
+
 /// أرقام مفاتيحي الموجودة في قائمة مستلمي الظرف، من تحليل الصيغة فقط.
 #[flutter_rust_bridge::frb(sync)]
 pub fn my_recipient_keys(armored: String) -> anyhow::Result<Vec<i64>> {

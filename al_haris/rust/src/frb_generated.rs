@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1275223528;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1036638315;
 
 // Section: executor
 
@@ -1627,6 +1627,38 @@ fn wire__crate__api__contacts__mark_verified_impl(
         },
     )
 }
+fn wire__crate__api__messaging__message_sender_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "message_sender",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_armored = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::messaging::message_sender(api_armored)?;
+                    Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__containers__my_key_for_container_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2597,6 +2629,20 @@ impl SseDecode for Vec<u8> {
     }
 }
 
+impl SseDecode for crate::api::messaging::MessageSender {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <Option<String>>::sse_decode(deserializer);
+        let mut var_fingerprint = <String>::sse_decode(deserializer);
+        let mut var_verified = <bool>::sse_decode(deserializer);
+        return crate::api::messaging::MessageSender {
+            name: var_name,
+            fingerprint: var_fingerprint,
+            verified: var_verified,
+        };
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2812,31 +2858,31 @@ fn pde_ffi_dispatcher_primary_impl(
         38 => wire__crate__api__keys__list_my_keys_impl(port, ptr, rust_vec_len, data_len),
         39 => wire__crate__api__chat__load_messages_impl(port, ptr, rust_vec_len, data_len),
         40 => wire__crate__api__contacts__mark_verified_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__containers__my_key_for_container_impl(
+        42 => wire__crate__api__containers__my_key_for_container_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        42 => wire__crate__api__stego__my_key_for_stego_impl(port, ptr, rust_vec_len, data_len),
-        44 => {
+        43 => wire__crate__api__stego__my_key_for_stego_impl(port, ptr, rust_vec_len, data_len),
+        45 => {
             wire__crate__api__containers__open_container_key_impl(port, ptr, rust_vec_len, data_len)
         }
-        45 => wire__crate__api__containers__open_container_password_impl(
+        46 => wire__crate__api__containers__open_container_password_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        46 => wire__crate__api__stego__payload_size_impl(port, ptr, rust_vec_len, data_len),
-        47 => {
+        47 => wire__crate__api__stego__payload_size_impl(port, ptr, rust_vec_len, data_len),
+        48 => {
             wire__crate__api__messaging__reject_not_for_me_impl(port, ptr, rust_vec_len, data_len)
         }
-        48 => wire__crate__api__chat__set_contact_endpoint_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__keys__set_primary_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__session__unlock_key_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__session__unlock_primary_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__containers__verify_and_delete_sources_impl(
+        49 => wire__crate__api__chat__set_contact_endpoint_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__keys__set_primary_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__session__unlock_key_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__session__unlock_primary_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__containers__verify_and_delete_sources_impl(
             port,
             ptr,
             rust_vec_len,
@@ -2858,10 +2904,11 @@ fn pde_ffi_dispatcher_sync_impl(
         27 => wire__crate__api__system__get_setting_impl(ptr, rust_vec_len, data_len),
         28 => wire__crate__api__session__has_identity_impl(ptr, rust_vec_len, data_len),
         35 => wire__crate__api__contacts__inspect_public_key_impl(ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__messaging__my_recipient_keys_impl(ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__system__set_setting_impl(ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__session__unlocked_key_id_impl(ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__chat__validate_endpoint_impl(ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__messaging__message_sender_impl(ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__messaging__my_recipient_keys_impl(ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__system__set_setting_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__session__unlocked_key_id_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__chat__validate_endpoint_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3169,6 +3216,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::contacts::KeyPreview>
     for crate::api::contacts::KeyPreview
 {
     fn into_into_dart(self) -> crate::api::contacts::KeyPreview {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::messaging::MessageSender {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.fingerprint.into_into_dart().into_dart(),
+            self.verified.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::messaging::MessageSender
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::messaging::MessageSender>
+    for crate::api::messaging::MessageSender
+{
+    fn into_into_dart(self) -> crate::api::messaging::MessageSender {
         self
     }
 }
@@ -3542,6 +3611,15 @@ impl SseEncode for Vec<u8> {
         for item in self {
             <u8>::sse_encode(item, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::api::messaging::MessageSender {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.fingerprint, serializer);
+        <bool>::sse_encode(self.verified, serializer);
     }
 }
 
