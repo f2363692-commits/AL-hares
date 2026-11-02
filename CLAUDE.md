@@ -106,6 +106,7 @@ E:\haress\
 | العنصر | القيمة |
 |---|---|
 | تشفير المحتوى | AES-256-GCM، nonce عشوائي 12 بايت لكل عملية، tag 128-bit، ترويسة الصيغة داخل AAD |
+| الحاويات (الصيغة 2) | مقاطع 1 MiB بطريقة STREAM: nonce = بادئة عشوائية 7 · رقم المقطع u32 · علامة آخر مقطع u8 |
 | مفتاح الجلسة | 32 بايت عشوائي لكل عملية |
 | تغليف المفتاح | RSA-OAEP مع SHA-256 |
 | التوقيع | RSA-PSS مع SHA-256 (MGF1-SHA256) |
@@ -125,7 +126,7 @@ E:\haress\
 - الإخفاء يرفض أي بيانات غير مشفّرة — لا يوجد مسار برمجي للإخفاء بلا `sealed` (FR-13).
 - الكتابة الآمنة (NFR-10): كل ملف مخرَج يُكتب إلى `<name>.tmp` ثم `rename` بعد النجاح؛ الأصل لا يُلمس.
 - لا اتصال شبكي إلا في المحادثة المباشرة (NFR-04, NFR-12). المُرحّل (relay) يمرّر حزم QUIC مشفّرة فقط، ورسائلنا مشفّرة وموقّعة فوقها أصلًا — لا يُعتمد على تشفير iroh وحده.
-- حد حجم الملف/المجلد في الـ MVP: **200 MB** (تحقق في Dart قبل الإرسال).
+- حد الحجم: الحاويات **5 GiB** بالتدفق (تحقق في Dart وفي النواة)، والإخفاء **200 MB** (تحقق في Dart قبل الإرسال).
 
 ## 6. أنواع العمليات في السجل (operation_type)
 `KEY_GENERATE, KEY_IMPORT, KEY_DELETE, KEY_PASSWORD_CHANGE, MSG_ENCRYPT, MSG_DECRYPT, STEGO_EMBED, STEGO_EXTRACT, CONTAINER_CREATE, CONTAINER_OPEN, CHAT_SESSION, CHAT_REJECT, UNLOCK`  — status: `success` | `failure`.

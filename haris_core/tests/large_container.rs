@@ -61,11 +61,11 @@ fn write_source(path: &Path, size: u64) -> String {
     let mut buffer = vec![0u8; 1024 * 1024];
     let mut left = size;
     while left > 0 {
-        for word in buffer.chunks_exact_mut(8) {
+        for word in buffer.as_chunks_mut::<8>().0 {
             state ^= state << 13;
             state ^= state >> 7;
             state ^= state << 17;
-            word.copy_from_slice(&state.to_be_bytes());
+            *word = state.to_be_bytes();
         }
         let n = left.min(buffer.len() as u64) as usize;
         writer.write_all(&buffer[..n]).unwrap();
