@@ -22,6 +22,8 @@ pub const MAX_FRAME: usize = 1024 * 1024;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const PATH_POLL: Duration = Duration::from_secs(2);
+/// أقصى ما ينتظره القفل؛ إغلاق الاتصالات قد يطول مع طرف بطيء.
+const STOP_WAIT: Duration = Duration::from_secs(3);
 
 /// أحداث النقل تصل للجسر عبر قناة واحدة.
 #[derive(Debug)]
@@ -210,10 +212,16 @@ impl Node {
         self.endpoint.id().to_string()
     }
 
-    /// ينتظر حتى يصبح الجهاز قابلًا للوصول عبر المُرحّل؛ false عند انتهاء المهلة.
+    /// ينتظر حتى يصبح الجهاز قابلًا للوصول عبر المُرحّل؛ false عند انتهاء المهلة
+    /// أو إيقاف العقدة، فلا يبقي القفل الحالة والمفاتيح في الذاكرة (FR-32).
     pub fn wait_online(&self, limit: Duration) -> Result<bool> {
         let endpoint = self.endpoint.clone();
-        Ok(runtime()?.block_on(async move { timeout(limit, endpoint.online()).await.is_ok() }))
+        Ok(runtime()?.block_on(async move {
+            tokio::select! {
+                online = timeout(limit, endpoint.online()) => online.is_ok(),
+                _ = endpoint.closed() => false,
+            }
+        }))
     }
 
     /// يتصل بعنوان، يرسل hello ويعيد ack. مهلة 20 ثانية ← تعذّر الوصول للطرف.
@@ -284,9 +292,13 @@ impl Node {
                 conn.connection.close(0u32.into(), b"bye");
             }
         }
+        // الإغلاق يكتمل في مهمة مستقلة: لا نقطعه عند انتهاء المهلة، فقطعه يؤخر
+        // تحرير مقابس UDP، وهي لا تُغلق إلا بتحرير كل نسخ endpoint (FR-32).
         let endpoint = self.endpoint.clone();
-        runtime()?.block_on(async move {
-            let _ = timeout(Duration::from_secs(3), endpoint.close()).await;
+        let runtime = runtime()?;
+        let closing = runtime.spawn(async move { endpoint.close().await });
+        runtime.block_on(async move {
+            let _ = timeout(STOP_WAIT, closing).await;
         });
         Ok(())
     }
@@ -414,6 +426,25 @@ mod tests {
         assert!(client.send(client_conn, b"x").is_err());
         client.stop().unwrap();
         server.stop().unwrap();
+    }
+
+    /// القفل لا ينتظر انتهاء مهلة الاتصال، فالحالة والمفاتيح تُمحى فورًا (FR-32).
+    #[test]
+    fn stop_wakes_a_pending_wait_online() {
+        // عقدة بلا مُرحّل: wait_online لا ينتهي من تلقاء نفسه.
+        let (node, _rx) = local_node();
+        let start = std::time::Instant::now();
+        std::thread::scope(|scope| {
+            let waiter = scope.spawn(|| node.wait_online(Duration::from_secs(30)));
+            std::thread::sleep(Duration::from_millis(200));
+            node.stop().unwrap();
+            assert!(!waiter.join().unwrap().unwrap());
+        });
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "{:?}",
+            start.elapsed()
+        );
     }
 
     #[test]

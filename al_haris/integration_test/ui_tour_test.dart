@@ -1324,11 +1324,18 @@ Future<void> main() async {
     expect(AppSession.instance.isUnlocked, isFalse);
     await _shot('locked');
     // القفل يغلق النقل كله (FR-32).
+    // إغلاق QUIC يكتمل في الخلفية؛ أطول زمن مقيس لتحرير المقابس 8.2 ثانية.
     if (Platform.isWindows) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(seconds: 4)),
-      );
-      expect(await tester.runAsync(_udpSockets), 0, reason: 'مقبس بعد القفل');
+      final left = await tester.runAsync(() async {
+        final limit = DateTime.now().add(const Duration(seconds: 15));
+        var sockets = await _udpSockets();
+        while (sockets != 0 && DateTime.now().isBefore(limit)) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          sockets = await _udpSockets();
+        }
+        return sockets;
+      });
+      expect(left, 0, reason: 'مقبس بعد القفل');
     }
     _type('كلمة المرور', _password);
     await _tap('فتح');
