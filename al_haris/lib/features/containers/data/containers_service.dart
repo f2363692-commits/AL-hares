@@ -14,13 +14,20 @@ class ContainersService {
       ProtectionContact(c.contactId, c.displayName),
   ];
 
+  /// نسبة إنجاز العملية الجارية من 0 إلى 1؛ 0 قبل أن تُعرف.
+  static double progress() => api.containerProgress();
+
   /// ينشئ الحاوية في Documents/AlHaris ويعيد مسارها.
   static Future<String> create(
     List<String> paths,
     String name,
     ProtectionController protection,
   ) async {
-    await ensureWithinLimit(paths);
+    await ensureWithinLimit(
+      paths,
+      limit: maxContainerBytes,
+      limitLabel: '5 جيجابايت',
+    );
     final dir = await outputDirectory();
     // الاسم يكتبه المستخدم؛ لا يُسمح بمحارف المسارات.
     final safe = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');

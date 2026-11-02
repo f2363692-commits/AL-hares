@@ -5,8 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// حد حجم الملف/المجلد في الـ MVP: 200 MB.
+/// حد حجم الملف/المجلد في الإخفاء: 200 MB، لأنه يعمل في الذاكرة.
 const maxInputBytes = 200 * 1024 * 1024;
+
+/// حد حجم الحاويات: 5 جيجابايت، فهي تُعالَج بالتدفق.
+const maxContainerBytes = 5 * 1024 * 1024 * 1024;
 
 /// ملف مختار له مسار محلي تقرأه النواة.
 class PickedFile {
@@ -32,8 +35,14 @@ Future<PickedFile> _toLocal(PlatformFile file) async {
   // على Android قد يصل الملف كـ content:// فننسخه إلى المجلد المؤقت.
   final dir = await getTemporaryDirectory();
   final copy = File('${dir.path}${Platform.pathSeparator}${file.name}');
-  await copy.writeAsBytes(await file.readAsBytes());
   _temporaryCopies.add(copy.path);
+  // بالتدفق حتى لا يُحمَّل ملف كبير في الذاكرة.
+  final sink = copy.openWrite();
+  try {
+    await sink.addStream(file.readAsByteStream());
+  } finally {
+    await sink.close();
+  }
   return PickedFile(file.name, copy.path);
 }
 
@@ -104,14 +113,18 @@ Future<int> pathSize(String path) async {
   return File(path).length();
 }
 
-/// يرفض ما يتجاوز حد 200 MB قبل الإرسال إلى النواة.
-Future<void> ensureWithinLimit(List<String> paths) async {
+/// يرفض ما يتجاوز الحد قبل الإرسال إلى النواة.
+Future<void> ensureWithinLimit(
+  List<String> paths, {
+  int limit = maxInputBytes,
+  String limitLabel = '200 MB',
+}) async {
   var total = 0;
   for (final path in paths) {
     total += await pathSize(path);
   }
-  if (total > maxInputBytes) {
-    throw 'الحجم يتجاوز الحد المسموح (200 MB)';
+  if (total > limit) {
+    throw 'الحجم يتجاوز الحد المسموح ($limitLabel)';
   }
 }
 
@@ -126,21 +139,51 @@ Future<Directory> outputDirectory([String? child]) async {
   return dir;
 }
 
-/// مشاركة ملف على Android، وحفظه باسم على Windows (مشاركة الملفات غير متاحة دائمًا).
-Future<void> shareOrSaveFile(String path, String name) async {
+/// ينسخ ملفًا إلى مجلد بالتدفق دون استبدال ما فيه، ويعيد مسار النسخة (NFR-10).
+Future<String> copyIntoFolder(String path, String folder, String name) async {
+  final sep = Platform.pathSeparator;
+  final dot = name.lastIndexOf('.');
+  final stem = dot > 0 ? name.substring(0, dot) : name;
+  final extension = dot > 0 ? name.substring(dot) : '';
+  var target = '$folder$sep$name';
+  var n = 2;
+  while (await File(target).exists()) {
+    target = '$folder$sep$stem ($n)$extension';
+    n++;
+  }
+  final temp = '$target.tmp';
+  try {
+    await File(path).copy(temp);
+    await File(temp).rename(target);
+  } catch (_) {
+    if (await File(temp).exists()) await File(temp).delete();
+    rethrow;
+  }
+  return target;
+}
+
+/// مشاركة ملف على Android، وحفظه على Windows (مشاركة الملفات غير متاحة دائمًا).
+/// يعيد مسار النسخة إن حُفظت في مجلد مختار.
+Future<String?> shareOrSaveFile(String path, String name) async {
   final hook = debugExport;
   if (hook != null) {
     hook(path, name);
-    return;
+    return null;
   }
   if (Platform.isAndroid) {
     await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
-    return;
+    return null;
+  }
+  // نافذة الحفظ تستلم الملف كاملًا في الذاكرة، فالكبير يُنسخ إلى مجلد مختار.
+  if (await File(path).length() > maxInputBytes) {
+    final folder = await pickDirectory();
+    return folder == null ? null : copyIntoFolder(path, folder, name);
   }
   await FilePicker.saveFile(
     fileName: name,
     bytes: await File(path).readAsBytes(),
   );
+  return null;
 }
 
 /// مشاركة عدة ملفات معًا على Android (الملفات المستعادة داخل مجلد التطبيق).

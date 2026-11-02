@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -39,6 +40,54 @@ class ContainersPage extends StatelessWidget {
   }
 }
 
+/// مؤشر تقدم عملية الحاوية الجارية؛ الملفات الكبيرة تستغرق دقائق.
+class _OperationProgress extends StatefulWidget {
+  const _OperationProgress();
+
+  @override
+  State<_OperationProgress> createState() => _OperationProgressState();
+}
+
+class _OperationProgressState extends State<_OperationProgress> {
+  double _value = 0;
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 200), (_) {
+      setState(() => _value = ContainersService.progress());
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String label;
+    if (_value == 0) {
+      label = 'جارٍ التحضير…';
+    } else if (_value >= 1) {
+      label = 'جارٍ الإنهاء…';
+    } else {
+      label = '${(_value * 100).floor()}%';
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LinearProgressIndicator(value: _value == 0 ? null : _value),
+        const SizedBox(height: 4),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
 /// ثلاث خطوات: المصدر ← الحماية ← الحفظ (NFR-08).
 class _CreateTab extends StatefulWidget {
   const _CreateTab();
@@ -54,6 +103,7 @@ class _CreateTabState extends State<_CreateTab> {
   List<ProtectionContact> _contacts = [];
   int _step = 0;
   bool _busy = false;
+  bool _working = false;
   String? _output;
 
   @override
@@ -160,6 +210,7 @@ class _CreateTabState extends State<_CreateTab> {
       action: 'تحقق واحذف الأصل',
     );
     if (!ok) return;
+    setState(() => _working = true);
     try {
       await ContainersService.deleteSources(
         _output!,
@@ -171,6 +222,20 @@ class _CreateTabState extends State<_CreateTab> {
       setState(_sources.clear);
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _export(String name) async {
+    setState(() => _working = true);
+    try {
+      final saved = await shareOrSaveFile(_output!, name);
+      if (saved != null && mounted) showInfo(context, 'حُفظت نسخة في: $saved');
+    } catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _working = false);
     }
   }
 
@@ -179,11 +244,21 @@ class _CreateTabState extends State<_CreateTab> {
     if (_output != null) return _result();
     return GuidedStepper(
       currentStep: _step,
-      controlsBuilder: (context, details) => StepActions(
-        label: _step == 2 ? 'إنشاء الحاوية' : 'التالي',
-        onNext: _next,
-        onBack: _step > 0 ? () => setState(() => _step--) : null,
-        busy: _busy,
+      controlsBuilder: (context, details) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_busy) ...[
+            const SizedBox(height: 16),
+            const _OperationProgress(),
+          ],
+          StepActions(
+            label: _step == 2 ? 'إنشاء الحاوية' : 'التالي',
+            onNext: _next,
+            onBack: _step > 0 ? () => setState(() => _step--) : null,
+            busy: _busy,
+          ),
+        ],
       ),
       steps: [
         guidedStep(
@@ -227,7 +302,7 @@ class _CreateTabState extends State<_CreateTab> {
                   ),
                 ),
               const SizedBox(height: 8),
-              const NoteLine('الحد الأقصى 200 ميغابايت.'),
+              const NoteLine('الحد الأقصى 5 جيجابايت.'),
             ],
           ),
         ),
@@ -263,24 +338,22 @@ class _CreateTabState extends State<_CreateTab> {
           subtitle: ltrIsolate(name),
           children: [PathText(_output!)],
         ),
+        if (_working) ...[
+          const LinearProgressIndicator(),
+          const SizedBox(height: 8),
+        ],
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             FilledButton.icon(
-              onPressed: () async {
-                try {
-                  await shareOrSaveFile(_output!, name);
-                } catch (e) {
-                  if (mounted) showError(context, e);
-                }
-              },
+              onPressed: _working ? null : () => _export(name),
               icon: const Icon(Icons.ios_share),
               label: Text(exportLabel),
             ),
             if (_canDeleteSources && _sources.isNotEmpty)
               OutlinedButton.icon(
-                onPressed: _deleteSources,
+                onPressed: _working ? null : _deleteSources,
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('حذف الأصل بعد التحقق'),
               ),
@@ -304,6 +377,7 @@ class _OpenTabState extends State<_OpenTab> {
   PickedFile? _file;
   bool _usePassword = true;
   bool _busy = false;
+  bool _exporting = false;
   String? _target;
   String? _error;
   List<String> _restored = [];
@@ -407,10 +481,17 @@ class _OpenTabState extends State<_OpenTab> {
 
   /// الملفات المستعادة في مجلد خاص بالتطبيق على Android، فلا طريق إليها إلا هذا.
   Future<void> _export(String relative) async {
+    setState(() => _exporting = true);
     try {
-      await shareOrSaveFile(_restoredPath(relative), relative.split('/').last);
+      final saved = await shareOrSaveFile(
+        _restoredPath(relative),
+        relative.split('/').last,
+      );
+      if (saved != null && mounted) showInfo(context, 'حُفظت نسخة في: $saved');
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
     }
   }
 
@@ -466,6 +547,11 @@ class _OpenTabState extends State<_OpenTab> {
           onPressed: _file == null ? null : _open,
           busy: _busy,
         ),
+        if (_busy) ...[const SizedBox(height: 12), const _OperationProgress()],
+        if (_exporting) ...[
+          const SizedBox(height: 12),
+          const LinearProgressIndicator(),
+        ],
         const SizedBox(height: 16),
         if (_error != null)
           ResultPanel.rejected(title: 'لم تُفتح الحاوية', subtitle: _error),
@@ -490,7 +576,7 @@ class _OpenTabState extends State<_OpenTab> {
                     IconButton(
                       tooltip: exportLabel,
                       icon: const Icon(Icons.ios_share),
-                      onPressed: () => _export(f),
+                      onPressed: _exporting ? null : () => _export(f),
                     ),
                   ],
                 ),
