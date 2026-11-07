@@ -81,3 +81,8 @@ Not stated as a dedicated section (Chapter 7 unwritten). Implicit: Chapters 4–
 | D12 | NFR-09: 100% cross-platform exchange | `docs/test_matrix.md` exists but is empty | Not verified (evidence missing) |
 | D13 | FR-25 delete originals (Could) | Windows only, password mode only | Partially implemented |
 | D14 | FR-02 key derived by PBKDF2 | PBES2 = PBKDF2-HMAC-SHA256 100k + AES-256-CBC inside PKCS#8 | Consistent; CBC is part of the PKCS#5 scheme |
+| D15 | Fig. 3-6: "index (operation_type, occurred_at) for filtering by type and date (FR-31)" | `store.rs` creates no index; filtering works without it | Documented but not implemented (performance only) |
+| D16 | Fig. 2-2 sender order: 2 content encryption → 3 key wrapping | `envelope.rs::seal` wraps first, because the wrapped keys are in the header that GCM authenticates as AAD | Order differs; same envelope parts |
+| D17 | Figure labels: Fig. 2-2 "Section 2.3.2 / 2.3.3", Fig. 2-3 "2.4.1 / 2.4.2", Fig. 2-5 "2.5.1 / 2.5.2" | The text sections are 2.1.2.2 / 2.1.2.3, 2.1.3.1 / 2.1.3.2, 2.1.4.1 / 2.1.4.2 | Documentation-internal: stale section numbers inside the figures |
+| D18 | The documentation never names the transport (iroh), relays, NAT traversal or address lookup | `net.rs` uses `presets::N0`: n0 DNS/pkarr publisher and resolver (relay address only by default) + default n0 relays; 20 s connect timeout; no automatic reconnection | Undocumented implementation detail (extends D2) |
+| D19 | FR-28 / Fig. 2-6 step 9: verification status "for each message (verified / unverified)" | Status = the contact's manual fingerprint check (`contact.verified`); a message whose signature fails is rejected, not shown as unverified | Interpretation; stricter than the wording |
