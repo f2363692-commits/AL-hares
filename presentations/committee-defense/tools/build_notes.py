@@ -29,7 +29,6 @@ for f in sorted(os.listdir(os.path.join(ROOT, 'tools', 'notes'))):
 UC_STEPS = [{'id': u['id'], 'title': f"{u['id']} {u['name']}"} for u in DOC['usecases']]
 STEP_SOURCE = {sid: STEPS[sid] for sid in STEPS if sid in {s['id'] for s in META}}
 STEP_SOURCE['usecase-specs'] = UC_STEPS
-STEP_SOURCE['iroh-modes'] = [{'id': f'{mode}:{s["id"]}', 'title': f'{label} · {s["title"]}'} for mode, label in (('iroh-direct', 'مباشر'), ('iroh-relay', 'عبر المُرحّل'), ('iroh-failure', 'الفشل')) for s in STEPS[mode]]
 
 KEYS = ['purpose', 'shown', 'simple', 'why', 'how', 'role', 'example', 'limits', 'script', 'qa', 'transition']
 ids = [s['id'] for s in META]
