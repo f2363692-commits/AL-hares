@@ -1,0 +1,9 @@
+{
+  "windows_tour": "Pass",
+  "android_tour": "Blocked",
+  "android_note": "Blocked: the full UI tour could not complete on the Android 16 emulator. The debug test APK built successfully (Gradle + Rust x86_64, 917 s first build, 91 s rebuild) and installed (adb install: Success; app process started with the Impeller renderer, see logcat). The emulator then stopped responding during the run twice, including after a cold boot with 4 GB RAM. The real phone was deliberately not used because the test uninstalls the app and its keys.",
+  "android_note_ar": "لم تكتمل الجولة على المحاكي: بُني APK الاختبار بنجاح (Gradle وترجمة Rust لـ x86_64 في 917 ثانية أول مرة و91 ثانية بعدها) وثُبّت بنجاح وبدأت عملية التطبيق بمحرك Impeller كما يظهر في سجل logcat، لكن المحاكي توقف عن الاستجابة أثناء التشغيل مرتين، حتى بعد إعادة تشغيله ببدء بارد وذاكرة 4 GB. لذلك صُنف السيناريو «محجوبًا» مع ذكر السبب، ولم نستخدم الهاتف الحقيقي حتى لا تُحذف مفاتيحه.",
+  "chat_e2e": "Blocked",
+  "e2e_note": "Blocked: depends on the same debug test build on the emulator, which froze during installation/run. Script ready: tools/run_chat_e2e.ps1. In-process transport test (two iroh endpoints exchanging 100 frames) passed in cargo test.",
+  "e2e_note_ar": "لم يُنفذ لأنه يعتمد على بناء الاختبار نفسه على المحاكي الذي توقف أثناء التثبيت والتشغيل. السكربت جاهز في tools/run_chat_e2e.ps1، واختبار النقل داخل العملية نفسها (طرفا iroh يتبادلان 100 إطار) نجح ضمن cargo test."
+}

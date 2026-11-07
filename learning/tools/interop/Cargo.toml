@@ -1,0 +1,10 @@
+[package]
+name = "interop"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+haris_core = { path = "../../../haris_core" }
+rsa = { version = "0.9", features = ["sha2"] }
+
+[workspace]

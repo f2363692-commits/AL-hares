@@ -1,0 +1,55 @@
+--------- beginning of main
+11-07 06:49:48.214  2447  2447 I lharis.al_haris: Late-enabling -Xcheck:jni
+11-07 06:49:48.350  2447  2447 I lharis.al_haris: Using CollectorTypeCMC GC.
+11-07 06:49:48.355  2447  2447 W lharis.al_haris: Unexpected CPU variant for x86: x86_64.
+11-07 06:49:48.355  2447  2447 W lharis.al_haris: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+11-07 06:49:48.377  2447  2447 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-07 06:49:49.176  2447  2447 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+11-07 06:49:49.177  2447  2447 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+11-07 06:49:50.729  2447  2447 D nativeloader: Configuring clns-9 for other apk /data/app/~~U8rfpAL8CjCIgsoLU2b9Ng==/com.alharis.al_haris-Hs4ap_ZBqszaUpaXfWtvTw==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~U8rfpAL8CjCIgsoLU2b9Ng==/com.alharis.al_haris-Hs4ap_ZBqszaUpaXfWtvTw==/lib/x86_64:/data/app/~~U8rfpAL8CjCIgsoLU2b9Ng==/com.alharis.al_haris-Hs4ap_ZBqszaUpaXfWtvTw==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.alharis.al_haris
+11-07 06:49:50.738  2447  2447 I lharis.al_haris: AssetManager2(0x7d6280451358) locale list changing from [] to [en-US]
+11-07 06:49:50.765  2447  2447 V GraphicsEnvironment: Currently set values for:
+11-07 06:49:50.766  2447  2447 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+11-07 06:49:50.766  2447  2447 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+11-07 06:49:50.766  2447  2447 V GraphicsEnvironment: com.alharis.al_haris is not listed in per-application setting
+11-07 06:49:50.767  2447  2447 V GraphicsEnvironment: ANGLE allowlist from config: com.dreamgames.royalmatch com.dts.freefiremax com.dxx.firenow com.gramgames.mergedragons com.ludo.king com.mojang.minecraftpe com.my.defense com.nintendo.zaka com.os.airforce com.playrix.fishdomdd.gplay io.teslatech.callbreak jp.konami.prospia net.peakgames.toonblast
+11-07 06:49:50.767  2447  2447 V GraphicsEnvironment: com.alharis.al_haris is not listed in ANGLE allowlist or settings, returning default
+11-07 06:49:50.767  2447  2447 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+--------- beginning of system
+11-07 06:49:51.093  2447  2489 I DisplayManager: Choreographer implicitly registered for the refresh rate.
+11-07 06:49:51.106  2447  2447 I lharis.al_haris: AssetManager2(0x7d62804554f8) locale list changing from [] to [en-US]
+11-07 06:49:51.161  2447  2489 I EGL_emulation: Opening libGLESv1_CM_emulation.so
+11-07 06:49:51.162  2447  2489 I EGL_emulation: Opening libGLESv2_emulation.so
+11-07 06:49:51.177  2447  2489 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+11-07 06:49:51.181  2447  2489 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-07 06:49:51.221  2447  2447 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+11-07 06:49:51.407  2447  2491 D FlutterJNI: Beginning load of flutter...
+11-07 06:49:51.424  2447  2492 I ResourceExtractor: Resource version mismatch res_timestamp-1-1794023370084
+11-07 06:49:51.473  2447  2491 D nativeloader: Load /data/app/~~U8rfpAL8CjCIgsoLU2b9Ng==/com.alharis.al_haris-Hs4ap_ZBqszaUpaXfWtvTw==/base.apk!/lib/x86_64/libflutter.so using class loader ns clns-9 (caller=/data/app/~~U8rfpAL8CjCIgsoLU2b9Ng==/com.alharis.al_haris-Hs4ap_ZBqszaUpaXfWtvTw==/base.apk): ok
+11-07 06:49:51.477  2447  2491 D FlutterJNI: flutter (null) was loaded normally!
+11-07 06:49:56.099  2447  2492 I ResourceExtractor: Extracted baseline resource assets/flutter_assets/kernel_blob.bin
+11-07 06:49:56.103  2447  2492 I ResourceExtractor: Extracted baseline resource assets/flutter_assets/vm_snapshot_data
+11-07 06:49:56.388  2447  2492 I ResourceExtractor: Extracted baseline resource assets/flutter_assets/isolate_snapshot_data
+11-07 06:49:56.472  2447  2447 I lharis.al_haris: AssetManager2(0x7d628045eaf8) locale list changing from [] to [en-US]
+11-07 06:49:56.556  2447  2447 W lharis.al_haris: type=1400 audit(0.0:12): avc:  denied  { read } for  name="max_map_count" dev="proc" ino=16658 scontext=u:r:untrusted_app:s0:c221,c256,c512,c768 tcontext=u:object_r:proc_max_map_count:s0 tclass=file permissive=0 app=com.alharis.al_haris
+11-07 06:49:56.686  2447  2447 D DesktopModeFlags: Toggle override initialized to: OVERRIDE_UNSET
+11-07 06:49:56.893  2447  2542 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+11-07 06:49:57.492  2447  2552 I flutter : The Dart VM service is listening on http://127.0.0.1:45897/BKEBkUauOl4=/
+11-07 06:49:59.083  2447  2447 D nativeloader: Load /data/app/~~U8rfpAL8CjCIgsoLU2b9Ng==/com.alharis.al_haris-Hs4ap_ZBqszaUpaXfWtvTw==/base.apk!/lib/x86_64/libdartjni.so using class loader ns clns-9 (caller=/data/app/~~U8rfpAL8CjCIgsoLU2b9Ng==/com.alharis.al_haris-Hs4ap_ZBqszaUpaXfWtvTw==/base.apk!classes5.dex): ok
+11-07 06:49:59.433  2447  2447 I lharis.al_haris: hiddenapi: Accessing hidden method Landroid/view/accessibility/AccessibilityNodeInfo;->getSourceNodeId()J (runtime_flags=0, domain=platform, api=unsupported,test-api) from Lio/flutter/view/AccessibilityViewEmbedder$ReflectionAccessors; (domain=app) using reflection: allowed
+11-07 06:49:59.435  2447  2447 I lharis.al_haris: hiddenapi: Accessing hidden method Landroid/view/accessibility/AccessibilityRecord;->getSourceNodeId()J (runtime_flags=0, domain=platform, api=unsupported) from Lio/flutter/view/AccessibilityViewEmbedder$ReflectionAccessors; (domain=app) using reflection: allowed
+11-07 06:49:59.436  2447  2447 I lharis.al_haris: hiddenapi: Accessing hidden field Landroid/view/accessibility/AccessibilityNodeInfo;->mChildNodeIds:Landroid/util/LongArray; (runtime_flags=0, domain=platform, api=unsupported) from Lio/flutter/view/AccessibilityViewEmbedder$ReflectionAccessors; (domain=app) using reflection: allowed
+11-07 06:49:59.437  2447  2447 I lharis.al_haris: hiddenapi: Accessing hidden method Landroid/util/LongArray;->get(I)J (runtime_flags=0, domain=platform, api=unsupported) from Lio/flutter/view/AccessibilityViewEmbedder$ReflectionAccessors; (domain=app) using reflection: allowed
+11-07 06:49:59.500  2447  2447 D FlutterRenderer: Width is zero. 0,0
+11-07 06:49:59.507  2447  2447 D CompatChangeReporter: Compat change id reported: 377864165; UID 10221; state: ENABLED
+11-07 06:49:59.557  2447  2447 W HWUI    : Unknown dataspace 0
+11-07 06:49:59.979  2447  2447 I Choreographer: Skipped 539 frames!  The application may be doing too much work on its main thread.
+11-07 06:50:00.070  2447  2447 I WindowExtensionsImpl: Initializing Window Extensions, vendor API level=9, activity embedding enabled=true
+11-07 06:50:00.245  2447  2447 D FlutterRenderer: Width is zero. 0,0
+11-07 06:50:00.310  2447  2447 D FlutterJNI: Sending viewport metrics to the engine.
+11-07 06:50:06.091  2447  2447 I Choreographer: Skipped 350 frames!  The application may be doing too much work on its main thread.
+11-07 06:50:06.106  2447  2447 D WindowLayoutComponentImpl: Register WindowLayoutInfoListener on Context=com.alharis.al_haris.MainActivity@d5df3ba, of which baseContext=android.app.ContextImpl@5f831e0
+11-07 06:50:06.110  2447  2683 D ProfileInstaller: Installing profile for com.alharis.al_haris
+11-07 06:50:06.154  2447  2447 D FlutterJNI: Sending viewport metrics to the engine.
+11-07 06:50:14.722  2447  2452 I lharis.al_haris: Compiler allocated 5042KB to compile void android.view.ViewRootImpl.performTraversals()
+11-07 06:50:26.342  2447  2453 I lharis.al_haris: Background concurrent mark compact GC freed 2494KB AllocSpace bytes, 4(112KB) LOS objects, 49% free, 2998KB/5997KB, paused 2.060ms,1.935ms total 119.929ms
