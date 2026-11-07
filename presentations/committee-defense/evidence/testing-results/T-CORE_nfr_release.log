@@ -1,0 +1,17 @@
+   Compiling haris_core v0.1.0 (E:\haress\.claude\worktrees\elated-mclaren-43f3fa\haris_core)
+    Finished `release` profile [optimized] target(s) in 22.52s
+     Running tests\nfr.rs (E:\haress\haris_core\target\release\deps\nfr-fc4657141b08bc58.exe)
+
+running 7 tests
+test nfr01_known_vectors ... ok
+test nfr02_no_repeated_nonce ... ok
+PBKDF2 (100000): 0.015 s
+test nfr07_zero_bit_errors ... ok
+AES-256-GCM: تشفير 872 MB/s، فك 863 MB/s
+test nfr05_performance ... ok
+test nfr03_every_byte_of_envelope ... ok
+test nfr03_every_byte_of_container ... ok
+test nfr03_every_byte_of_stream_container ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.12s
+

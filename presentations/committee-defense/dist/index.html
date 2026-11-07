@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Al-Haris — Committee Defense</title>
+    <meta name="description" content="Interactive 3D committee presentation for the Al-Haris graduation project." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z' fill='%230f4c5c'/%3E%3Ccircle cx='16' cy='14' r='4' fill='%23e6bb5c'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div id="progress-wrap"><div id="progress"></div></div>
+    <header id="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z" fill="#0f4c5c" /><circle cx="16" cy="14" r="4" fill="#e6bb5c" /><path d="M15 17h2v7h-2z" fill="#e6bb5c" /></svg>
+      <b>Al-Haris</b><span>Graduation Project Defense</span>
+    </header>
+    <main id="deck">
+      <section id="panel" aria-live="polite"></section>
+      <section id="chamber" class="chamber" aria-label="Interactive 3D scene">
+        <div class="stage"></div>
+        <div class="readout" hidden></div>
+        <div id="actions" class="scene-actions"></div>
+        <div id="hint" class="hint"></div>
+      </section>
+    </main>
+    <nav id="controls" aria-label="Presentation controls">
+      <button id="btn-prev" title="Previous (←)">← Prev</button>
+      <span id="counter"></span>
+      <button id="btn-next" title="Next (→)">Next →</button>
+      <span class="sep"></span>
+      <button id="btn-pause" aria-pressed="false" title="Pause / resume animations (Space)">Pause</button>
+      <button id="btn-reset" title="Reset camera (R)">Reset view</button>
+      <button data-layer="labels" aria-pressed="true" title="Show / hide labels">Labels</button>
+      <button data-layer="flows" aria-pressed="true" title="Show / hide data-flow particles">Flows</button>
+      <button data-layer="floor" aria-pressed="true" title="Show / hide grid">Grid</button>
+      <span class="sep"></span>
+      <button id="btn-ui" title="Hide interface (H)">Hide UI</button>
+      <button id="btn-full" title="Fullscreen (F)">Fullscreen</button>
+      <div id="toc"></div>
+    </nav>
+    <div id="lightbox" hidden><figure><img alt="Evidence screenshot" /><figcaption></figcaption></figure></div>
+    <noscript>This presentation requires JavaScript and WebGL.</noscript>
+    <script src="app.js"></script>
+  </body>
+</html>

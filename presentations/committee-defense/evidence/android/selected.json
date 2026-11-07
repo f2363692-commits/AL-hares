@@ -1,0 +1,3 @@
+[
+  { "file": "A-01-installed-launcher.png", "feature": "Al-Haris (الحارس) installed on the Android 16 emulator", "scenario": "TS-AN-01", "result": "Built and installed (adb install: Success); full UI tour blocked by emulator freeze", "platform": "Android 16 emulator (x86_64)" }
+]

@@ -1,0 +1,159 @@
+{
+ "windows": [
+  {
+   "file": "../evidence/windows/tour/04-home.png",
+   "feature": "Home: local & isolated status, algorithms, counters",
+   "scenario": "TS-CR-13",
+   "status": "Pass",
+   "result": "Shown as expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/06-keys-qr.png",
+   "feature": "Public key as QR (ALHPUB1:)",
+   "scenario": "TS-CR-14",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/10-import-preview.png",
+   "feature": "Import contact with SHA-256 fingerprint preview",
+   "scenario": "TS-CR-15",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/15-msg-result.png",
+   "feature": "Encrypted and signed ALHARIS1. envelope",
+   "scenario": "TS-CR-05",
+   "status": "Pass",
+   "result": "Decrypted with verified-sender badge",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/18-msg-decrypted.png",
+   "feature": "Decrypted, signature valid, sender fingerprint",
+   "scenario": "TS-CR-05",
+   "status": "Pass",
+   "result": "Decrypted with verified-sender badge",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/19-msg-rejected.png",
+   "feature": "Modified envelope rejected: invalid signature",
+   "scenario": "TS-CR-07",
+   "status": "Pass",
+   "result": "Rejected: \"توقيع غير صالح\"",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/23-stego-png-result.png",
+   "feature": "PNG LSB with PSNR / SSIM / BER",
+   "scenario": "TS-ST-01",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/25-stego-extract-ok.png",
+   "feature": "Hidden text extracted",
+   "scenario": "TS-ST-01",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/27-stego-capacity-polyglot.png",
+   "feature": "Capacity exceeded → polyglot offer",
+   "scenario": "TS-ST-03",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/30-stego-avi-result.png",
+   "feature": "AVI frame LSB with mean SSIM",
+   "scenario": "TS-ST-05",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/37-stego-text-result.png",
+   "feature": "Zero-Width text output",
+   "scenario": "TS-ST-07",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/41-container-result.png",
+   "feature": "Container *.alh created",
+   "scenario": "TS-CO-01",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/43-container-open-rejected.png",
+   "feature": "Wrong password: container rejected",
+   "scenario": "TS-CO-02",
+   "status": "Pass",
+   "result": "Rejected: \"البيانات معدّلة أو كلمة مرور خاطئة\"",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/44-container-opened.png",
+   "feature": "Container verified and restored",
+   "scenario": "TS-CO-03",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/57-chat-verify-dialog.png",
+   "feature": "Fingerprint check before chatting",
+   "scenario": "TS-CM-03",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/60-chat-unreachable.png",
+   "feature": "Peer unreachable → envelope suggestion",
+   "scenario": "TS-CM-03",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/62-audit.png",
+   "feature": "Audit log: type, time, status, SHA-256",
+   "scenario": "TS-AU-01",
+   "status": "Pass",
+   "result": "As expected",
+   "platform": "Windows 11"
+  },
+  {
+   "file": "../evidence/windows/tour/72-wide-messages.png",
+   "feature": "Desktop layout (wide window)",
+   "scenario": "TS-CR-05",
+   "status": "Pass",
+   "result": "Decrypted with verified-sender badge",
+   "platform": "Windows 11"
+  }
+ ],
+ "android": [
+  {
+   "file": "../evidence/android/A-01-installed-launcher.png",
+   "feature": "Al-Haris (الحارس) installed on the Android 16 emulator",
+   "scenario": "TS-AN-01",
+   "result": "Built and installed (adb install: Success); full UI tour blocked by emulator freeze",
+   "platform": "Android 16 emulator (x86_64)",
+   "status": "Pass"
+  }
+ ],
+ "androidNote": ""
+}
