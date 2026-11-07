@@ -1,5 +1,5 @@
-// شرائح العرض الثلاث والأربعون. لكل شريحة: html (اللوحة)، وscene (المشهد ثلاثي الأبعاد)، وإجراءات اختيارية.
-// الشرائح 9–17 (النماذج) و19–33 (الخوارزميات) و34–35 (الشبكة) في المجلد ./slides/.
+// شرائح العرض التسع والعشرون. لكل شريحة: html (اللوحة)، وscene (المشهد ثلاثي الأبعاد)، وإجراءات اختيارية.
+// الشرائح 9–17 (النماذج) و19–22 (الركائز الأربع) في المجلد ./slides/.
 // مصدر كل معلومة في SLIDE_SOURCES.md (قسم التوثيق، أو ملف الكود، أو سجل الدليل).
 import META from './slides.meta.json';
 import REQ from './data/requirements.json';
@@ -10,8 +10,7 @@ import { heroScene } from './scenes/hero.js';
 import { ambientScene, gapMatrixScene, barsScene, threatScene } from './scenes/extra.js';
 import { pill, list, src, table, STATUS_AR } from './slides/common.js';
 import MODELS from './slides/models.js';
-import ALGORITHMS from './slides/algorithms.js';
-import NETWORK from './slides/network.js';
+import PILLARS from './slides/pillars.js';
 
 const scen = (id) => SCN.scenarios.find((s) => s.id === id);
 const st = (id) => STATUS_AR[scen(id).status] ?? scen(id).status;
@@ -240,36 +239,6 @@ S['prototype-android'] = {
   wide: true,
 };
 
-// ---------------------------------------------------------------- الاختبارات
-const AREA_AR = { 'Audit & settings': 'السجل والإعدادات', Communication: 'الاتصال', Containers: 'الحاويات', Cryptography: 'التشفير', 'Key management': 'إدارة المفاتيح', Platform: 'المنصة', Steganography: 'الإخفاء' };
-S.testing = {
-  html: () => {
-    const c = SCN.counts;
-    return `${table(['الدليل', 'النتيجة'], [
-      ['اختبارات النواة بلغة Rust (cargo test)', '<b>153 نجحت</b>، 0 فشل، 1 متجاهل (اختبار 5 جيجابايت اليدوي)'],
-      ['cargo fmt · clippy -D warnings · flutter analyze', 'نظيفة'],
-      ['اختبارات الوحدة في Flutter', '5 نجحت'],
-      ['جولة واجهة Windows (كل العمليات)', `<b>${st('TS-CR-05')}</b> · 75 لقطة`],
-      ['جولة الواجهة على محاكي Android', `<b>${st('TS-CR-06')}</b>`],
-      ['المحادثة بين جهازين Windows ↔ محاكي Android', `<b>${st('TS-CM-04')}</b>`],
-      ['تنفيذ المتصفح المستقل تفتحه النواة الحقيقية', '<b>ALL OK</b> (الظرف، والكتلة المختومة v1، والمحارف عديمة العرض، وSTREAM v2)'],
-      ['NFR-03: العبث بكل بايت', 'رفض 100% (الظرف، والحاوية v1 وv2)'],
-      ['PBKDF2 بمئة ألف تكرار / AES-GCM على 100 ميجابايت', '0.015 ثانية · تشفير 872 MB/s وفك 863 MB/s'],
-      ['حاوية 5 جيجابايت (قياس مسجل)', '42 ثانية / 47 ثانية / 11 MB'],
-    ])}
-    <p>السيناريوهات: <b>${c.Pass || 0} نجحت</b>، و${c.Fail || 0} فشلت، و${c.Blocked || 0} محجوبة (الأسباب في TEST_SCENARIOS.xlsx).</p>
-    ${src('evidence/testing-results/*.log · TEST_SCENARIOS.xlsx · docs/v12_container_update.md (قياس 5 جيجابايت، مسجل ولم يُعد تشغيله)')}`;
-  },
-  scene: (el) => {
-    const byArea = {};
-    for (const s of SCN.scenarios) {
-      byArea[s.area] ??= { Pass: 0, Fail: 0, Blocked: 0 };
-      byArea[s.area][s.status] = (byArea[s.area][s.status] || 0) + 1;
-    }
-    return barsScene(el, Object.entries(byArea).map(([g, v]) => ({ group: AREA_AR[g] ?? g, parts: [{ label: 'نجح', value: v.Pass, color: COLORS.tag }, { label: 'فشل', value: v.Fail, color: COLORS.fail }, { label: 'محجوب', value: v.Blocked, color: COLORS.key }] })), { scale: 0.5 });
-  },
-};
-
 // ---------------------------------------------------------------- القيود
 S.limitations = {
   html: () => `${table(['القيد', 'النوع'], [
@@ -322,7 +291,7 @@ S.qa = {
   scene: (el) => ambientScene(el, { title: 'الحارس' }),
 };
 
-Object.assign(S, MODELS, ALGORITHMS, NETWORK);
+Object.assign(S, MODELS, PILLARS);
 
 export const SLIDES = META.map((m) => {
   const def = S[m.id];

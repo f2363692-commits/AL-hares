@@ -28,7 +28,7 @@ node serve.mjs        # then open http://localhost:5180/dist/index.html
 | «التسميات» / «التدفقات» / «الشبكة» | Layer visibility |
 | Step bar (top of the scene) | «من البداية» · «الخطوة السابقة» · «تشغيل» / «إيقاف» · «الخطوة التالية» · «فحص» (real values of the current stage) |
 | «الشكل الأصلي» | Shows the original documentation figure over the 3D redraw |
-| Buttons inside the scene | Scene-specific actions (tamper, connection mode, chunk attacks…) |
+| Buttons inside the scene | Scene-specific actions (original figure, use-case selection…) |
 
 ### Requirements
 Desktop or laptop with a WebGL 2 capable browser (Chrome/Edge 110+, Firefox 115+). Designed for 1920×1080 projectors; works from 1280×720 up. No network needed.
@@ -36,7 +36,7 @@ Desktop or laptop with a WebGL 2 capable browser (Chrome/Edge 110+, Firefox 115+
 ## Deliverables
 | File | Content |
 |---|---|
-| `dist/` | Built presentation (43 slides), with the original documentation figures in `dist/figures/` |
+| `dist/` | Built presentation (29 slides), with the original documentation figures in `dist/figures/` |
 | `Speaker_Notes_AR.docx` | Arabic study and rehearsal guide — glossary, then per slide: purpose, on screen, simple idea, why, how, role, step-by-step walkthrough of the 3D scene (same order as on screen), example, limits, script, committee Q&A, transition |
 | `Cue_Cards_AR.docx` | Three-page Arabic cue cards for a quick glance: formal opening to memorise, the first ten minutes as timed points, one key line and reminders per remaining slide, rescue phrases and the closing |
 | `REQUIREMENT_TRACEABILITY.xlsx` | 47 requirements → source → test → evidence, with status |

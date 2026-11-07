@@ -97,7 +97,7 @@ S['architecture-doc'] = {
   html: () => `${fig('1-1')}
     <p class="lead">${AR.quotes.architecture}.</p>
     ${stepList()}
-    <p class="note"><b>التصميم الموثق مقابل التنفيذ:</b> يقول الشكل «لا يوجد خادم مركزي في المعمارية». أما طبقة النقل المنفذة للمحادثة (iroh) فقد تمرّر الحزم المشفرة عبر مُرحّلات n0 إذا فشل المسار المباشر — الشريحتان 34 و35. والمخطط نفسه باقٍ كما وثق تمامًا.</p>
+    <p class="note"><b>التصميم الموثق مقابل التنفيذ:</b> يقول الشكل «لا يوجد خادم مركزي في المعمارية». أما طبقة النقل المنفذة للمحادثة (iroh) فقد تمرّر الحزم المشفرة عبر مُرحّلات n0 إذا فشل المسار المباشر — شريحة الركيزة الرابعة. والمخطط نفسه باقٍ كما وثق تمامًا.</p>
     ${src(`التوثيق: القسم 1.5، ${figRef('1-1')}`)}`,
   scene: (el) => diagramSlide(el, { spec: D.architectureDiagram, highlights: D.architectureHighlights, steps: STEPS['architecture-doc'], figure: '1-1' }),
   actions: [figureAction],

@@ -14,8 +14,8 @@ const doc = JSON.parse(read('src/data/doc.json'));
 const slidesSrc = [read('src/slides.js'), ...readdirSync(join(root, 'src/slides')).map((f) => read('src/slides/' + f))].join('\n');
 const notesSrc = readdirSync(join(root, 'tools/notes')).filter((f) => f.endsWith('.py')).map((f) => read('tools/notes/' + f)).join('\n');
 
-test('43 slides, sequential numbers, unique ids and titles', () => {
-  assert.equal(meta.length, 43);
+test('29 slides, sequential numbers, unique ids and titles', () => {
+  assert.equal(meta.length, 29);
   meta.forEach((s, i) => assert.equal(s.n, i + 1));
   assert.equal(new Set(meta.map((s) => s.id)).size, meta.length);
   assert.equal(new Set(meta.map((s) => s.title)).size, meta.length);
@@ -37,7 +37,6 @@ test('every slide has Arabic notes', () => {
 test('every scene step has an Arabic explanation', () => {
   const flows = { ...Object.fromEntries(meta.filter((s) => steps[s.id]).map((s) => [s.id, steps[s.id].map((x) => `'${x.id}':`)])) };
   flows['usecase-specs'] = doc.usecases.map((u) => `'${u.id}':`);
-  flows['iroh-modes'] = ['iroh-direct', 'iroh-relay', 'iroh-failure'].flatMap((m) => steps[m].map((x) => `'${m}:${x.id}':`));
   for (const [slide, keys] of Object.entries(flows)) {
     const block = notesSrc.split(`NOTES['${slide}'] = dict(`)[1]?.split(/\nNOTES\[|\nFIELDS_AR/)[0] ?? '';
     for (const k of keys) assert.ok(block.includes(k), `${slide}: no Arabic text for step ${k}`);

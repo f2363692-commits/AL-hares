@@ -11,8 +11,8 @@ let index = 0;
 let handle = null;
 let token = 0;
 const toggles = {};
-// روابط مشهد البداية (أسماء فصول قديمة) إلى شرائح العرض
-const ALIAS = { envelope: 'envelope', stego: 'stego-flow', containers: 'container', chat: 'chat', communication: 'chat', diagrams: 'usecase-diagram', solution: 'keyroles', rsa: 'oaep' };
+// روابط مشهد البداية (أعمدة الركائز) والمعرّفات القديمة إلى شرائح العرض الحالية
+const ALIAS = { envelope: 'pillar-messaging', stego: 'pillar-stego', containers: 'pillar-containers', chat: 'pillar-chat', communication: 'pillar-chat', diagrams: 'usecase-diagram' };
 
 function disposeScene() {
   try {
