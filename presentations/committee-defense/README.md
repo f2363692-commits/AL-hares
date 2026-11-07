@@ -57,6 +57,7 @@ python -X utf8 tools\build_sheets.py      # spreadsheets + src/data/*.json
 python -X utf8 tools\build_evidence.py    # prototype screenshot manifest
 node build.mjs                            # dist/
 python -X utf8 tools\build_notes.py       # Speaker_Notes_AR.docx
+python -X utf8 tools\build_opening.py     # Opening_Script_AR.docx
 npm test                                  # deck consistency checks
 ```
 `node_modules` is not committed: run `npm install` once (three 0.169.0, esbuild 0.24.0, fontsource 5.1.0).
