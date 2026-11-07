@@ -42,7 +42,7 @@ async function show(i) {
   panel.scrollTop = 0;
   $('#progress').style.width = `${((index + 1) / SLIDES.length) * 100}%`;
   $('#counter').textContent = `${s.n} / ${SLIDES.length}`;
-  $('#hint').textContent = s.hint || 'Drag to orbit · scroll to zoom · right-drag to pan · ↓/↑ steps · click objects for details';
+  $('#hint').textContent = s.hint || 'اسحب للتدوير · العجلة للتقريب · السحب بالزر الأيمن للتحريك · ↓/↑ للخطوات · انقر العناصر للتفاصيل';
   actionsEl.innerHTML = (s.actions || []).map((a, k) => `<button data-a="${k}" ${a.toggle ? 'aria-pressed="false"' : ''}>${a.label}</button>`).join('');
   try {
     const h = await s.scene(stageEl);
@@ -74,7 +74,7 @@ function fullscreen() {
 function pause(v = !globalThis.__alharisPaused) {
   globalThis.__alharisPaused = v;
   $('#btn-pause').setAttribute('aria-pressed', String(v));
-  $('#btn-pause').textContent = v ? 'Resume' : 'Pause';
+  $('#btn-pause').textContent = v ? 'استئناف' : 'إيقاف مؤقت';
 }
 function resetCamera() {
   globalThis.__alharisStage?.resetView();

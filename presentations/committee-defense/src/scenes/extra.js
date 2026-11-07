@@ -9,7 +9,7 @@ export function ambientScene(el, { title = '' } = {}) {
   const core = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2, 1), new THREE.MeshStandardMaterial({ color: 0x5fbfc8, wireframe: true, transparent: true, opacity: 0.35 }));
   const inner = new THREE.Mesh(new THREE.OctahedronGeometry(1.0), mat(COLORS.key, { emissive: 0x6b4a0c, metalness: 0.6, roughness: 0.25 }));
   s.scene.add(core, inner);
-  const names = ['Cryptography', 'Steganography', 'Containers', 'Communication'];
+  const names = ['التشفير', 'الإخفاء', 'الحاويات', 'الاتصال'];
   const cols = [COLORS.aad, COLORS.nonce, COLORS.cipher, COLORS.tag];
   names.forEach((n, i) => {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
@@ -58,7 +58,7 @@ export function gapMatrixScene(el, rows, cols, cells) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, h, 1.0), mat(color, { emissive: color, emissiveIntensity: v ? 0.25 : 0 }));
       m.position.set(x, h / 2 - 2.1, z);
       s.scene.add(m);
-      s.onClick(m, () => s.readout(`<b>${r} — ${c}</b><br>${v === 2 ? 'Established by the cited source' : v === 1 ? 'Partially / with limits' : 'Not stated in the sources reviewed'}`));
+      s.onClick(m, () => s.readout(`<b>${r} — ${c}</b><br>${v === 2 ? 'يثبته المصدر المذكور' : v === 1 ? 'جزئيًا أو بقيود' : 'لا تذكره المصادر المراجعة'}`));
     });
   });
   cols.forEach((c, j) => {
@@ -66,7 +66,7 @@ export function gapMatrixScene(el, rows, cols, cells) {
     l.position.set((j - (cols.length - 1) / 2) * dx, -2.1, ((rows.length + 1) / 2) * dz);
     s.scene.add(l);
   });
-  s.readout('<b>Click any column</b><br>Tall = established by the cited source; short = partial; flat = not stated. The gold row is Al-Haris.');
+  s.readout('<b>انقر أي عمود</b><br>الطويل = يثبته المصدر، والقصير = جزئي، والمسطح = غير مذكور. الصف الذهبي هو الحارس.');
   return { dispose: () => s.dispose() };
 }
 
@@ -95,7 +95,7 @@ export function barsScene(el, data, { unit = '', scale = 0.2 } = {}) {
     t.position.set(x, -2.8, 1);
     s.scene.add(t);
   });
-  s.readout('<b>Click a bar segment</b> for its exact value.');
+  s.readout('<b>انقر جزءًا من العمود</b> لترى قيمته الدقيقة.');
   return { dispose: () => s.dispose() };
 }
 
@@ -106,7 +106,7 @@ export function threatScene(el, threats) {
   floor(s);
   const attacker = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.6, 6), mat(COLORS.fail, { emissive: 0x5a1a14 }));
   s.scene.add(attacker);
-  const al = s.label('Attacker', 'bad big');
+  const al = s.label('المهاجم', 'bad big');
   al.position.set(0, 1.3, 0);
   s.scene.add(al);
   const nodes = threats.map((t, i) => {
@@ -131,10 +131,10 @@ export function threatScene(el, threats) {
     beam = flow(s, [0, 0.5, 0], n.g.position.toArray(), COLORS.fail, { lift: 1.5, count: 10, speed: 0.6, size: 0.1 });
     s.scene.add(beam);
     nodes.forEach((m, j) => { m.shield.material.emissiveIntensity = j === i ? 0.9 : 0.15; });
-    s.readout(`<b>${n.t.name}</b><br><b>Attack:</b> ${n.t.attack}<br><b>Control:</b> ${n.t.control}<br><b>Result:</b> ${n.t.result}<br><span style="color:#8fb3ae">${n.t.evidence}</span>`);
+    s.readout(`<b>${n.t.name}</b><br><b>الهجوم:</b> ${n.t.attack}<br><b>الضابط:</b> ${n.t.control}<br><b>النتيجة:</b> ${n.t.result}<br><span style="color:#8fb3ae">${n.t.evidence}</span>`);
   }
   s.onFrame((dt) => { attacker.rotation.y += dt * 0.8; });
-  s.readout('<b>Click a shield</b> to launch that attack and see the control that stops it.');
+  s.readout('<b>انقر درعًا</b> لتشغيل الهجوم ورؤية الضابط الذي يوقفه.');
   return { fire, dispose: () => s.dispose() };
 }
 
@@ -171,7 +171,7 @@ export function zwScene(el, text, maxBits = 40) {
     } else tiles.push(m);
     x += step;
   }
-  const l = s.label(`Invisible bits shown: ${Math.min(bits, maxBits)} of ${bits}`, '');
+  const l = s.label(`البتات المخفية المعروضة: ${Math.min(bits, maxBits)} من ${bits}`, '');
   l.position.set(0, -2.2, 0);
   s.scene.add(l);
   s.onFrame((dt) => {
@@ -181,6 +181,6 @@ export function zwScene(el, text, maxBits = 40) {
       t.scale.y = 1 + reveal * 6;
     });
   });
-  s.readout('<b>Violet = U+200B (bit 0)</b><br>Cyan = U+200C (bit 1), gold = U+2063 separator. In real text their width is zero.');
+  s.readout('<b>البنفسجي = U+200B (البت 0)</b><br>السماوي = U+200C (البت 1)، والذهبي = الفاصل U+2063. عرضها الحقيقي في النص صفر.');
   return { reveal(v) { target = v ? 1 : 0; }, dispose: () => s.dispose() };
 }

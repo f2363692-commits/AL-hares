@@ -29,12 +29,12 @@ export function irohScene(el) {
   screen.position.set(0, 0.78, -0.78);
   screen.rotation.x = -0.18;
   laptop.add(base, screen);
-  node('A', laptop, [-10, 0, 2], 'Device A (sender)', 'Windows · Al-Haris');
+  node('A', laptop, [-10, 0, 2], 'الجهاز A (المرسل)', 'Windows · الحارس');
   const phone = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.14), mat(0x1b3a42, { emissive: 0x5fbfc8, emissiveIntensity: 0.25 }));
-  node('B', phone, [10, 0.4, 2], 'Device B (receiver)', 'Android · Al-Haris');
+  node('B', phone, [10, 0.4, 2], 'الجهاز B (المستلم)', 'Android · الحارس');
   const router = () => new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 1), mat(0x34555c));
-  node('NA', router(), [-6, 0, 2], 'Router / NAT (A)');
-  node('NB', router(), [6, 0, 2], 'Router / NAT (B)');
+  node('NA', router(), [-6, 0, 2], 'الموجّه / NAT (A)');
+  node('NB', router(), [6, 0, 2], 'الموجّه / NAT (B)');
   const tower = (h, c) => {
     const g = new THREE.Group();
     for (let i = 0; i < h; i++) {
@@ -44,8 +44,8 @@ export function irohScene(el) {
     }
     return g;
   };
-  node('R', tower(4, COLORS.key), [0, 5.2, -4], 'n0 relay servers', 'home relay · forwards by Endpoint ID');
-  node('D', tower(2, COLORS.nonce), [-7, 5.6, -6], 'n0 address lookup', 'DNS / pkarr');
+  node('R', tower(4, COLORS.key), [0, 5.2, -4], 'مُرحّلات n0', 'المُرحّل الرئيسي · يمرّر حسب Endpoint ID');
+  node('D', tower(2, COLORS.nonce), [-7, 5.6, -6], 'خدمة عناوين n0', 'DNS / pkarr');
 
   // الروابط: a → b مع ارتفاع المنحنى
   const linkDefs = {

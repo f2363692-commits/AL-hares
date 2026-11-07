@@ -28,7 +28,7 @@ export function aesScene(el, onStep) {
   stepLabel.position.set(0, 3.9, 0);
   s.scene.add(stepLabel);
   const rowLbls = [0, 1, 2, 3].map((r) => {
-    const l = s.label(`row ${r}`, '');
+    const l = s.label(`الصف ${r}`, '');
     l.position.set(3.7, (1.5 - r) * 1.45, 0);
     s.scene.add(l);
     return l;
@@ -57,7 +57,7 @@ export function aesScene(el, onStep) {
     idx = Math.max(0, Math.min(trace.length - 1, i));
     const st = trace[idx];
     const prev = trace[idx - 1];
-    stepLabel.el.textContent = `${st.round === 0 && st.step === 'input' ? 'Input block' : `Round ${st.round}`} · ${st.step}`;
+    stepLabel.el.textContent = `${st.round === 0 && st.step === 'input' ? 'كتلة الإدخال' : `الجولة ${st.round}`} · ${st.step}`;
     const kind = animate && prev ? st.step : 'none';
     anim = { t: 0, kind };
     cubes.forEach((g, k) => {

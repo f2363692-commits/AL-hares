@@ -10,12 +10,12 @@ export function stepper(chamber, { steps, onStep, interval = 3600 }) {
   const bar = document.createElement('div');
   bar.className = 'stepbar';
   bar.innerHTML = `
-    <button data-s="restart" title="Back to the first step">⟲ Restart</button>
-    <button data-s="prev" title="Previous step (↑)">◀ Step</button>
-    <button data-s="play" aria-pressed="false" title="Play the steps automatically">▶ Play</button>
-    <button data-s="next" title="Next step (↓)">Step ▶</button>
+    <button data-s="restart" title="العودة إلى أول خطوة">⟲ من البداية</button>
+    <button data-s="prev" title="الخطوة السابقة (↑)">الخطوة السابقة</button>
+    <button data-s="play" aria-pressed="false" title="تشغيل الخطوات تلقائيًا">▶ تشغيل</button>
+    <button data-s="next" title="الخطوة التالية (↓)">الخطوة التالية</button>
     <span class="steplabel"></span>
-    <button data-s="inspect" aria-pressed="false" title="Inspect the current stage">Inspect</button>`;
+    <button data-s="inspect" aria-pressed="false" title="فحص المرحلة الحالية وقيمها الحقيقية">فحص</button>`;
   const inspect = document.createElement('div');
   inspect.className = 'inspect';
   inspect.hidden = true;
@@ -43,7 +43,7 @@ export function stepper(chamber, { steps, onStep, interval = 3600 }) {
   function renderInspect() {
     const s = list[index];
     if (!s) return;
-    inspect.innerHTML = `<div class="ihead">Stage ${index + 1} of ${list.length}</div><h4>${s.title}</h4><p>${s.body}</p>${detail || '<p class="muted">No computed values for this stage.</p>'}${s.simplified ? '<p class="simp-note">Educational simplification: see the note on the slide.</p>' : ''}`;
+    inspect.innerHTML = `<div class="ihead">المرحلة ${index + 1} من ${list.length}</div><h4>${s.title}</h4><p>${s.body}</p>${detail || '<p class="muted">لا توجد قيم محسوبة لهذه المرحلة.</p>'}${s.simplified ? '<p class="simp-note">تبسيط تعليمي: انظر الملاحظة في الشريحة.</p>' : ''}`;
   }
 
   async function go(i) {
@@ -65,13 +65,13 @@ export function stepper(chamber, { steps, onStep, interval = 3600 }) {
     clearInterval(timer);
     timer = 0;
     playBtn.setAttribute('aria-pressed', 'false');
-    playBtn.textContent = '▶ Play';
+    playBtn.textContent = '▶ تشغيل';
   }
   function play() {
     if (timer) return stopPlay();
     if (index >= list.length - 1) go(0);
     playBtn.setAttribute('aria-pressed', 'true');
-    playBtn.textContent = '❚❚ Pause';
+    playBtn.textContent = '❚❚ إيقاف';
     timer = setInterval(() => {
       // Space (الإيقاف العام) يجمّد التشغيل التلقائي أيضًا
       if (globalThis.__alharisPaused) return;
@@ -122,4 +122,6 @@ export function stepper(chamber, { steps, onStep, interval = 3600 }) {
 }
 
 /** صف قيم للعرض في نافذة الفحص. */
-export const kv = (rows) => `<table class="kv">${rows.map(([k, v]) => `<tr><th>${k}</th><td class="mono">${v}</td></tr>`).join('')}</table>`;
+// القيم الست عشرية والتقنية بخط ثابت العرض ومن اليسار لليمين؛ والنص العربي بخط العرض العادي
+const ARABIC = /[؀-ۿ]/;
+export const kv = (rows) => `<table class="kv">${rows.map(([k, v]) => `<tr><th>${k}</th><td class="${ARABIC.test(String(v)) ? 'ar' : 'mono'}">${v}</td></tr>`).join('')}</table>`;

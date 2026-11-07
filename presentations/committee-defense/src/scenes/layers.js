@@ -4,32 +4,32 @@ import { createStage, THREE, COLORS, mat, flow, floor } from '../lib/stage.js';
 
 const LAYERS = [
   {
-    y: 3.2, color: 0x2e6f7c, name: 'Layer 3 · Flutter UI (Dart)', mods: [
-      ['keys', 'Keys', 'features/keys: generate, export, import, fingerprint check, QR'],
-      ['messaging', 'Messaging', 'features/messaging: 3-step encryption, decryption with verification badge'],
-      ['stego', 'Stego', 'features/stego: payload → carrier → protection, with metrics'],
-      ['containers', 'Containers', 'features/containers: create and open with progress'],
-      ['chat', 'Chat', 'features/chat: conversations, path and verification badges'],
-      ['session', 'Session', 'core/session/app_session.dart: unlocked key and auto-lock (FR-32)'],
+    y: 3.2, color: 0x2e6f7c, name: 'الطبقة 3 · واجهة Flutter (Dart)', mods: [
+      ['keys', 'المفاتيح', 'features/keys: إنشاء وتصدير واستيراد وفحص البصمة وQR'],
+      ['messaging', 'الرسائل', 'features/messaging: تشفير بثلاث خطوات، وفك مع شارة التحقق'],
+      ['stego', 'الإخفاء', 'features/stego: الحمولة ← الحامل ← الحماية، مع المقاييس'],
+      ['containers', 'الحاويات', 'features/containers: إنشاء وفتح مع شريط التقدم'],
+      ['chat', 'المحادثة', 'features/chat: المحادثات وشارتا المسار والتحقق'],
+      ['session', 'الجلسة', 'core/session/app_session.dart: المفتاح المفتوح والقفل التلقائي (FR-32)'],
     ],
   },
   {
-    y: 0.6, color: 0x7a5a1a, name: 'Layer 2 · flutter_rust_bridge API', mods: [
-      ['api', 'api/*.rs', 'Short functions: call the core, then write audit_log (FR-30)'],
-      ['opaque', 'UnlockedKey', '#[frb(opaque)] handle: the private key never reaches Dart as bytes'],
-      ['stream', 'StreamSink', 'Chat events stream to Dart'],
+    y: 0.6, color: 0x7a5a1a, name: 'الطبقة 2 · جسر flutter_rust_bridge', mods: [
+      ['api', 'api/*.rs', 'دوال قصيرة: تستدعي النواة ثم تكتب في audit_log (FR-30)'],
+      ['opaque', 'UnlockedKey', 'مقبض #[frb(opaque)]: المفتاح الخاص لا يصل إلى Dart كبايتات أبدًا'],
+      ['stream', 'StreamSink', 'أحداث المحادثة تتدفق إلى Dart'],
     ],
   },
   {
-    y: -2.0, color: 0x0f4c5c, name: 'Layer 1 · haris_core security core (Rust)', mods: [
+    y: -2.0, color: 0x0f4c5c, name: 'الطبقة 1 · النواة الأمنية haris_core (Rust)', mods: [
       ['crypto', 'crypto.rs', 'AES-256-GCM, PBKDF2, SHA-256, OsRng'],
-      ['keysrs', 'keys.rs', 'RSA, encrypted PKCS#8, fingerprints, OAEP, PSS'],
-      ['env', 'envelope.rs', 'ALHARIS1. envelope'],
-      ['sealed', 'sealed.rs', 'Sealed blob v1 and STREAM v2 chunks'],
-      ['cont', 'container.rs', 'tar.gz, Anti Zip-Slip, safe writes'],
-      ['stg', 'stego/', 'PNG, WAV, AVI, text, polyglot, metrics'],
-      ['chatrs', 'chat.rs + net.rs', 'hello/ack/msg protocol over iroh'],
-      ['store', 'store.rs', 'SQLite: six tables (Table 3-24)'],
+      ['keysrs', 'keys.rs', 'RSA وPKCS#8 المشفّر والبصمات وOAEP وPSS'],
+      ['env', 'envelope.rs', 'ظرف ALHARIS1.'],
+      ['sealed', 'sealed.rs', 'الكتلة المختومة v1 ومقاطع STREAM v2'],
+      ['cont', 'container.rs', 'tar.gz وAnti Zip-Slip والكتابة الآمنة'],
+      ['stg', 'stego/', 'PNG وWAV وAVI والنص وPolyglot والمقاييس'],
+      ['chatrs', 'chat.rs + net.rs', 'بروتوكول hello/ack/msg فوق iroh'],
+      ['store', 'store.rs', 'SQLite: ستة جداول (الجدول 3-24)'],
     ],
   },
 ];
@@ -91,9 +91,9 @@ export function layersScene(el) {
     s.scene.add(g);
     s.scene.add(flow(s, [d.x < 0 ? -6 : 6, -1.8, 0], [d.x * 0.9, -0.3, 0], d.c, { lift: 1.2, count: 7 }));
   });
-  const same = s.label('Same haris_core and identical binary formats on both platforms (NFR-09)', 'key');
+  const same = s.label('النواة haris_core نفسها والصيغ الثنائية نفسها على المنصتين (NFR-09)', 'key');
   same.position.set(0, -3.3, 0);
   s.scene.add(same);
-  s.readout('<b>Click any module</b><br>to see its role and source file.');
+  s.readout('<b>انقر أي وحدة</b><br>لترى دورها وملفها في الكود.');
   return () => s.dispose();
 }

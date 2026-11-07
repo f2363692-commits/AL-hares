@@ -1,6 +1,6 @@
 # Al-Haris — Committee Defense Package
 
-Interactive 3D (Three.js / WebGL) presentation for the graduation committee, with verified evidence and Arabic speaker notes.
+Interactive 3D (Three.js / WebGL) presentation for the graduation committee, **in Arabic, right-to-left**, with verified evidence and an Arabic study guide. Algorithm, format and file names stay in their original form (AES-256-GCM, `envelope.rs`…), and the redrawn documentation diagrams keep the labels of the original English figures.
 
 ## Open the presentation
 
@@ -16,18 +16,18 @@ node serve.mjs        # then open http://localhost:5180/dist/index.html
 ### Controls
 | Key / button | Action |
 |---|---|
-| → / ← (or Next / Prev) | Next / previous slide |
-| F (Fullscreen) | Toggle fullscreen |
-| R (Reset view) | Reset the 3D camera |
-| H (Hide UI) | Toggle the presentation interface |
-| Space (Pause) | Pause / resume animations |
+| → / ← (or «التالي» / «السابق») | Next / previous slide |
+| F («ملء الشاشة») | Toggle fullscreen |
+| R («إعادة العرض») | Reset the 3D camera |
+| H («إخفاء الواجهة») | Toggle the presentation interface |
+| Space («إيقاف مؤقت») | Pause / resume animations |
 | Esc | Close an enlarged screenshot, or exit fullscreen |
 | ↓ / ↑ | Next / previous step of the current scene |
 | Home / End | First / last slide |
 | Mouse | Drag = orbit · wheel = zoom · right-drag = pan · click = select (info panel) |
-| Labels / Flows / Grid | Layer visibility |
-| Step bar (top-left of the scene) | ⟲ Restart · ◀ Step · ▶ Play / ❚❚ Pause · Step ▶ · Inspect (real values of the current stage) |
-| Original figure | Shows the original documentation figure over the 3D redraw |
+| «التسميات» / «التدفقات» / «الشبكة» | Layer visibility |
+| Step bar (top of the scene) | «من البداية» · «الخطوة السابقة» · «تشغيل» / «إيقاف» · «الخطوة التالية» · «فحص» (real values of the current stage) |
+| «الشكل الأصلي» | Shows the original documentation figure over the 3D redraw |
 | Buttons inside the scene | Scene-specific actions (tamper, connection mode, chunk attacks…) |
 
 ### Requirements
@@ -51,6 +51,7 @@ Desktop or laptop with a WebGL 2 capable browser (Chrome/Edge 110+, Firefox 115+
 ```powershell
 cd presentations\committee-defense
 python -X utf8 tools\extract_doc.py       # use cases, data dictionary, figures from the original DOCX → src/data/doc.json, public/figures/
+python -X utf8 tools\doc_ar.py            # Arabic translation of the extracted content → src/data/doc_ar.json (fails if any item is missing)
 python -X utf8 tools\build_sheets.py      # spreadsheets + src/data/*.json
 python -X utf8 tools\build_evidence.py    # prototype screenshot manifest
 node build.mjs                            # dist/
