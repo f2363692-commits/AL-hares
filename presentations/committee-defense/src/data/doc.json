@@ -1,0 +1,1098 @@
+{
+ "source": "docs/references/Al_Haris_Documentation_v11_EN1.docx",
+ "actors": {
+  "table": {
+   "n": "3-1",
+   "caption": "The Actors in the Al-Haris System and Their Roles",
+   "section": "3.3 System Actors",
+   "sectionNo": "3.3",
+   "page": 44
+  },
+  "rows": [
+   {
+    "actor": "User",
+    "type": "Primary",
+    "role": "The person who uses the system on Windows or Android. They act as the sender when they generate their keys, encrypt and sign messages, hide data, create containers and initiate conversations; and they act as the recipient when they import public keys, extract hidden data, decrypt envelopes and containers, and mathematically verify the signature and the integrity of the data."
+   },
+   {
+    "actor": "Remote Peer",
+    "type": "Secondary",
+    "role": "Another user of the Al-Haris system with whom the user exchanges public keys, shares the secure in-app chat, and from whom they receive envelopes, media and encrypted containers."
+   }
+  ]
+ },
+ "usecaseSummary": {
+  "n": "3-9",
+  "caption": "Summary of the Use Cases",
+  "section": "3.6 Use Case Modeling",
+  "sectionNo": "3.6",
+  "page": 53
+ },
+ "usecases": [
+  {
+   "id": "UC-01",
+   "name": "Generate / Manage RSA Key Pair",
+   "table": {
+    "n": "3-10",
+    "caption": "Specification of Use Case UC-01",
+    "section": "3.7 Detailed Use Case Specifications",
+    "sectionNo": "3.7",
+    "page": 54
+   },
+   "intro": "This case creates the user's cryptographic identity: the system generates an RSA key pair, derives a key from the password to protect the private key before storing it, and then displays the public-key fingerprint for the other party to verify.",
+   "summary": {
+    "name": "Generate and manage the key pair",
+    "brief": "Generating an RSA key pair and protecting the private key with a password.",
+    "pillar": "Key management"
+   },
+   "primary": "User",
+   "secondary": "None",
+   "description": "The user generates their cryptographic identity, consisting of a public key shared with others and a private key that remains protected on their device.",
+   "pre": "The system is installed on the device, with write permission available in the local key-storage folder; an Internet connection is not required.",
+   "basic": [
+    {
+     "id": "1",
+     "text": "The user selects the creation of a new key pair from the key-management interface."
+    },
+    {
+     "id": "2",
+     "text": "The user enters a strong password and confirms it, and the system verifies its strength and that the two entries match."
+    },
+    {
+     "id": "3",
+     "text": "The system generates the RSA key pair."
+    },
+    {
+     "id": "4",
+     "text": "The system derives an AES-256 key from the password through PBKDF2 (100,000 iterations and a 16-byte salt) and uses it to encrypt the private key in PKCS#8 PEM format."
+    },
+    {
+     "id": "5",
+     "text": "The system saves both keys locally, computes the public-key fingerprint (SHA-256 fingerprint) and displays it."
+    },
+    {
+     "id": "6",
+     "text": "The system records the operation in the audit log."
+    }
+   ],
+   "alt": [
+    {
+     "id": "2a",
+     "text": "The password is empty, weak or does not match: the system displays a security alert and requests re-entry."
+    },
+    {
+     "id": "5a",
+     "text": "Writing to the storage medium fails: the system cancels the operation and saves no partial key."
+    }
+   ],
+   "post": "The user holds a valid key pair, and the private key is stored in encrypted form only.",
+   "reqs": [
+    "FR-01",
+    "FR-02",
+    "FR-05",
+    "FR-30"
+   ]
+  },
+  {
+   "id": "UC-02",
+   "name": "Import / Export Public Key",
+   "table": {
+    "n": "3-11",
+    "caption": "Specification of Use Case UC-02",
+    "section": "3.7 Detailed Use Case Specifications",
+    "sectionNo": "3.7",
+    "page": 54
+   },
+   "intro": "This case moves the public keys between the two parties: the user exports their public key in PEM format and imports the other party's key after verifying its format and matching its fingerprint over an independent channel, making encrypted and signed messaging possible.",
+   "summary": {
+    "name": "Import and export the public key",
+    "brief": "Sharing the public key and importing contacts' keys with fingerprint verification.",
+    "pillar": "Key management"
+   },
+   "primary": "User",
+   "secondary": "Remote Peer",
+   "description": "The user exchanges public keys with their contacts to enable encryption and signature verification.",
+   "pre": "The user has a key pair (UC-01).",
+   "basic": [
+    {
+     "id": "1",
+     "text": "The user selects “export the public key” and the system displays it in PEM format with the option to copy it or save it as a file."
+    },
+    {
+     "id": "2",
+     "text": "The user sends the key to the other party over any channel."
+    },
+    {
+     "id": "3",
+     "text": "On import, the user pastes the contact's key or selects its file and assigns a name to the contact."
+    },
+    {
+     "id": "4",
+     "text": "The system verifies the validity of the key format and computes its fingerprint (SHA-256)."
+    },
+    {
+     "id": "5",
+     "text": "The system displays the fingerprint for the user to match with the other party over an independent channel."
+    },
+    {
+     "id": "6",
+     "text": "The system saves the contact in the local book."
+    }
+   ],
+   "alt": [
+    {
+     "id": "4a",
+     "text": "The key format is invalid or the file is corrupted: the system refuses the import with an explanatory message."
+    },
+    {
+     "id": "4b",
+     "text": "The key already exists under another name: the system alerts the user and requests confirmation."
+    }
+   ],
+   "post": "The contact is added with its public key to the local book.",
+   "reqs": [
+    "FR-03",
+    "FR-04",
+    "FR-06"
+   ]
+  },
+  {
+   "id": "UC-03",
+   "name": "Encrypt & Sign Message",
+   "table": {
+    "n": "3-12",
+    "caption": "Specification of Use Case UC-03",
+    "section": "3.7 Detailed Use Case Specifications",
+    "sectionNo": "3.7",
+    "page": 55
+   },
+   "intro": "This case produces the encrypted envelope: the system encrypts the message with a session key, wraps the session key with the public key of each recipient, signs the encrypted data with the sender's private key, and then outputs it as text transportable over any channel.",
+   "summary": {
+    "name": "Encrypt and sign a message",
+    "brief": "Producing an encrypted, signed ALHARIS1. envelope for one or more recipients.",
+    "pillar": "Pillar One"
+   },
+   "primary": "User (sender)",
+   "secondary": "None",
+   "description": "The user converts a text message into an encrypted, signed ALHARIS1. envelope readable only by the specified recipient.",
+   "pre": "The user has a private key, and the recipient's public key is stored in the book.",
+   "basic": [
+    {
+     "id": "1",
+     "text": "The user writes the message text and selects the recipient (or recipients) from the public-key book."
+    },
+    {
+     "id": "2",
+     "text": "The user enters the password of their private key (include: unlock the private key)."
+    },
+    {
+     "id": "3",
+     "text": "The system generates a session key randomly (256-bit) and a unique initialisation vector (12-byte IV), and encrypts the text with AES-256-GCM."
+    },
+    {
+     "id": "4",
+     "text": "The system wraps the session key with the public key of each selected recipient through RSA-OAEP, according to the multi-recipient mechanism adopted in the system."
+    },
+    {
+     "id": "5",
+     "text": "The system signs the encrypted data with the sender's private key through RSA-PSS."
+    },
+    {
+     "id": "6",
+     "text": "The system assembles the components into an ALHARIS1. envelope encoded in Base64 and displays it."
+    },
+    {
+     "id": "7",
+     "text": "The user copies or saves the envelope and sends it over the channel of their choice."
+    }
+   ],
+   "alt": [
+    {
+     "id": "1a",
+     "text": "No recipient has been specified: the system prevents continuation."
+    },
+    {
+     "id": "2a",
+     "text": "The password is incorrect: the system refuses to unlock the key and allows a retry."
+    },
+    {
+     "id": "4a",
+     "text": "The recipient's public key is corrupted or invalid: the system halts the operation and displays a clear error message."
+    }
+   ],
+   "post": "An encrypted, signed envelope is produced, and neither the plaintext nor the session key is stored on the device.",
+   "reqs": [
+    "FR-07",
+    "FR-08",
+    "FR-09",
+    "FR-10",
+    "FR-12",
+    "FR-30"
+   ]
+  },
+  {
+   "id": "UC-04",
+   "name": "Decrypt & Verify Message",
+   "table": {
+    "n": "3-13",
+    "caption": "Specification of Use Case UC-04",
+    "section": "3.7 Detailed Use Case Specifications",
+    "sectionNo": "3.7",
+    "page": 56
+   },
+   "intro": "This case mirrors the UC-03 workflow at the recipient: the system verifies the signature first, then unwraps the session key, and verifies the authentication tag before displaying the message, so no content is displayed unless all the verification operations succeed.",
+   "summary": {
+    "name": "Decrypt and verify a message",
+    "brief": "Verifying the signature and the integrity of the envelope and then decrypting it.",
+    "pillar": "Pillar One"
+   },
+   "primary": "User (recipient)",
+   "secondary": "None",
+   "description": "The user opens a received envelope, and the system verifies the identity of its sender and that it has not been modified before displaying the content.",
+   "pre": "The user has the corresponding private key, and the sender's public key is stored in the book.",
+   "basic": [
+    {
+     "id": "1",
+     "text": "The user pastes the envelope or opens its file."
+    },
+    {
+     "id": "2",
+     "text": "The system verifies the header (ALHARIS1.) and the version number."
+    },
+    {
+     "id": "3",
+     "text": "The system verifies the validity of the RSA-PSS signature using the sender's public key."
+    },
+    {
+     "id": "4",
+     "text": "The user enters the password of their private key (include: unlock the private key)."
+    },
+    {
+     "id": "5",
+     "text": "The system unwraps the session key using the user's private key through RSA-OAEP."
+    },
+    {
+     "id": "6",
+     "text": "The system verifies the authentication tag (128-bit GCM tag) and decrypts the text."
+    },
+    {
+     "id": "7",
+     "text": "The system displays the message with a “verified and intact” badge and the sender's name."
+    }
+   ],
+   "alt": [
+    {
+     "id": "2a",
+     "text": "An invalid format: the system rejects the envelope."
+    },
+    {
+     "id": "3a",
+     "text": "The sender is not in the book or the signature fails: the system refuses decryption and displays a warning that the sender's identity is unverified."
+    },
+    {
+     "id": "6a",
+     "text": "Verification of the authentication tag fails: the system declares that tampering has occurred and displays no part of the message."
+    }
+   ],
+   "post": "The content is displayed only if it passes verification, and the result of the operation is recorded in the audit log.",
+   "reqs": [
+    "FR-07",
+    "FR-08",
+    "FR-09",
+    "FR-10",
+    "FR-11",
+    "FR-30"
+   ]
+  },
+  {
+   "id": "UC-05",
+   "name": "Hide Data in Cover Media",
+   "table": {
+    "n": "3-14",
+    "caption": "Specification of Use Case UC-05",
+    "section": "3.7 Detailed Use Case Specifications",
+    "sectionNo": "3.7",
+    "page": 57
+   },
+   "intro": "This case hides encrypted data inside a carrier medium: the system encrypts the payload mandatorily, verifies the sufficiency of the medium's capacity, then embeds it by the method appropriate to the type of medium, and displays the quality metrics applicable to it.",
+   "summary": {
+    "name": "Hide data in a medium",
+    "brief": "Encrypting a payload and then hiding it in an image, audio, uncompressed video, text or a polyglot file.",
+    "pillar": "Pillar Two"
+   },
+   "primary": "User",
+   "secondary": "None",
+   "description": "The user hides a text or a file inside an image, an audio file, uncompressed video or ordinary text after encrypting it mandatorily, so as to hide the existence of the communication in the first place.",
+   "pre": "A cover medium is available in a supported format: PNG, WAV, uncompressed video (AVI frames) or text, and the password or the recipient's key has been specified.",
+   "basic": [
+    {
+     "id": "1",
+     "text": "The user selects the payload (text or file), the carrier medium and the embedding method."
+    },
+    {
+     "id": "2",
+     "text": "The user specifies the protection means (a password or the recipient's public key)."
+    },
+    {
+     "id": "3",
+     "text": "The system encrypts the payload mandatorily with AES-256-GCM (include: encrypt the payload)."
+    },
+    {
+     "id": "4",
+     "text": "The system checks the capacity of the medium and compares it with the size of the encrypted block."
+    },
+    {
+     "id": "5",
+     "text": "The system embeds the encrypted bits through LSB (for images, audio and video frames), Zero-Width Unicode (for texts) or polyglot (for PNG images)."
+    },
+    {
+     "id": "6",
+     "text": "The system computes the steganography quality metrics applicable to the type of medium (FR-20) and displays them."
+    },
+    {
+     "id": "7",
+     "text": "The user saves the resulting medium."
+    }
+   ],
+   "alt": [
+    {
+     "id": "1a",
+     "text": "The medium is lossily compressed (such as JPEG) or in an unsupported format: the system rejects it with an explanation."
+    },
+    {
+     "id": "4a",
+     "text": "The payload is larger than the capacity: the system halts the operation and suggests a larger medium or switching to polyglot mode."
+    }
+   ],
+   "post": "A medium is produced that appears ordinary when viewed in the usual way and carries encrypted data under dual protection; the original medium remains unmodified, and the security operation and the fingerprint of the processed files are recorded in the local audit log (FR-30).",
+   "reqs": [
+    "FR-13",
+    "FR-14",
+    "FR-15",
+    "FR-16",
+    "FR-17",
+    "FR-18",
+    "FR-20",
+    "FR-34",
+    "FR-30"
+   ]
+  },
+  {
+   "id": "UC-06",
+   "name": "Extract Hidden Data",
+   "table": {
+    "n": "3-15",
+    "caption": "Specification of Use Case UC-06",
+    "section": "3.7 Detailed Use Case Specifications",
+    "sectionNo": "3.7",
+    "page": 58
+   },
+   "intro": "This case recovers what was hidden: the system automatically identifies the type of medium and its identifying marker, extracts the encrypted block, and makes the original data available only after the authentication tag has been successfully verified.",
+   "summary": {
+    "name": "Extract hidden data",
+    "brief": "Extracting the payload from the medium and decrypting it without loss.",
+    "pillar": "Pillar Two"
+   },
+   "primary": "User",
+   "secondary": "None",
+   "description": "The user extracts the hidden payload from a received medium and decrypts it to recover the original file or text.",
+   "pre": "The user has the carrier medium and the appropriate password or private key.",
+   "basic": [
+    {
+     "id": "1",
+     "text": "The user inserts the medium file (PNG / WAV / AVI) or pastes the carrier text into the extraction interface."
+    },
+    {
+     "id": "2",
+     "text": "The system automatically identifies the type of medium and the identifying marker (ALH1) and extracts the hidden bit string."
+    },
+    {
+     "id": "3",
+     "text": "The user enters the password or the password of their private key."
+    },
+    {
+     "id": "4",
+     "text": "The system verifies the GCM tag and decrypts the payload (include: decrypt the payload)."
+    },
+    {
+     "id": "5",
+     "text": "The system displays the text or allows the extracted file to be saved."
+    }
+   ],
+   "alt": [
+    {
+     "id": "2a",
+     "text": "No payload is found: the system displays a notice that there is no hidden data."
+    },
+    {
+     "id": "4a",
+     "text": "Verification fails: the system rejects the payload; this may mean that the transport channel re-compressed the medium."
+    }
+   ],
+   "post": "The original payload is recovered with a 100% match (BER = 0), and the status of the security operation is recorded in the local audit log (FR-30).",
+   "reqs": [
+    "FR-13",
+    "FR-19",
+    "FR-30"
+   ]
+  },
+  {
+   "id": "UC-07",
+   "name": "Create Encrypted Container",
+   "table": {
+    "n": "3-16",
+    "caption": "Specification of Use Case UC-07",
+    "section": "3.7 Detailed Use Case Specifications",
+    "sectionNo": "3.7",
+    "page": 59
+   },
+   "intro": "This case creates a local encrypted container: the system gathers the files into a single archive, prepares the encryption key according to the protection mode (a password or a recipient's public key), then encrypts the archive and produces a file with the .alh extension.",
+   "summary": {
+    "name": "Create an encrypted container",
+    "brief": "Compressing files or folders and encrypting them in an *.alh container.",
+    "pillar": "Pillar Three"
+   },
+   "primary": "User",
+   "secondary": "None",
+   "description": "The user protects their locally stored files and folders by compressing and encrypting them inside a single container.",
+   "pre": "The selected files or folders exist and are readable, and the protection means has been specified.",
+   "basic": [
+    {
+     "id": "1",
+     "text": "The user selects a file or a complete folder."
+    },
+    {
+     "id": "2",
+     "text": "The user specifies the protection method: a password or a recipient's public key."
+    },
+    {
+     "id": "3",
+     "text": "The system compresses the content in memory (Tar + Gzip) while preserving the folder tree."
+    },
+    {
+     "id": "4",
+     "text": "The system prepares the encryption key according to the mode: in password mode it derives it through PBKDF2 (with a 16-byte salt), and in recipient mode it generates a session key and wraps it with RSA-OAEP; it then encrypts the archive with AES-256-GCM (include: encrypt the payload)."
+    },
+    {
+     "id": "5",
+     "text": "The system writes the *.alh container to a temporary file and then commits it after verifying that the write succeeded."
+    },
+    {
+     "id": "6",
+     "text": "The system displays the result and offers the user the choice of deleting the original."
+    }
+   ],
+   "alt": [
+    {
+     "id": "3a",
+     "text": "Storage space is insufficient: the system halts the operation and deletes the temporary files."
+    },
+    {
+     "id": "5a",
+     "text": "The operation is interrupted: the original files remain intact without any modification."
+    }
+   ],
+   "post": "An encrypted and intact *.alh container is created.",
+   "reqs": [
+    "FR-21",
+    "FR-22",
+    "FR-25",
+    "FR-30"
+   ]
+  },
+  {
+   "id": "UC-08",
+   "name": "Open / Restore Container",
+   "table": {
+    "n": "3-17",
+    "caption": "Specification of Use Case UC-08",
+    "section": "3.7 Detailed Use Case Specifications",
+    "sectionNo": "3.7",
+    "page": 60
+   },
+   "intro": "This case opens the container: the system verifies its integrity before decryption, and checks the file paths during extraction to prevent writing outside the target folder.",
+   "summary": {
+    "name": "Open and restore the container",
+    "brief": "Verifying the container, decrypting it and restoring the files safely.",
+    "pillar": "Pillar Three"
+   },
+   "primary": "User",
+   "secondary": "None",
+   "description": "The user restores the files from an encrypted container with their original structure after verifying its integrity.",
+   "pre": "An *.alh container and the protection means appropriate to it are available.",
+   "basic": [
+    {
+     "id": "1",
+     "text": "The user selects the container and the restoration folder."
+    },
+    {
+     "id": "2",
+     "text": "The system reads the container header and verifies its format and version."
+    },
+    {
+     "id": "3",
+     "text": "The user enters the password or the password of their private key."
+    },
+    {
+     "id": "4",
+     "text": "The system verifies the GCM tag and decrypts (include: decrypt the payload)."
+    },
+    {
+     "id": "5",
+     "text": "The system checks all the internal paths against the zip-slip vulnerability."
+    },
+    {
+     "id": "6",
+     "text": "The system restores the files and the folder tree into the specified folder."
+    }
+   ],
+   "alt": [
+    {
+     "id": "4a",
+     "text": "An incorrect password or a modified container: the system refuses extraction without writing any file."
+    },
+    {
+     "id": "5a",
+     "text": "A malicious path is detected: the system halts the operation immediately and records a security warning."
+    }
+   ],
+   "post": "The files are restored identical to the original inside the specified folder only.",
+   "reqs": [
+    "FR-22",
+    "FR-23",
+    "FR-24",
+    "FR-30"
+   ]
+  },
+  {
+   "id": "UC-09",
+   "name": "Secure In-App Chat",
+   "table": {
+    "n": "3-18",
+    "caption": "Specification of Use Case UC-09",
+    "section": "3.7 Detailed Use Case Specifications",
+    "sectionNo": "3.7",
+    "page": 61
+   },
+   "intro": "This case enables a direct conversation between two parties inside the application with no intermediary server: the system establishes a direct connection to the other party's device, the two parties exchange a session key wrapped with RSA and each verifies the other's signature, then each message is encrypted with AES-256-GCM and incoming messages are displayed with the verification status of their sender.",
+   "summary": {
+    "name": "Secure in-app chat",
+    "brief": "Exchanging encrypted messages directly with a contact without a server.",
+    "pillar": "Pillar Four"
+   },
+   "primary": "User",
+   "secondary": "Remote Peer",
+   "description": "The user and the other party exchange encrypted messages directly inside the application interface without passing through intermediary servers.",
+   "pre": "The two parties have exchanged public keys (UC-02), and both are connected and reachable.",
+   "basic": [
+    {
+     "id": "1",
+     "text": "The user opens the secure chat window and selects a verified contact."
+    },
+    {
+     "id": "2",
+     "text": "The system establishes a direct connection with the other party's device."
+    },
+    {
+     "id": "3",
+     "text": "The two parties exchange a session key wrapped with RSA and each party verifies the other's signature."
+    },
+    {
+     "id": "4",
+     "text": "The system encrypts each outgoing message in real time with AES-256-GCM and sends it."
+    },
+    {
+     "id": "5",
+     "text": "The system decrypts incoming messages after verifying their integrity and displays them with the verification status."
+    },
+    {
+     "id": "6",
+     "text": "The system stores the conversation locally in encrypted form."
+    }
+   ],
+   "alt": [
+    {
+     "id": "2a",
+     "text": "The other party cannot be reached: the system informs the user and suggests sending an envelope over an external channel (UC-03)."
+    },
+    {
+     "id": "3a",
+     "text": "Verification of the other party's identity fails: the system ends the session and displays a warning."
+    },
+    {
+     "id": "4a",
+     "text": "The connection is lost during the session: the system saves the session state locally without exposing any unencrypted data."
+    }
+   ],
+   "post": "The session ends without any plaintext content passing over the network.",
+   "reqs": [
+    "FR-26",
+    "FR-27",
+    "FR-28",
+    "FR-29"
+   ]
+  },
+  {
+   "id": "UC-10",
+   "name": "View Audit Log",
+   "table": {
+    "n": "3-19",
+    "caption": "Specification of Use Case UC-10",
+    "section": "3.7 Detailed Use Case Specifications",
+    "sectionNo": "3.7",
+    "page": 62
+   },
+   "intro": "This case displays the local audit log, which records the security operations with their type, time and status, and allows the user to filter and export it without any confidential data.",
+   "summary": {
+    "name": "View the audit log",
+    "brief": "Reviewing the operations performed, filtering them and exporting them.",
+    "pillar": "Audit"
+   },
+   "primary": "User",
+   "secondary": "None",
+   "description": "The user reviews the chronological log of the security operations performed on their device.",
+   "pre": "The user is inside an open session in the application, and the audit database is available.",
+   "basic": [
+    {
+     "id": "1",
+     "text": "The user opens the audit log screen."
+    },
+    {
+     "id": "2",
+     "text": "The system displays the operations in chronological order (type, time, status, SHA-256 fingerprint)."
+    },
+    {
+     "id": "3",
+     "text": "The user filters the log by operation type or date."
+    },
+    {
+     "id": "4",
+     "text": "The user exports the log when needed."
+    }
+   ],
+   "alt": [
+    {
+     "id": "2a",
+     "text": "The log is empty: the system displays a message that there are no operations."
+    }
+   ],
+   "post": "Neither the displayed nor the exported log contains any confidential data.",
+   "reqs": [
+    "FR-30",
+    "FR-31"
+   ]
+  }
+ ],
+ "dfd": {
+  "symbols": {
+   "table": {
+    "n": "3-22",
+    "caption": "Symbols of the Data Flow Diagram Notation (Gane–Sarson)",
+    "section": "3.11 Data Flow Model",
+    "sectionNo": "3.11",
+    "page": 68
+   },
+   "rows": [
+    {
+     "symbol": "A rounded rectangle with an upper number band",
+     "name": "Process",
+     "meaning": "A function that transforms data, numbered with a decimal number (such as 1.0)"
+    },
+    {
+     "symbol": "An orange rectangle divided with a compartment for the identifier D",
+     "name": "Data Store",
+     "meaning": "Persistent data written by one process and read by another, such as D1 for the keys"
+    },
+    {
+     "symbol": "A light blue rectangle",
+     "name": "External Entity",
+     "meaning": "A party outside the system boundary, such as the user or the remote peer"
+    },
+    {
+     "symbol": "A light-blue rectangle with a slash in its corner",
+     "name": "Duplicate external entity",
+     "meaning": "The same external entity drawn a second time for readability, such as the remote peer in Fig. 3-4"
+    },
+    {
+     "symbol": "A solid arrow",
+     "name": "Data Flow",
+     "meaning": "The movement of data between two elements; a double-headed arrow is shown for exchange in both directions"
+    }
+   ]
+  },
+  "stores": {
+   "table": {
+    "n": "3-23",
+    "caption": "The Data Stores at Level One and Their Requirements",
+    "section": "3.11 Data Flow Model",
+    "sectionNo": "3.11",
+    "page": 68
+   },
+   "rows": [
+    {
+     "store": "D1",
+     "description": "The keys and the contact book",
+     "part": "Both parts",
+     "reqs": "FR-01 to FR-06"
+    },
+    {
+     "store": "D2",
+     "description": "User files and containers (*.alh)",
+     "part": "Part one",
+     "reqs": "FR-21 to FR-25"
+    },
+    {
+     "store": "D3",
+     "description": "The encrypted chat log",
+     "part": "Part two",
+     "reqs": "FR-26 to FR-29"
+    },
+    {
+     "store": "D4",
+     "description": "The audit log (SQLite)",
+     "part": "Both parts",
+     "reqs": "FR-30"
+    },
+    {
+     "store": "D5",
+     "description": "The settings",
+     "part": "Part two",
+     "reqs": "FR-32"
+    }
+   ]
+  }
+ },
+ "datadict": {
+  "table": {
+   "n": "3-24",
+   "caption": "Data Dictionary of the Local Database",
+   "section": "3.12 Local Database Design",
+   "sectionNo": "3.12",
+   "page": 69
+  },
+  "rows": [
+   {
+    "table": "key_pair",
+    "field": "key_id",
+    "type": "INTEGER, primary key",
+    "description": "Key-pair identifier"
+   },
+   {
+    "table": "key_pair",
+    "field": "owner_name",
+    "type": "TEXT, required",
+    "description": "Name of the key owner (FR-01)"
+   },
+   {
+    "table": "key_pair",
+    "field": "key_bits",
+    "type": "INTEGER, one of 2048, 3072 or 4096",
+    "description": "Key length (FR-01)"
+   },
+   {
+    "table": "key_pair",
+    "field": "public_key_pem",
+    "type": "TEXT, required",
+    "description": "Public key in PEM format (FR-03)"
+   },
+   {
+    "table": "key_pair",
+    "field": "private_key_pem_enc",
+    "type": "TEXT, required",
+    "description": "Private key in encrypted PKCS#8 PEM form, which carries the salt and iteration count (FR-02)"
+   },
+   {
+    "table": "key_pair",
+    "field": "fingerprint",
+    "type": "TEXT, unique, required",
+    "description": "SHA-256 fingerprint of the public key (FR-04)"
+   },
+   {
+    "table": "key_pair",
+    "field": "is_primary",
+    "type": "INTEGER (0 or 1)",
+    "description": "The user's primary key, as in Fig. 3-8"
+   },
+   {
+    "table": "key_pair",
+    "field": "created_at",
+    "type": "TEXT (ISO 8601)",
+    "description": "Creation date"
+   },
+   {
+    "table": "contact",
+    "field": "contact_id",
+    "type": "INTEGER, primary key",
+    "description": "Contact identifier"
+   },
+   {
+    "table": "contact",
+    "field": "display_name",
+    "type": "TEXT, required",
+    "description": "Contact name (FR-04)"
+   },
+   {
+    "table": "contact",
+    "field": "public_key_pem",
+    "type": "TEXT, required",
+    "description": "Imported public key (FR-04)"
+   },
+   {
+    "table": "contact",
+    "field": "key_bits",
+    "type": "INTEGER",
+    "description": "Length of the imported key"
+   },
+   {
+    "table": "contact",
+    "field": "fingerprint",
+    "type": "TEXT, unique, required",
+    "description": "SHA-256 fingerprint for manual verification (FR-04)"
+   },
+   {
+    "table": "contact",
+    "field": "verified",
+    "type": "INTEGER (0 or 1), default 0",
+    "description": "Result of the manual fingerprint check (UC-02)"
+   },
+   {
+    "table": "contact",
+    "field": "verified_at",
+    "type": "TEXT, optional",
+    "description": "Verification date, as in Fig. 3-15"
+   },
+   {
+    "table": "contact",
+    "field": "imported_at",
+    "type": "TEXT",
+    "description": "Import date"
+   },
+   {
+    "table": "conversation",
+    "field": "conversation_id",
+    "type": "INTEGER, primary key",
+    "description": "Conversation identifier"
+   },
+   {
+    "table": "conversation",
+    "field": "contact_id",
+    "type": "INTEGER, foreign key to contact, cascading delete",
+    "description": "The other party of the conversation (FR-26)"
+   },
+   {
+    "table": "conversation",
+    "field": "created_at",
+    "type": "TEXT",
+    "description": "Creation date of the conversation"
+   },
+   {
+    "table": "conversation",
+    "field": "last_message_at",
+    "type": "TEXT, optional",
+    "description": "Time of the last message, used to order the conversation list"
+   },
+   {
+    "table": "chat_message",
+    "field": "message_id",
+    "type": "TEXT, primary key",
+    "description": "Unique message identifier, used to detect replay (FR-27, Table 3-21)"
+   },
+   {
+    "table": "chat_message",
+    "field": "conversation_id",
+    "type": "INTEGER, foreign key to conversation, cascading delete",
+    "description": "The conversation the message belongs to (FR-29)"
+   },
+   {
+    "table": "chat_message",
+    "field": "direction",
+    "type": "TEXT (sent or received)",
+    "description": "Direction of the message"
+   },
+   {
+    "table": "chat_message",
+    "field": "sent_at",
+    "type": "TEXT, required",
+    "description": "Timestamp of the message (FR-27)"
+   },
+   {
+    "table": "chat_message",
+    "field": "body_ciphertext",
+    "type": "BLOB, required",
+    "description": "Message content, encrypted, with its GCM tag (FR-29)"
+   },
+   {
+    "table": "chat_message",
+    "field": "body_nonce",
+    "type": "BLOB (12 bytes)",
+    "description": "Initialisation vector of the stored encryption"
+   },
+   {
+    "table": "chat_message",
+    "field": "verification_status",
+    "type": "TEXT (verified or unverified)",
+    "description": "Sender verification status (FR-28)"
+   },
+   {
+    "table": "audit_log",
+    "field": "event_id",
+    "type": "INTEGER, primary key",
+    "description": "Event identifier"
+   },
+   {
+    "table": "audit_log",
+    "field": "occurred_at",
+    "type": "TEXT, required",
+    "description": "Date of the operation (FR-30)"
+   },
+   {
+    "table": "audit_log",
+    "field": "operation_type",
+    "type": "TEXT, required",
+    "description": "Type of the security operation (FR-30)"
+   },
+   {
+    "table": "audit_log",
+    "field": "status",
+    "type": "TEXT, required",
+    "description": "Status of the operation: success or failure (FR-30)"
+   },
+   {
+    "table": "audit_log",
+    "field": "file_sha256",
+    "type": "TEXT, optional",
+    "description": "SHA-256 fingerprint of the processed file, without its content (FR-30)"
+   },
+   {
+    "table": "setting",
+    "field": "name",
+    "type": "TEXT, primary key",
+    "description": "Setting name, such as lock_timeout (FR-32) and ui_language (FR-33)"
+   },
+   {
+    "table": "setting",
+    "field": "value",
+    "type": "TEXT, required",
+    "description": "Setting value"
+   }
+  ]
+ },
+ "figures": {
+  "1-1": {
+   "n": "1-1",
+   "caption": "The General Architecture of the Al-Haris System on Windows and Android",
+   "section": "1.5 Project Methodology",
+   "sectionNo": "1.5",
+   "page": 8,
+   "file": "figures/fig-1-1.png"
+  },
+  "2-1": {
+   "n": "2-1",
+   "caption": "The Roles of the Keys and Algorithms in the Hybrid Encryption of the Al-Haris System",
+   "section": "2.1.1.2 Algorithms & Standards Used in the System",
+   "sectionNo": "2.1.1.2",
+   "page": 19,
+   "file": "figures/fig-2-1.png"
+  },
+  "2-2": {
+   "n": "2-2",
+   "caption": "The Workflow of Sending and Receiving a Message with Hybrid Encryption",
+   "section": "2.1.2.3 Recipient Workflow",
+   "sectionNo": "2.1.2.3",
+   "page": 24,
+   "file": "figures/fig-2-2.png"
+  },
+  "2-3": {
+   "n": "2-3",
+   "caption": "The Flow of Encryption, then Embedding and Extraction",
+   "section": "2.1.3.2 The Stages of Encryption, Embedding and Extraction",
+   "sectionNo": "2.1.3.2",
+   "page": 25,
+   "file": "figures/fig-2-3.png"
+  },
+  "2-4": {
+   "n": "2-4",
+   "caption": "The Carrier Media and the Corresponding Embedding Method for Each",
+   "section": "2.1.3.3 Embedding Methods in Images, Audio, Video, Text and Files",
+   "sectionNo": "2.1.3.3",
+   "page": 27,
+   "file": "figures/fig-2-4.png"
+  },
+  "2-5": {
+   "n": "2-5",
+   "caption": "Creating the Encrypted Container and Opening It",
+   "section": "2.1.4.2 The Stages of Creating the Container and Opening It Safely (Anti Zip-Slip)",
+   "sectionNo": "2.1.4.2",
+   "page": 30,
+   "file": "figures/fig-2-5.png"
+  },
+  "2-6": {
+   "n": "2-6",
+   "caption": "The Secure Chat Workflow within a Direct Session between Two Devices",
+   "section": "2.1.5.1 The Message Workflow within the Direct Session",
+   "sectionNo": "2.1.5.1",
+   "page": 31,
+   "file": "figures/fig-2-6.png"
+  },
+  "3-1": {
+   "n": "3-1",
+   "caption": "The Use Case Diagram of the Al-Haris System",
+   "section": "3.6 Use Case Modeling",
+   "sectionNo": "3.6",
+   "page": 52,
+   "file": "figures/fig-3-1.png"
+  },
+  "3-2": {
+   "n": "3-2",
+   "caption": "The Conceptual Class Diagram of the Al-Haris System",
+   "section": "3.9 Conceptual Class Diagram",
+   "sectionNo": "3.9",
+   "page": 64,
+   "file": "figures/fig-3-2.png"
+  },
+  "3-3": {
+   "n": "3-3",
+   "caption": "The Context Diagram of the Al-Haris System (Level Zero)",
+   "section": "3.11 Data Flow Model",
+   "sectionNo": "3.11",
+   "page": 66,
+   "file": "figures/fig-3-3.png"
+  },
+  "3-4": {
+   "n": "3-4",
+   "caption": "Level One of the Data Flow Diagram, Part One (Processes 1.0 to 4.0)",
+   "section": "3.11 Data Flow Model",
+   "sectionNo": "3.11",
+   "page": 67,
+   "file": "figures/fig-3-4.png"
+  },
+  "3-5": {
+   "n": "3-5",
+   "caption": "Level One of the Data Flow Diagram, Part Two (Processes 5.0 and 6.0)",
+   "section": "3.11 Data Flow Model",
+   "sectionNo": "3.11",
+   "page": 67,
+   "file": "figures/fig-3-5.png"
+  },
+  "3-6": {
+   "n": "3-6",
+   "caption": "The Logical Model of the Local Database (SQLite)",
+   "section": "3.12 Local Database Design",
+   "sectionNo": "3.12",
+   "page": 69,
+   "file": "figures/fig-3-6.png"
+  }
+ },
+ "quotes": {
+  "usecaseDiagram": "The use-case diagram in Fig. 3-1 presents the overall picture of the system functions from the perspective of the actors, and defines the system boundary and the relationships between the cases. The diagram shows only two actors, because an actor is an entity that interacts with the system from outside it: the user, who is the primary actor for all the cases and acts as sender or recipient depending on the operation; and the remote peer, another user of the system who appears as a secondary actor in the cases of exchanging public keys (UC-02) and secure chat (UC-09). The external transport channel and the local storage are not actors: the channel is a medium through which the user carries the encrypted outputs without the system interacting with it, and the local storage is part of the system's own environment. The include relationship is used to denote mandatory shared behaviour: the cases of encrypting and decrypting a message include unlocking the private key with the password; the cases of embedding and creating a container include encrypting the payload; and the cases of extraction and opening a container include decrypting it. The diagram has been redrawn in this version to match the tables, and the cases have been arranged in it according to the include relationships in order to reduce crossing lines; it was produced by the project.",
+  "architecture": "Fig. 1-1 illustrates the general architecture of the system according to the documented design: the application runs on the device of each of the two parties A and B, on both Windows and Android, and consists of the user interface, the four engines, a cryptographic core that relies on standard libraries, and local storage for the keys, the contact book, the containers and the audit log. The outputs of the first three pillars are carried over an external channel chosen by the user, while the secure chat relies on a direct connection between the two devices with no intermediary server (FR-26). The figure was produced by the project based on Sections 1.5 and 1.4.3 and on Chapter Two.",
+  "context": "Fig. 3-3 presents the context diagram (level zero): the system as a single process, and what it exchanges with the user, the remote peer, either directly in the chat and key exchange or through any external channel the user chooses for envelopes, carrier media and containers. The channel is a medium, not a source or destination of data, so it is not drawn as an external entity. The data stores lie inside the system boundary and appear at level one.",
+  "dfd1": "Fig. 3-4 presents the first part of level one, comprising processes 1.0 to 4.0 and their two stores D1 and D2, and indicating that the processes write their events to D4, which is shown in the second part. The remote peer appears twice in this figure for readability; the slash in the corner of the entity marks it as a duplicate.",
+  "dfd2": "Fig. 3-5 presents the second part, comprising processes 5.0 (secure chat) and 6.0 (audit and settings), together with the stores D1, D3, D4 and D5.",
+  "classes": "In addition to the traceability matrix, this section presents a conceptual class diagram derived from the functional requirements in Section 3.4 and the workflows described in Chapter Two, rather than extracted from implemented code; it will be detailed in the design chapter. Fig. 3-2 comprises seven classes: KeyIdentity (FR-01–FR-06), CryptoCore (the algorithms in Table 2-1), Envelope (FR-07–FR-12), StegoEngine (FR-13–FR-20 and FR-34), Container (FR-21–FR-25), ChatSession (FR-26–FR-29), and AuditLog (FR-30–FR-31), with the dependency relationships between them. The figure was produced by the project.",
+  "database": "Each copy of the system keeps its persistent data in a single SQLite database on the device itself [18], with no central server. The tables are derived from the data stores listed in Table 3-23 and from the requirements they serve: store D1 maps to the tables key_pair and contact, store D3 to conversation and chat_message, store D4 to audit_log, and store D5 to setting. Store D2 consists of files and containers (*.alh) on the device, not database rows.",
+  "erd": "Fig. 3-6 presents the logical model of the database: the six tables and their fields, the primary key (PK), foreign keys (FK) and unique fields (UQ) of each, and the two relationships between a contact and its conversations and between a conversation and its messages.",
+  "dbNote": "The database stores no plaintext of any secret content and no unprotected key: the private key is kept in encrypted PKCS#8 PEM form with a key derived from the password (FR-02), message content is kept encrypted (FR-29), and the audit log keeps only the date, type and status of each operation and the file fingerprint (FR-30). Deleting a contact or a conversation deletes the conversations and messages that depend on it (ON DELETE CASCADE), in line with FR-05 and FR-29. The key that encrypts the stored chat content, and where that key is kept, are not specified by FR-29; they are settled in Chapter Four, as Table 3-25 shows.",
+  "chatLimit": "The direct chat requires both parties to be connected at the same time and reachable over the network, since there is no intermediary server to store messages temporarily. This is a design decision that reduces reliance on a third party, and its counterpart is presented as a constraint in Section 3.15.2."
+ }
+}

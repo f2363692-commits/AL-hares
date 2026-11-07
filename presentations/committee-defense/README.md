@@ -22,10 +22,13 @@ node serve.mjs        # then open http://localhost:5180/dist/index.html
 | H (Hide UI) | Toggle the presentation interface |
 | Space (Pause) | Pause / resume animations |
 | Esc | Close an enlarged screenshot, or exit fullscreen |
+| ↓ / ↑ | Next / previous step of the current scene |
 | Home / End | First / last slide |
 | Mouse | Drag = orbit · wheel = zoom · right-drag = pan · click = select (info panel) |
 | Labels / Flows / Grid | Layer visibility |
-| Buttons inside the scene | Scene-specific actions (tamper, step, attack, relay…) |
+| Step bar (top-left of the scene) | ⟲ Restart · ◀ Step · ▶ Play / ❚❚ Pause · Step ▶ · Inspect (real values of the current stage) |
+| Original figure | Shows the original documentation figure over the 3D redraw |
+| Buttons inside the scene | Scene-specific actions (tamper, connection mode, chunk attacks…) |
 
 ### Requirements
 Desktop or laptop with a WebGL 2 capable browser (Chrome/Edge 110+, Firefox 115+). Designed for 1920×1080 projectors; works from 1280×720 up. No network needed.
@@ -33,12 +36,12 @@ Desktop or laptop with a WebGL 2 capable browser (Chrome/Edge 110+, Firefox 115+
 ## Deliverables
 | File | Content |
 |---|---|
-| `dist/` | Built presentation (31 slides) |
-| `Speaker_Notes_AR.docx` | Arabic speaking script — one section per slide, 9 parts each |
+| `dist/` | Built presentation (43 slides), with the original documentation figures in `dist/figures/` |
+| `Speaker_Notes_AR.docx` | Arabic study and rehearsal guide — glossary, then per slide: purpose, on screen, simple idea, why, how, role, step-by-step walkthrough of the 3D scene (same order as on screen), example, limits, script, committee Q&A, transition |
 | `REQUIREMENT_TRACEABILITY.xlsx` | 47 requirements → source → test → evidence, with status |
 | `TEST_SCENARIOS.xlsx` | Test scenarios with steps, expected/actual result, Pass/Fail/Blocked, evidence |
 | `REPAIR_LOG.md` | Defects found and repairs (with before/after) |
-| `SLIDE_SOURCES.md` | Source of every slide claim |
+| `SLIDE_SOURCES.md` | Source of every slide claim, original figures with section and page |
 | `SKILLS_USED.md` | Skills actually used |
 | `docs/DOCUMENTATION_REVIEW.md` | Chapters 1–3 extracted; documentation ↔ code inconsistencies |
 | `docs/CODE_AUDIT.md` | Architecture and per-module audit |
@@ -47,6 +50,7 @@ Desktop or laptop with a WebGL 2 capable browser (Chrome/Edge 110+, Firefox 115+
 ## Rebuild
 ```powershell
 cd presentations\committee-defense
+python -X utf8 tools\extract_doc.py       # use cases, data dictionary, figures from the original DOCX → src/data/doc.json, public/figures/
 python -X utf8 tools\build_sheets.py      # spreadsheets + src/data/*.json
 python -X utf8 tools\build_evidence.py    # prototype screenshot manifest
 node build.mjs                            # dist/

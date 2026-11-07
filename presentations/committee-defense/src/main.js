@@ -1,5 +1,5 @@
 // Committee presentation shell: routing, keyboard shortcuts, scene lifecycle and controls.
-// Keys: → next · ← previous · F fullscreen · R reset camera · H hide interface · Space pause · Esc close/exit.
+// Keys: → next · ← previous · ↓/↑ next/previous step · F fullscreen · R reset camera · H hide interface · Space pause · Esc close/exit.
 import './styles.css';
 import { SLIDES } from './slides.js';
 
@@ -12,7 +12,7 @@ let handle = null;
 let token = 0;
 const toggles = {};
 // روابط مشهد البداية (أسماء فصول قديمة) إلى شرائح العرض
-const ALIAS = { envelope: 'envelope', stego: 'lsb', containers: 'container', chat: 'communication' };
+const ALIAS = { envelope: 'envelope', stego: 'stego-flow', containers: 'container', chat: 'chat', communication: 'chat', diagrams: 'usecase-diagram', solution: 'keyroles', rsa: 'oaep' };
 
 function disposeScene() {
   try {
@@ -42,7 +42,7 @@ async function show(i) {
   panel.scrollTop = 0;
   $('#progress').style.width = `${((index + 1) / SLIDES.length) * 100}%`;
   $('#counter').textContent = `${s.n} / ${SLIDES.length}`;
-  $('#hint').textContent = s.hint || 'Drag to orbit · scroll to zoom · right-drag to pan · click objects for details';
+  $('#hint').textContent = s.hint || 'Drag to orbit · scroll to zoom · right-drag to pan · ↓/↑ steps · click objects for details';
   actionsEl.innerHTML = (s.actions || []).map((a, k) => `<button data-a="${k}" ${a.toggle ? 'aria-pressed="false"' : ''}>${a.label}</button>`).join('');
   try {
     const h = await s.scene(stageEl);
@@ -93,6 +93,8 @@ document.addEventListener('keydown', (e) => {
   if (e.target.closest('input, textarea, select')) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+  else if (e.key === 'ArrowDown' && globalThis.__alharisSteps) { e.preventDefault(); globalThis.__alharisSteps.next(); }
+  else if (e.key === 'ArrowUp' && globalThis.__alharisSteps) { e.preventDefault(); globalThis.__alharisSteps.prev(); }
   else if (e.key === 'f' || e.key === 'F') fullscreen();
   else if (e.key === 'r' || e.key === 'R') resetCamera();
   else if (e.key === 'h' || e.key === 'H') toggleUI();
