@@ -38,6 +38,7 @@ Desktop or laptop with a WebGL 2 capable browser (Chrome/Edge 110+, Firefox 115+
 |---|---|
 | `dist/` | Built presentation (43 slides), with the original documentation figures in `dist/figures/` |
 | `Speaker_Notes_AR.docx` | Arabic study and rehearsal guide — glossary, then per slide: purpose, on screen, simple idea, why, how, role, step-by-step walkthrough of the 3D scene (same order as on screen), example, limits, script, committee Q&A, transition |
+| `Opening_Cues_AR.docx` / `.pdf` | Three-page Arabic cue sheet for the defense: memorised opening and closing, key numbers, one sentence per slide, recovery phrases (`python -X utf8 tools\build_opening_cues.py`) |
 | `REQUIREMENT_TRACEABILITY.xlsx` | 47 requirements → source → test → evidence, with status |
 | `TEST_SCENARIOS.xlsx` | Test scenarios with steps, expected/actual result, Pass/Fail/Blocked, evidence |
 | `REPAIR_LOG.md` | Defects found and repairs (with before/after) |
