@@ -39,10 +39,10 @@ export function heroScene(el) {
 
   // الركائز الأربع
   const pillars = [
-    { t: 'Cryptography · ALHARIS1. envelopes', id: 'envelope', c: COLORS.aad },
-    { t: 'Steganography', id: 'stego', c: COLORS.nonce },
-    { t: 'Secure containers *.alh', id: 'containers', c: COLORS.cipher },
-    { t: 'Secure communication', id: 'chat', c: COLORS.tag },
+    { t: 'التشفير · ظروف ALHARIS1.', id: 'envelope', c: COLORS.aad },
+    { t: 'الإخفاء', id: 'stego', c: COLORS.nonce },
+    { t: 'الحاويات الآمنة *.alh', id: 'containers', c: COLORS.cipher },
+    { t: 'الاتصال الآمن', id: 'chat', c: COLORS.tag },
   ];
   pillars.forEach((p, i) => {
     const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
@@ -67,7 +67,7 @@ export function heroScene(el) {
   const base = new THREE.Mesh(new THREE.CylinderGeometry(8.4, 8.6, 0.25, 64), mat(0x0f2c33, { roughness: 0.9 }));
   base.position.y = -2.3;
   s.scene.add(base);
-  const baseLabel = s.label('Local SQLite: keys · contacts · audit log · settings', '');
+  const baseLabel = s.label('SQLite محلي: المفاتيح · جهات الاتصال · سجل التدقيق · الإعدادات', '');
   baseLabel.position.set(0, -2.1, 8.6);
   s.scene.add(baseLabel);
 

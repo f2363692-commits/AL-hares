@@ -10,6 +10,7 @@ Every claim in the presentation and in `Speaker_Notes_AR.docx` belongs to one of
 | **LIB** | Library source and documentation | iroh 1.4.1 (`README.md`, `src/lib.rs`, `src/endpoint/presets.rs`, `src/address_lookup/pkarr.rs`); rsa 0.9.10 (`src/pss.rs`) |
 | **TEST** | Test evidence | `evidence/**` (logs, screenshots, `run_results.json`), `TEST_SCENARIOS.xlsx` |
 | **STD** | Standards cited by the documentation | [2] FIPS 197 · [3] NIST SP 800-38D · [4] RFC 8017 · [5] NIST SP 800-132 · [19] FIPS 180-4 · [29] Gane–Sarson |
+| **AR** | Arabic translation of DOC | `tools/doc_ar.py` → `src/data/doc_ar.json`: every use case, step, alternative, data-dictionary row, DFD symbol and store, figure caption and quoted paragraph is keyed to its original item; the build fails if one is missing. Slides show the translation with the source table and page |
 | **LIVE** | Values computed in the browser while presenting | `src/lib/*` (educational AES, GCM, SHA-256, OAEP/PSS encodings; Al-Haris format re-implementation), each checked against WebCrypto or the standard's test vector |
 
 ## Original figures shown and redrawn (no undocumented element added)

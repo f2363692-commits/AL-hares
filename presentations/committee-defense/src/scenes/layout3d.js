@@ -30,10 +30,10 @@ export function layoutScene(el) {
       m.position.set(x + w / 2, 0, 0);
       xs.push([x, x + w]);
       group.add(m);
-      const l = s.label(`${f.name} · ${f.end - f.start}B`, 'mono' + (i === bad ? ' bad' : ''));
+      const l = s.label(`${f.name} · ${f.end - f.start} بايت`, 'mono' + (i === bad ? ' bad' : ''));
       l.position.set(0, [1.15, -1.15, 1.8, -1.8][i % 4], 0);
       m.add(l);
-      s.onClick(m, () => s.readout(`<b>${f.name}</b> — ${f.end - f.start} bytes, offset ${f.start}..${f.end - 1}<br>${f.info ?? ''}`));
+      s.onClick(m, () => s.readout(`<b>${f.name}</b> — ${f.end - f.start} بايت، الموضع ${f.start}..${f.end - 1}<br>${f.info ?? ''}`));
       x += w + gap;
     });
     ranges.forEach((r, k) => {

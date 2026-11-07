@@ -18,7 +18,7 @@ export function bitPlaneScene(el) {
   s.scene.add(mesh);
   const labels = [];
   for (let b = 0; b < 8; b++) {
-    const l = s.label(b === 7 ? 'MSB (128)' : b === 0 ? 'LSB (1) ← Al-Haris writes here' : `bit ${b} (${2 ** b})`, b === 0 ? 'key' : '');
+    const l = s.label(b === 7 ? 'MSB (128)' : b === 0 ? 'LSB (1) ← هنا يكتب الحارس' : `البت ${b} (${2 ** b})`, b === 0 ? 'key' : '');
     s.scene.add(l);
     labels.push(l);
   }
@@ -70,7 +70,7 @@ export function bitPlaneScene(el) {
     g.putImageData(img, 0, 0);
     tex.needsUpdate = true;
     mesh.instanceColor.needsUpdate = true;
-    s.readout(after ? `<b>24×24 window, channel ${'RGB'[ch]}</b><br>Bits changed: <b>${flips}</b> of ${S * S * 8}, all in the LSB plane. The upper planes that carry the image structure are untouched.` : `<b>Before embedding</b><br>The upper planes carry the image structure; the LSB plane already looks like noise.`);
+    s.readout(after ? `<b>نافذة 24×24، القناة ${'RGB'[ch]}</b><br>البتات المتغيرة: <b>${flips}</b> من ${S * S * 8}، وكلها في مستوى LSB. المستويات العليا التي تحمل شكل الصورة لم تُلمس.` : `<b>قبل التضمين</b><br>المستويات العليا تحمل شكل الصورة، ومستوى LSB يبدو ضجيجًا أصلًا.`);
   }
   layout();
   return {

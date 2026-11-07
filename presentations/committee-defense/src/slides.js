@@ -1,6 +1,6 @@
-// The 43 committee slides. Each slide: html (left panel), scene (3D right panel), optional actions.
-// Slides 9–17 (models), 19–33 (algorithms) and 34–35 (network) live in ./slides/.
-// Every factual claim is traceable in SLIDE_SOURCES.md (documentation §, source file, or evidence log).
+// شرائح العرض الثلاث والأربعون. لكل شريحة: html (اللوحة)، وscene (المشهد ثلاثي الأبعاد)، وإجراءات اختيارية.
+// الشرائح 9–17 (النماذج) و19–33 (الخوارزميات) و34–35 (الشبكة) في المجلد ./slides/.
+// مصدر كل معلومة في SLIDE_SOURCES.md (قسم التوثيق، أو ملف الكود، أو سجل الدليل).
 import META from './slides.meta.json';
 import REQ from './data/requirements.json';
 import SCN from './data/scenarios.json';
@@ -8,100 +8,101 @@ import EVID from './data/evidence.json';
 import { COLORS } from './lib/stage.js';
 import { heroScene } from './scenes/hero.js';
 import { ambientScene, gapMatrixScene, barsScene, threatScene } from './scenes/extra.js';
-import { pill, list, src, table } from './slides/common.js';
+import { pill, list, src, table, STATUS_AR } from './slides/common.js';
 import MODELS from './slides/models.js';
 import ALGORITHMS from './slides/algorithms.js';
 import NETWORK from './slides/network.js';
 
 const scen = (id) => SCN.scenarios.find((s) => s.id === id);
+const st = (id) => STATUS_AR[scen(id).status] ?? scen(id).status;
 
 const S = {};
 
-// ---------------------------------------------------------------- Title
+// ---------------------------------------------------------------- العنوان
 S.title = {
   html: () => `<div class="title-block">
-    <p class="eyebrow">Graduation Project Defense · Cybersecurity</p>
-    <h1>Al-Haris</h1>
-    <p class="subtitle">A Serverless Security System for Encrypted Messaging, Steganography and File Protection</p>
-    <p class="meta-line">Windows 10/11 (x64) and Android 10+ · one shared Rust security core · Flutter interface</p>
+    <p class="eyebrow">مناقشة مشروع التخرج · الأمن السيبراني</p>
+    <h1>الحارس</h1>
+    <p class="subtitle">نظام أمني بلا خوادم للتراسل المشفّر وإخفاء البيانات وحماية الملفات</p>
+    <p class="meta-line">Windows 10/11 (x64) وAndroid 10 فما فوق · نواة أمنية واحدة مشتركة بلغة Rust · واجهة Flutter</p>
     <div class="kpis">
-      <div><b>4</b><span>security pillars</span></div>
-      <div><b>47</b><span>requirements traced (34 FR + 13 NFR)</span></div>
-      <div><b>153</b><span>core tests passed</span></div>
-      <div><b>75</b><span>real Windows UI screenshots</span></div>
+      <div><b>4</b><span>ركائز أمنية</span></div>
+      <div><b>47</b><span>متطلبًا متتبّعًا (34 وظيفيًا + 13 غير وظيفي)</span></div>
+      <div><b>153</b><span>اختبارًا للنواة نجحت</span></div>
+      <div><b>75</b><span>لقطة حقيقية من واجهة Windows</span></div>
     </div></div>`,
-  scene: (el) => ambientScene(el, { title: 'الحارس · Al-Haris' }),
+  scene: (el) => ambientScene(el, { title: 'الحارس' }),
 };
 
-// ---------------------------------------------------------------- Introduction
+// ---------------------------------------------------------------- المقدمة
 S.introduction = {
-  html: () => `<p class="lead">Al-Haris protects data <b>in transit</b>, <b>hidden in media</b> and <b>at rest</b>, using standard algorithms executed locally on the user's device.</p>
-    ${table(['Pillar', 'What it produces', 'Core algorithms'], [
-      ['1 · Messaging', 'Portable signed envelope <code>ALHARIS1.</code> for any channel', 'AES-256-GCM · RSA-OAEP · RSA-PSS'],
-      ['2 · Steganography', 'Encrypted payload hidden in PNG, WAV, AVI, text, polyglot', 'AES-256-GCM, then LSB / Zero-Width / append'],
-      ['3 · Containers', 'Encrypted <code>*.alh</code> file/folder archive up to 5 GiB', 'PBKDF2 or RSA-OAEP · AES-256-GCM · tar.gz'],
-      ['4 · Chat', 'Direct encrypted session between two devices', 'RSA-OAEP handshake · AES-GCM + RSA-PSS per message'],
+  html: () => `<p class="lead">يحمي الحارس البيانات <b>أثناء النقل</b>، و<b>مخفية في الوسائط</b>، و<b>محفوظة على الجهاز</b>، بخوارزميات قياسية تُنفَّذ محليًا على جهاز المستخدم.</p>
+    ${table(['الركيزة', 'ما تنتجه', 'الخوارزميات الأساسية'], [
+      ['1 · الرسائل', 'ظرف نصي موقّع <code>ALHARIS1.</code> يُنقل عبر أي قناة', 'AES-256-GCM · RSA-OAEP · RSA-PSS'],
+      ['2 · الإخفاء', 'حمولة مشفرة مخفية في PNG أو WAV أو AVI أو نص أو Polyglot', 'AES-256-GCM، ثم LSB / محارف عديمة العرض / إلحاق'],
+      ['3 · الحاويات', 'أرشيف <code>*.alh</code> مشفر لملف أو مجلد حتى 5 جيجابايت', 'PBKDF2 أو RSA-OAEP · AES-256-GCM · tar.gz'],
+      ['4 · المحادثة', 'جلسة مشفرة مباشرة بين جهازين', 'مصافحة RSA-OAEP · AES-GCM + RSA-PSS لكل رسالة'],
     ])}
-    <p>Contribution: <b>engineering integration</b> of NIST/IETF primitives into one tool — no new cryptographic algorithm is claimed.</p>
-    ${src('Documentation §1.1, §1.3, §2.1; Table 1-1')}`,
+    <p>المساهمة: <b>التكامل الهندسي</b> لخوارزميات NIST وIETF القياسية في أداة واحدة — دون ادعاء أي خوارزمية تشفير جديدة.</p>
+    ${src('التوثيق: الأقسام 1.1 و1.3 و2.1؛ الجدول 1-1')}`,
   scene: (el) => heroScene(el),
-  hint: 'Drag to orbit · click a pillar column for its slide',
+  hint: 'اسحب للتدوير · انقر عمود ركيزة لفتح شريحتها',
 };
 
-// ---------------------------------------------------------------- Problem
+// ---------------------------------------------------------------- المشكلة
 S.problem = {
   html: () => `<ol class="cards">
-      <li><b>Identity-bound messaging.</b> Encrypted messengers protect content but may bind use to a registered identity; Signal requires a phone number able to receive SMS or a call.</li>
-      <li><b>Visible encrypted communication.</b> Ciphertext hides <i>what</i> is said, not <i>that</i> something secret is being exchanged.</li>
-      <li><b>Fragile standalone steganography.</b> Sequential LSB data can be recovered by collecting the least significant bits when it is not encrypted.</li>
-      <li><b>Fragmented tools, exposed files at rest.</b> GnuPG, OpenStego and Cryptomator each cover one function; received files stay exposed on the device.</li>
-    </ol>${src('Documentation §1.2 (refs [6]–[14])')}`,
+      <li><b>مراسلة مرتبطة بالهوية.</b> تطبيقات المراسلة المشفرة تحمي المحتوى، لكنها قد تربط الاستخدام بهوية مسجلة؛ فـ Signal يتطلب رقم هاتف يستقبل رسالة أو مكالمة.</li>
+      <li><b>اتصال مشفر ظاهر.</b> النص المشفر يخفي <i>ماذا</i> يُقال، لا <i>أن</i> هناك شيئًا سريًا يُتبادل.</li>
+      <li><b>إخفاء منفرد هش.</b> بيانات LSB المتتابعة يمكن استعادتها بجمع البتات الأقل أهمية إن لم تكن مشفرة.</li>
+      <li><b>أدوات متفرقة وملفات مكشوفة على الجهاز.</b> GnuPG وOpenStego وCryptomator يغطي كل منها وظيفة واحدة؛ والملفات المستلمة تبقى مكشوفة على الجهاز.</li>
+    </ol>${src('التوثيق: القسم 1.2 (المراجع [6]–[14])')}`,
   scene: (el) => ambientScene(el),
 };
 
-// ---------------------------------------------------------------- Motivation
+// ---------------------------------------------------------------- الدوافع
 S.motivation = {
   html: () => `${list([
-      '<b>Data sovereignty</b> — keys and plaintext never leave the device; no account, phone number or e-mail registration.',
-      '<b>Defense in depth</b> — steganography lowers visibility; authenticated encryption keeps content unreadable and tamper-evident even if the carrier is discovered.',
-      '<b>Channel freedom</b> — envelopes, media and containers travel over e-mail, chat apps or USB, between Windows and Android.',
-      '<b>Authenticity</b> — GCM detects modification; RSA-PSS ties the message to the sender\'s key (with fingerprint verification).',
-      '<b>One toolset</b> — messaging, hiding, containers and chat in a single application.',
-    ])}${src('Documentation §1.2.1')}`,
+      '<b>سيادة البيانات</b> — المفاتيح والنص الصريح لا يغادران الجهاز؛ ولا حساب ولا رقم هاتف ولا تسجيل ببريد إلكتروني.',
+      '<b>الدفاع المتعدد الطبقات</b> — الإخفاء يقلل الظهور، والتشفير المصادَق يبقي المحتوى غير مقروء ومكشوف العبث حتى لو اكتُشف الحامل.',
+      '<b>حرية القناة</b> — الظروف والوسائط والحاويات تنتقل بالبريد أو تطبيقات المحادثة أو USB، بين Windows وAndroid.',
+      '<b>الأصالة</b> — GCM يكشف التعديل، وRSA-PSS يربط الرسالة بمفتاح المرسل (مع التحقق من البصمة).',
+      '<b>أداة واحدة</b> — الرسائل والإخفاء والحاويات والمحادثة في تطبيق واحد.',
+    ])}${src('التوثيق: القسم 1.2.1')}`,
   scene: (el) => ambientScene(el),
 };
 
-// ---------------------------------------------------------------- Objectives
+// ---------------------------------------------------------------- الأهداف
 S.objectives = {
-  html: () => `<p class="lead"><b>Main objective:</b> an integrated cross-platform (Windows/Android) platform for encrypted messaging, steganography and local file protection, with all cryptography executed locally per NIST and IETF standards.</p>
-    ${table(['#', 'Specific objective', 'Status in the implementation'], [
-      ['O1', 'Hybrid-encrypted, signed <code>ALHARIS1.</code> envelopes', pill('Implemented and tested')],
-      ['O2', 'Mandatory pre-encryption before PNG/WAV/AVI/Zero-Width/polyglot hiding', pill('Implemented and tested')],
-      ['O3', 'Encrypted <code>*.alh</code> containers with Anti Zip-Slip', pill('Implemented and tested')],
-      ['O4', 'Secure in-app chat without third-party storage servers', SCN.scenarios.find((s) => s.id === 'TS-CM-04').status === 'Pass' ? pill('Implemented and tested') : pill('Implemented')],
-    ])}${src('Documentation §1.3; status from REQUIREMENT_TRACEABILITY.xlsx')}`,
+  html: () => `<p class="lead"><b>الهدف الرئيس:</b> منصة متكاملة على Windows وAndroid للتراسل المشفر وإخفاء البيانات وحماية الملفات المحلية، تُنفَّذ فيها كل عمليات التشفير محليًا وفق معايير NIST وIETF.</p>
+    ${table(['#', 'الهدف الفرعي', 'الحالة في التنفيذ'], [
+      ['O1', 'ظروف <code>ALHARIS1.</code> بتشفير هجين وتوقيع', pill('Implemented and tested')],
+      ['O2', 'تشفير إلزامي قبل الإخفاء في PNG وWAV وAVI والمحارف عديمة العرض وPolyglot', pill('Implemented and tested')],
+      ['O3', 'حاويات <code>*.alh</code> مشفرة مع Anti Zip-Slip', pill('Implemented and tested')],
+      ['O4', 'محادثة آمنة داخل التطبيق دون خوادم تخزين وسيطة', SCN.scenarios.find((s) => s.id === 'TS-CM-04').status === 'Pass' ? pill('Implemented and tested') : pill('Implemented')],
+    ])}${src('التوثيق: القسم 1.3؛ الحالة من REQUIREMENT_TRACEABILITY.xlsx')}`,
   scene: (el) => ambientScene(el),
 };
 
-// ---------------------------------------------------------------- Related work
+// ---------------------------------------------------------------- الدراسات السابقة
 S.related = {
-  html: () => `${table(['Work', 'Contribution', 'Limitation noted'], [
-      ['Tiwari & Gangurde 2020 [10]', 'AES-256 + LSB with Fisher-Yates pixel locator; PSNR 44.57–48.35 dB', 'Images only; no AES mode or integrity stated'],
-      ['AlSabhany et al. 2020 [9]', 'Systematic review of 134 audio-stego papers', 'Review, no tool'],
-      ['Kunhoth et al. 2023 [8]', 'Survey of raw/compressed video steganography', 'Review, no tool'],
-      ['Bayesh et al. 2026 [11]', 'Chaotic AES-128 + ElGamal + LSB in QR codes', 'Modified (non-standard) AES; no signature'],
-      ['Joshi & Bhand 2026 [21]', 'Fuzzy adaptive LSB, Argon2id + AES-256-GCM', 'Pre-print; images only'],
-      ['Signal [6][24]', 'E2E messaging, X3DH/PQXDH, Double Ratchet', 'Phone number; no stego or containers'],
-      ['Cryptomator [14][26]', 'Client-side AES-GCM vaults for cloud storage', 'Not for local protection; not stego'],
-      ['OpenStego [13]', 'RandomLSB + password AES', 'No public-key crypto, no signature, no audio'],
-      ['GnuPG [12]', 'Public-key encryption and signatures', 'No steganography'],
-    ])}${src('Documentation §2.2.1–2.2.3, Table 2-3')}`,
+  html: () => `${table(['العمل', 'الإسهام', 'القصور الملحوظ'], [
+      ['Tiwari وGangurde 2020 [10]', 'AES-256 مع LSB ومحدد مواقع البكسلات Fisher-Yates؛ PSNR بين 44.57 و48.35 ديسيبل', 'للصور فقط؛ لا يُذكر نمط AES ولا آلية السلامة'],
+      ['AlSabhany وآخرون 2020 [9]', 'مراجعة منهجية لـ 134 بحثًا في الإخفاء الصوتي', 'مراجعة بلا أداة'],
+      ['Kunhoth وآخرون 2023 [8]', 'مسح لإخفاء الفيديو الخام والمضغوط', 'مراجعة بلا أداة'],
+      ['Bayesh وآخرون 2026 [11]', 'AES-128 فوضوي + ElGamal + LSB في رموز QR', 'AES معدّل (غير قياسي)؛ بلا توقيع'],
+      ['Joshi وBhand 2026 [21]', 'LSB تكيفي ضبابي، Argon2id + AES-256-GCM', 'نسخة أولية؛ للصور فقط'],
+      ['Signal [6][24]', 'مراسلة طرف لطرف، X3DH/PQXDH، Double Ratchet', 'رقم هاتف؛ لا إخفاء ولا حاويات'],
+      ['Cryptomator [14][26]', 'خزائن AES-GCM من جهة العميل للتخزين السحابي', 'ليس للحماية المحلية؛ لا إخفاء'],
+      ['OpenStego [13]', 'RandomLSB مع AES بكلمة مرور', 'لا مفتاح عام ولا توقيع ولا صوت'],
+      ['GnuPG [12]', 'تشفير بالمفتاح العام وتوقيعات', 'لا إخفاء'],
+    ])}${src('التوثيق: الأقسام 2.2.1–2.2.3، الجدول 2-3')}`,
   scene: (el) => ambientScene(el),
 };
 
-// ---------------------------------------------------------------- Research gap
-const GAP_ROWS = ['Signal', 'Cryptomator', 'OpenStego', 'GnuPG', 'Al-Haris'];
-const GAP_COLS = ['Portable envelope', 'Image stego', 'Audio/video stego', 'Text stego', 'Local containers', 'Signature + PKE', 'In-app chat'];
+// ---------------------------------------------------------------- الفجوة البحثية
+const GAP_ROWS = ['Signal', 'Cryptomator', 'OpenStego', 'GnuPG', 'الحارس'];
+const GAP_COLS = ['ظرف قابل للنقل', 'إخفاء في الصور', 'إخفاء صوتي/مرئي', 'إخفاء في النص', 'حاويات محلية', 'توقيع + مفتاح عام', 'محادثة داخلية'];
 const GAP_CELLS = [
   [0, 0, 0, 0, 0, 2, 2],
   [0, 0, 0, 0, 1, 0, 0],
@@ -110,116 +111,154 @@ const GAP_CELLS = [
   [2, 2, 2, 2, 2, 2, 2],
 ];
 S.gap = {
-  html: () => `<p class="lead">No reviewed tool combines <b>(1)</b> public-key encryption with digital signatures, <b>(2)</b> pre-encrypted steganography in more than one medium, and <b>(3)</b> local encrypted containers.</p>
-    ${list(['Steganography works rarely state an integrity mechanism or a signature.', 'Several rely on non-standard or unstated AES configurations.', 'Functions are spread across separate tools, which invites usage errors.'])}
-    <p class="note">Cells for other tools show only what their official sources establish ("not stated" is not "absent"). The Al-Haris row reflects the <b>implemented and tested</b> state in this review.</p>
-    ${src('Documentation §2.2.4–2.2.5, Table 2-4')}`,
+  html: () => `<p class="lead">لا توجد أداة مراجَعة تجمع <b>(1)</b> التشفير بالمفتاح العام مع التوقيع الرقمي، و<b>(2)</b> الإخفاء بعد التشفير في أكثر من وسيط، و<b>(3)</b> الحاويات المحلية المشفرة.</p>
+    ${list(['أعمال الإخفاء نادرًا ما تذكر آلية للسلامة أو توقيعًا.', 'بعضها يعتمد إعدادات AES غير قياسية أو غير مذكورة.', 'الوظائف متفرقة بين أدوات منفصلة، وهذا يسبب أخطاء في الاستخدام.'])}
+    <p class="note">خلايا الأدوات الأخرى تعرض ما تثبته مصادرها الرسمية فقط («غير مذكور» لا يعني «غير موجود»). وصف الحارس يعكس الحالة <b>المنفذة والمختبرة</b> في هذه المراجعة.</p>
+    ${src('التوثيق: الأقسام 2.2.4–2.2.5، الجدول 2-4')}`,
   scene: (el) => gapMatrixScene(el, GAP_ROWS, GAP_COLS, GAP_CELLS),
 };
 
-// ---------------------------------------------------------------- Requirements
+// ---------------------------------------------------------------- المتطلبات
+// ملاحظات المتطلبات غير المكتملة، بالعربية، مربوطة بمعرّف المتطلب في ملف التتبع
+const REQ_NOTE_AR = {
+  'FR-06': 'المسح غير متاح على Windows (لا كاميرا)؛ ومسح Android لم تمر عليه الأتمتة',
+  'FR-25': 'غير متاح على Android؛ ولم يُختبر في هذه المراجعة',
+  'FR-26': 'الرجوع إلى مُرحّل n0 يخالف صياغة «بلا وسطاء»؛ والمُرحّل لا يرى إلا حزم QUIC مشفرة',
+  'FR-28': 'منفذ؛ والاختبار الكامل بين جهازين محجوب',
+  'FR-33': 'الواجهة عربية فقط؛ المهمة 10.10 في الخطة اختيارية ومفتوحة',
+  'NFR-04': 'فحص ثابت فقط؛ لم يُقس ML Kit (مسح QR على Android)؛ ولا التقاط لحركة الشبكة',
+  'NFR-05': 'PBKDF2 أسرع من الحد الأدنى؛ وAndroid لم يُقس',
+  'NFR-09': 'متطابق بحكم البناء؛ والمصفوفة اليدوية فارغة',
+  'NFR-12': 'لم يُجرَ تشغيل مع فصل الشبكة فعليًا في هذه المراجعة',
+  'NFR-13': 'Windows 11 ومحاكي Android 16 فقط في هذه المراجعة',
+};
 S.requirements = {
   html: () => {
     const c = REQ.counts;
-    const mods = [['Keys', 'FR-0[1-6]'], ['Messaging', 'FR-(0[7-9]|1[0-2])'], ['Stego', 'FR-(1[3-9]|20|34)'], ['Containers', 'FR-2[1-5]'], ['Chat', 'FR-2[6-9]'], ['Audit', 'FR-3[0-3]'], ['NFR', 'NFR-']];
-    return `<p class="lead">34 functional (FR-01…FR-34) and 13 non-functional requirements (NFR-01…NFR-13), prioritised with MoSCoW.</p>
-    ${table(['Classification (this review)', 'Count'], Object.entries(c).map(([k, v]) => [pill(k), v]))}
-    <p class="note">"Implemented and tested" requires a linked scenario that was executed and passed; code existence alone counts as "Implemented".</p>
-    ${table(['Not fully satisfied', 'Why'], REQ.requirements.filter((r) => r.status !== 'Implemented and tested').map((r) => [`<b>${r.id}</b> ${r.name}`, r.notes || r.status]))}
-    ${src('REQUIREMENT_TRACEABILITY.xlsx (47 rows) · Documentation Tables 3-2 … 3-8')}`;
+    return `<p class="lead">34 متطلبًا وظيفيًا (FR-01…FR-34) و13 متطلبًا غير وظيفي (NFR-01…NFR-13)، مرتبة بأولويات MoSCoW.</p>
+    ${table(['التصنيف (هذه المراجعة)', 'العدد'], Object.entries(c).map(([k, v]) => [pill(k), v]))}
+    <p class="note">«منفّذ ومختبر» يتطلب سيناريو مرتبطًا نُفّذ ونجح؛ ووجود الكود وحده يعطي «منفّذ».</p>
+    ${table(['غير مكتمل', 'السبب'], REQ.requirements.filter((r) => r.status !== 'Implemented and tested').map((r) => [`<b>${r.id}</b> ${pill(r.status)}`, REQ_NOTE_AR[r.id] ?? STATUS_AR[r.status]]))}
+    ${src('REQUIREMENT_TRACEABILITY.xlsx (47 صفًا) · التوثيق: الجداول 3-2 … 3-8')}`;
   },
   scene: (el) => {
-    const groups = [['Keys', /^FR-0[1-6]$/], ['Messaging', /^FR-(0[7-9]|1[0-2])$/], ['Stego', /^FR-(1[3-9]|20|34)$/], ['Containers', /^FR-2[1-5]$/], ['Chat', /^FR-2[6-9]$/], ['Audit', /^FR-3[0-3]$/], ['NFR', /^NFR-/]];
+    const groups = [['المفاتيح', /^FR-0[1-6]$/], ['الرسائل', /^FR-(0[7-9]|1[0-2])$/], ['الإخفاء', /^FR-(1[3-9]|20|34)$/], ['الحاويات', /^FR-2[1-5]$/], ['المحادثة', /^FR-2[6-9]$/], ['السجل', /^FR-3[0-3]$/], ['غير الوظيفية', /^NFR-/]];
     const col = { 'Implemented and tested': COLORS.tag, Implemented: COLORS.aad, 'Partially implemented': COLORS.key, 'Documented but not implemented': COLORS.fail, 'Not verified': COLORS.nonce };
     return barsScene(el, groups.map(([g, re]) => {
       const rs = REQ.requirements.filter((r) => re.test(r.id));
-      return { group: g, parts: Object.keys(col).map((k) => ({ label: k, value: rs.filter((r) => r.status === k).length, color: col[k] })) };
+      return { group: g, parts: Object.keys(col).map((k) => ({ label: STATUS_AR[k], value: rs.filter((r) => r.status === k).length, color: col[k] })) };
     }), { scale: 0.55 });
   },
 };
 
-// ---------------------------------------------------------------- Methodology
+// ---------------------------------------------------------------- المنهجية
 S.methodology = {
-  html: () => `<p class="lead">Iterative and incremental development (§1.5.1): analysis → architectural design → implementation → testing, with feedback from tests to requirements.</p>
-    ${table(['Executed phase (PLAN.md)', 'Outcome'], [
-      ['0–1', 'Toolchain, three-layer skeleton, crypto core, SQLite, session lock'],
-      ['2–3', 'Keys and contacts; ALHARIS1. envelopes'],
-      ['4–5', 'Sealed blobs, containers with Anti Zip-Slip; steganography engine + metrics'],
-      ['6–7', 'Chat protocol over iroh; audit, settings, QR'],
-      ['8–9', 'AVI, delete originals; NFR test suite, compatibility matrix template, release builds'],
-      ['10', 'Gap closure against documentation v12 (9 tasks)'],
-      ['11', 'Streaming containers up to 5 GiB with STREAM chunks'],
+  html: () => `<p class="lead">التطوير التكراري التزايدي (القسم 1.5.1): تحليل ← تصميم معماري ← تنفيذ ← اختبار، مع تغذية راجعة من الاختبارات إلى المتطلبات.</p>
+    ${table(['المرحلة المنفذة (PLAN.md)', 'الناتج'], [
+      ['0–1', 'أدوات البناء، وهيكل الطبقات الثلاث، والنواة التشفيرية، وSQLite، وقفل الجلسة'],
+      ['2–3', 'المفاتيح وجهات الاتصال؛ وظروف ALHARIS1.'],
+      ['4–5', 'الكتل المختومة، والحاويات مع Anti Zip-Slip؛ ومحرك الإخفاء والمقاييس'],
+      ['6–7', 'بروتوكول المحادثة فوق iroh؛ والسجل والإعدادات وQR'],
+      ['8–9', 'AVI وحذف الأصول؛ واختبارات المتطلبات غير الوظيفية، وقالب مصفوفة التوافق، والبناء النهائي'],
+      ['10', 'سد الفجوات مع التوثيق v12 (9 مهام)'],
+      ['11', 'الحاويات بالتدفق حتى 5 جيجابايت بمقاطع STREAM'],
     ])}
-    <p class="note">Each task: implement → <code>cargo test</code> / <code>clippy</code> / <code>flutter analyze</code> → commit. One open optional task: bilingual UI (10.10).</p>
-    ${src('PLAN.md · git history (phase-0.1 … phase-11.4)')}`,
+    <p class="note">كل مهمة: تنفيذ ← <code>cargo test</code> / <code>clippy</code> / <code>flutter analyze</code> ← حفظ في git. وتبقى مهمة اختيارية واحدة مفتوحة: الواجهة ثنائية اللغة (10.10).</p>
+    ${src('PLAN.md · سجل git (phase-0.1 … phase-11.4)')}`,
   scene: (el) => ambientScene(el),
 };
 
-// ---------------------------------------------------------------- Threats
+// ---------------------------------------------------------------- التهديدات
 const THREATS = [
-  { name: 'Envelope tampering', attack: 'Flip any byte of an ALHARIS1. envelope', control: 'RSA-PSS over all bytes, then GCM tag', result: 'Rejected in 100% of byte positions; no content shown', evidence: 'nfr03_every_byte_of_envelope · TS-CR-04, TS-CR-07' },
-  { name: 'Replay', attack: 'Re-send a captured chat frame', control: 'Unique id + timestamp (±5 min) inside the signed ciphertext', result: '"إعادة إرسال مرفوضة"', evidence: 'chat.rs tests · TS-CM-01' },
-  { name: 'Zip-Slip', attack: 'Archive entry ../../Windows/x or a symlink', control: 'Validation pass before any write; temp folder + move', result: 'UnsafePath, nothing written', evidence: 'container.rs tests · TS-CO-06' },
-  { name: 'Chunk reordering', attack: 'Swap, drop, truncate or append container chunks', control: 'STREAM nonce (counter + last flag) + header AAD', result: 'GCM failure at the affected chunk', evidence: 'sealed.rs tests · TS-CO-07' },
-  { name: 'Password guessing', attack: 'Offline brute force of a stolen container', control: 'PBKDF2 100k + random salt per file', result: 'Cost multiplied per guess; strength still depends on the password', evidence: 'TS-CR-11 (limitation: 0.015 s per derivation)' },
-  { name: 'Impersonation', attack: 'Send an envelope or hello with a forged identity', control: 'Contact fingerprints + PSS; unknown sender rejected', result: '"مرسل غير معروف" / CHAT_REJECT', evidence: 'TS-CR-09, TS-CM-04' },
-  { name: 'Downgrade', attack: 'Lower iterations in a container header', control: 'Header in AAD; iterations limited to [10k, 10M]', result: 'Integrity / InvalidFormat', evidence: 'sealed.rs' },
-  { name: 'Steganalysis', attack: 'Statistical detection of LSB', control: 'Encryption before embedding (content stays unreadable)', result: 'Existence may be detected — not claimed otherwise', evidence: 'Documentation Table 3-21 residual limit' },
+  { name: 'العبث بالظرف', attack: 'قلب أي بايت في ظرف ALHARIS1.', control: 'RSA-PSS على كل البايتات، ثم وسم GCM', result: 'رُفض في 100% من مواضع البايتات؛ ولم يُعرض أي محتوى', evidence: 'nfr03_every_byte_of_envelope · TS-CR-04، TS-CR-07' },
+  { name: 'إعادة الإرسال', attack: 'إعادة إرسال إطار محادثة ملتقط', control: 'معرّف فريد + طابع زمني (±5 دقائق) داخل النص المشفر الموقّع', result: '«إعادة إرسال مرفوضة»', evidence: 'اختبارات chat.rs · TS-CM-01' },
+  { name: 'Zip-Slip', attack: 'مدخل أرشيف ../../Windows/x أو رابط رمزي', control: 'مرور تحقق قبل أي كتابة؛ مجلد مؤقت ثم نقل', result: 'UnsafePath، ولم يُكتب شيء', evidence: 'اختبارات container.rs · TS-CO-06' },
+  { name: 'إعادة ترتيب المقاطع', attack: 'تبديل مقاطع الحاوية أو حذفها أو قطعها أو إلحاقها', control: 'متجه STREAM (عداد + علامة الأخير) + الترويسة بيانات مرافقة', result: 'فشل GCM عند المقطع المتأثر', evidence: 'اختبارات sealed.rs · TS-CO-07' },
+  { name: 'تخمين كلمة المرور', attack: 'تخمين دون اتصال لحاوية مسروقة', control: 'PBKDF2 بمئة ألف تكرار + ملح عشوائي لكل ملف', result: 'الكلفة مضاعفة لكل تخمين؛ والقوة ما زالت تعتمد على كلمة المرور', evidence: 'TS-CR-11 (قيد: 0.015 ثانية لكل اشتقاق)' },
+  { name: 'الانتحال', attack: 'إرسال ظرف أو hello بهوية مزورة', control: 'بصمات جهات الاتصال + PSS؛ المرسل المجهول يُرفض', result: '«مرسل غير معروف» / CHAT_REJECT', evidence: 'TS-CR-09، TS-CM-04' },
+  { name: 'خفض الحماية', attack: 'تقليل التكرارات في ترويسة الحاوية', control: 'الترويسة في AAD؛ والتكرارات محصورة في [10 آلاف، 10 ملايين]', result: 'فشل السلامة / صيغة غير صالحة', evidence: 'sealed.rs' },
+  { name: 'التحليل الإحصائي', attack: 'كشف LSB إحصائيًا', control: 'التشفير قبل التضمين (يبقى المحتوى غير مقروء)', result: 'قد يُكشف الوجود — ولا ندّعي غير ذلك', evidence: 'الحد المتبقي في الجدول 3-21' },
 ];
 S.threats = {
-  html: () => `${table(['Threat', 'Control', 'Residual limit'], [
-      ['Contact spoofing', 'Fingerprint verification (UC-02)', 'Depends on the channel used to compare fingerprints'],
-      ['Tampering in transit', 'GCM tag + RSA-PSS, reject on failure', 'Detected, not prevented'],
-      ['Replay', 'Message id + timestamp', 'Receiver clock accuracy'],
-      ['Lost device', 'AES-256-GCM, PBKDF2 for passwords', 'Password strength; no recovery'],
-      ['Steganalysis', 'Encrypt before embed; PSNR/SSIM measured', 'Some LSB methods are detectable'],
-      ['On-device scanning', 'Encryption inside the app', 'Out of scope (§1.4.2)'],
-      ['Audit-log disclosure', 'Only type/time/status/SHA-256', 'Event types visible'],
+  html: () => `${table(['التهديد', 'الضابط', 'الحد المتبقي'], [
+      ['انتحال جهة اتصال', 'التحقق من البصمة (UC-02)', 'يعتمد على القناة المستخدمة لمقارنة البصمات'],
+      ['العبث أثناء النقل', 'وسم GCM + RSA-PSS، والرفض عند الفشل', 'يُكشف ولا يُمنع'],
+      ['إعادة الإرسال', 'معرّف الرسالة + الطابع الزمني', 'دقة ساعة المستلم'],
+      ['فقد الجهاز', 'AES-256-GCM، وPBKDF2 لكلمات المرور', 'قوة كلمة المرور؛ ولا استرجاع'],
+      ['التحليل الإحصائي للإخفاء', 'التشفير قبل التضمين؛ وقياس PSNR وSSIM', 'بعض طرق LSB قابلة للكشف'],
+      ['الفحص على الجهاز نفسه', 'التشفير داخل التطبيق', 'خارج النطاق (القسم 1.4.2)'],
+      ['كشف سجل التدقيق', 'النوع والوقت والحالة وSHA-256 فقط', 'أنواع العمليات ظاهرة'],
     ])}
-    <p class="note">Click a shield in the scene to run each attack against its implemented control.</p>
-    ${src('Documentation Table 3-21 · implementation and tests listed per shield')}`,
+    <p class="note">انقر درعًا في المشهد لتشغيل كل هجوم أمام ضابطه المنفذ.</p>
+    ${src('التوثيق: الجدول 3-21 · التنفيذ والاختبارات مذكورة لكل درع')}`,
   scene: (el) => threatScene(el, THREATS),
 };
 
-// ---------------------------------------------------------------- Prototype
+// ---------------------------------------------------------------- النموذج الأولي
+// أوصاف اللقطات بالعربية، مربوطة باسم الملف في evidence.json
+const SHOT_AR = {
+  '04-home.png': ['الشاشة الرئيسية: حالة «محلي ومعزول»، والخوارزميات، والعدادات', 'ظهرت كما هو متوقع'],
+  '06-keys-qr.png': ['المفتاح العام رمز QR (ALHPUB1:)', 'كما هو متوقع'],
+  '10-import-preview.png': ['استيراد جهة اتصال مع معاينة بصمة SHA-256', 'كما هو متوقع'],
+  '15-msg-result.png': ['ظرف ALHARIS1. مشفر وموقّع', 'فُك مع شارة المرسل الموثق'],
+  '18-msg-decrypted.png': ['مفكوك، والتوقيع صحيح، وبصمة المرسل ظاهرة', 'فُك مع شارة المرسل الموثق'],
+  '19-msg-rejected.png': ['ظرف معدّل رُفض: توقيع غير صالح', 'مرفوض: «توقيع غير صالح»'],
+  '23-stego-png-result.png': ['LSB في PNG مع PSNR وSSIM وBER', 'كما هو متوقع'],
+  '25-stego-extract-ok.png': ['استُخرج النص المخفي', 'كما هو متوقع'],
+  '27-stego-capacity-polyglot.png': ['تجاوز السعة ← اقتراح Polyglot', 'كما هو متوقع'],
+  '30-stego-avi-result.png': ['LSB في إطارات AVI مع متوسط SSIM', 'كما هو متوقع'],
+  '37-stego-text-result.png': ['ناتج الإخفاء بمحارف عديمة العرض', 'كما هو متوقع'],
+  '41-container-result.png': ['أُنشئت حاوية *.alh', 'كما هو متوقع'],
+  '43-container-open-rejected.png': ['كلمة مرور خاطئة: رُفضت الحاوية', 'مرفوض: «البيانات معدّلة أو كلمة مرور خاطئة»'],
+  '44-container-opened.png': ['تُحقق من الحاوية واستُعيدت', 'كما هو متوقع'],
+  '57-chat-verify-dialog.png': ['فحص البصمة قبل المحادثة', 'كما هو متوقع'],
+  '60-chat-unreachable.png': ['الطرف غير متاح ← اقتراح الظرف', 'كما هو متوقع'],
+  '62-audit.png': ['سجل التدقيق: النوع والوقت والحالة وSHA-256', 'كما هو متوقع'],
+  '72-wide-messages.png': ['تخطيط سطح المكتب (نافذة عريضة)', 'فُك مع شارة المرسل الموثق'],
+  'A-01-installed-launcher.png': ['الحارس مثبت على محاكي Android 16', 'بُني وثُبّت (adb install: Success)؛ والجولة الكاملة محجوبة لتوقف المحاكي'],
+};
 function gallery(items, platform) {
-  if (!items.length) return `<p class="note">No authentic ${platform} screenshots are available. ${platform === 'Android' ? 'See TEST_SCENARIOS.xlsx for the blocked reason.' : ''}</p>`;
-  return `<div class="gallery">${items.map((e) => `<figure data-full="${e.file}"><img src="${e.file}" alt="${e.feature}" loading="lazy"><figcaption><b>${e.feature}</b><span>${e.scenario} · ${e.status}</span><span>${e.result}</span></figcaption></figure>`).join('')}</div>`;
+  if (!items.length) return `<p class="note">لا توجد لقطات حقيقية من ${platform}. ${platform === 'Android' ? 'انظر سبب الحجب في TEST_SCENARIOS.xlsx.' : ''}</p>`;
+  return `<div class="gallery">${items.map((e) => {
+    const [feature, result] = SHOT_AR[e.file.split('/').pop()] ?? [e.feature, e.result];
+    return `<figure data-full="${e.file}"><img src="${e.file}" alt="${feature}" loading="lazy"><figcaption><b>${feature}</b><span>${e.scenario} · ${STATUS_AR[e.status] ?? e.status}</span><span>${result}</span></figcaption></figure>`;
+  }).join('')}</div>`;
 }
 S['prototype-windows'] = {
-  html: () => `<p class="lead">Real screenshots captured by the automated UI tour (<code>integration_test/ui_tour_test.dart</code>) running the actual Windows build with the real Rust core on a temporary database: <b>${scen('TS-CR-05').status}</b>, 75 screenshots.</p>
+  html: () => `<p class="lead">لقطات حقيقية التقطتها جولة واجهة آلية (<code>integration_test/ui_tour_test.dart</code>) تشغّل بناء Windows الفعلي مع النواة الحقيقية على قاعدة بيانات مؤقتة: <b>${st('TS-CR-05')}</b>، 75 لقطة.</p>
     ${gallery(EVID.windows, 'Windows')}
     ${src('evidence/windows/tour/ · evidence/testing-results/T-WIN_ui_tour.log')}`,
   scene: (el) => ambientScene(el),
   wide: true,
 };
 S['prototype-android'] = {
-  html: () => `<p class="lead">Android 16 emulator (x86_64), same UI tour, captured with <code>adb screencap</code> while the test ran: <b>${scen('TS-CR-06').status}</b>. ${EVID.androidNote || ''}</p>
+  html: () => `<p class="lead">محاكي Android 16 (x86_64)، والجولة نفسها، والتقاط الشاشة بـ <code>adb screencap</code> أثناء تشغيل الاختبار: <b>${st('TS-CR-06')}</b>.</p>
     ${gallery(EVID.android, 'Android')}
-    <p class="note">The connected physical phone was deliberately not used: the test uninstalls the app together with its keys and data.</p>
+    <p class="note">لم يُستخدم الهاتف الحقيقي المتصل عمدًا: الاختبار يحذف التطبيق مع مفاتيحه وبياناته.</p>
     ${src('evidence/android/ · evidence/testing-results/T-AND_ui_tour.log')}`,
   scene: (el) => ambientScene(el),
   wide: true,
 };
 
-// ---------------------------------------------------------------- Testing
+// ---------------------------------------------------------------- الاختبارات
+const AREA_AR = { 'Audit & settings': 'السجل والإعدادات', Communication: 'الاتصال', Containers: 'الحاويات', Cryptography: 'التشفير', 'Key management': 'إدارة المفاتيح', Platform: 'المنصة', Steganography: 'الإخفاء' };
 S.testing = {
   html: () => {
     const c = SCN.counts;
-    return `${table(['Evidence', 'Result'], [
-      ['Rust core tests (cargo test)', '<b>153 passed</b>, 0 failed, 1 ignored (manual 5 GiB)'],
-      ['cargo fmt · clippy -D warnings · flutter analyze', 'Clean'],
-      ['Flutter unit tests', '5 passed'],
-      ['Windows UI tour (all operations)', `<b>${scen('TS-CR-05').status}</b> · 75 screenshots`],
-      ['Android emulator UI tour', `<b>${scen('TS-CR-06').status}</b>`],
-      ['Two-device chat Windows ↔ Android emulator', `<b>${scen('TS-CM-04').status}</b>`],
-      ['Browser re-implementation opened by the real core', '<b>ALL OK</b> (envelope, sealed v1, Zero-Width, STREAM v2)'],
-      ['NFR-03 every-byte tampering', '100% rejection (envelope, container v1, v2)'],
-      ['PBKDF2 100k / AES-GCM 100 MB', '0.015 s · 872 MB/s enc, 863 MB/s dec'],
-      ['5 GiB container (recorded)', '42 s / 47 s / 11 MB'],
+    return `${table(['الدليل', 'النتيجة'], [
+      ['اختبارات النواة بلغة Rust (cargo test)', '<b>153 نجحت</b>، 0 فشل، 1 متجاهل (اختبار 5 جيجابايت اليدوي)'],
+      ['cargo fmt · clippy -D warnings · flutter analyze', 'نظيفة'],
+      ['اختبارات الوحدة في Flutter', '5 نجحت'],
+      ['جولة واجهة Windows (كل العمليات)', `<b>${st('TS-CR-05')}</b> · 75 لقطة`],
+      ['جولة الواجهة على محاكي Android', `<b>${st('TS-CR-06')}</b>`],
+      ['المحادثة بين جهازين Windows ↔ محاكي Android', `<b>${st('TS-CM-04')}</b>`],
+      ['تنفيذ المتصفح المستقل تفتحه النواة الحقيقية', '<b>ALL OK</b> (الظرف، والكتلة المختومة v1، والمحارف عديمة العرض، وSTREAM v2)'],
+      ['NFR-03: العبث بكل بايت', 'رفض 100% (الظرف، والحاوية v1 وv2)'],
+      ['PBKDF2 بمئة ألف تكرار / AES-GCM على 100 ميجابايت', '0.015 ثانية · تشفير 872 MB/s وفك 863 MB/s'],
+      ['حاوية 5 جيجابايت (قياس مسجل)', '42 ثانية / 47 ثانية / 11 MB'],
     ])}
-    <p>Scenarios: <b>${c.Pass || 0} pass</b>, ${c.Fail || 0} fail, ${c.Blocked || 0} blocked (reasons in TEST_SCENARIOS.xlsx).</p>
-    ${src('evidence/testing-results/*.log · TEST_SCENARIOS.xlsx')}`;
+    <p>السيناريوهات: <b>${c.Pass || 0} نجحت</b>، و${c.Fail || 0} فشلت، و${c.Blocked || 0} محجوبة (الأسباب في TEST_SCENARIOS.xlsx).</p>
+    ${src('evidence/testing-results/*.log · TEST_SCENARIOS.xlsx · docs/v12_container_update.md (قياس 5 جيجابايت، مسجل ولم يُعد تشغيله)')}`;
   },
   scene: (el) => {
     const byArea = {};
@@ -227,60 +266,60 @@ S.testing = {
       byArea[s.area] ??= { Pass: 0, Fail: 0, Blocked: 0 };
       byArea[s.area][s.status] = (byArea[s.area][s.status] || 0) + 1;
     }
-    return barsScene(el, Object.entries(byArea).map(([g, v]) => ({ group: g, parts: [{ label: 'Pass', value: v.Pass, color: COLORS.tag }, { label: 'Fail', value: v.Fail, color: COLORS.fail }, { label: 'Blocked', value: v.Blocked, color: COLORS.key }] })), { scale: 0.5 });
+    return barsScene(el, Object.entries(byArea).map(([g, v]) => ({ group: AREA_AR[g] ?? g, parts: [{ label: 'نجح', value: v.Pass, color: COLORS.tag }, { label: 'فشل', value: v.Fail, color: COLORS.fail }, { label: 'محجوب', value: v.Blocked, color: COLORS.key }] })), { scale: 0.5 });
   },
 };
 
-// ---------------------------------------------------------------- Limitations
+// ---------------------------------------------------------------- القيود
 S.limitations = {
-  html: () => `${table(['Limitation', 'Type'], [
-      ['No forward secrecy; no key revocation', 'Design'],
-      ['One RSA key pair for both OAEP and PSS', 'Design'],
-      ['Containers and steganography carry no origin signature', 'Design (by documentation scope)'],
-      ['Sequential LSB is statistically detectable; lossy channels destroy hidden data', 'Inherent to technique'],
-      ['PBKDF2 is not memory-hard; 0.015 s per derivation is below the NFR-05 lower bound', 'Requirement deviation'],
-      ['Chat may use the public n0 relay (metadata visible); no automatic reconnection; both peers online', 'Design / wording mismatch with FR-26'],
-      ['Dart password strings cannot be zeroized; rsa crate advisory RUSTSEC-2023-0071', 'Platform / dependency'],
-      ['Cross-platform matrix (NFR-09) not filled; Android performance not measured; no traffic capture for NFR-04', 'Verification gap'],
-      ['Bilingual UI (FR-33) not implemented', 'Scope'],
+  html: () => `${table(['القيد', 'النوع'], [
+      ['لا سرية مستقبلية؛ ولا إلغاء للمفاتيح', 'تصميم'],
+      ['زوج RSA واحد للتغليف OAEP والتوقيع PSS', 'تصميم'],
+      ['الحاويات والإخفاء بلا توقيع مصدر', 'تصميم (حسب نطاق التوثيق)'],
+      ['LSB المتتابع قابل للكشف إحصائيًا؛ والقنوات الضاغطة تدمر البيانات المخفية', 'طبيعة التقنية'],
+      ['PBKDF2 ليس صعبًا على الذاكرة؛ و0.015 ثانية لكل اشتقاق دون الحد الأدنى في NFR-05', 'انحراف عن متطلب'],
+      ['المحادثة قد تستخدم مُرحّل n0 العام (البيانات الوصفية مرئية)؛ ولا إعادة اتصال آلية؛ ويجب أن يكون الطرفان متصلين', 'تصميم / اختلاف صياغة مع FR-26'],
+      ['كلمات المرور في Dart لا يمكن محوها من الذاكرة؛ وتنبيه مكتبة rsa RUSTSEC-2023-0071', 'المنصة / الاعتماديات'],
+      ['مصفوفة التوافق (NFR-09) غير مملوءة؛ وأداء Android غير مقاس؛ ولا التقاط لحركة الشبكة لـ NFR-04', 'فجوة تحقق'],
+      ['الواجهة ثنائية اللغة (FR-33) غير منفذة', 'النطاق'],
     ])}
-    <p class="note">Challenges met during development: streaming 5 GiB with bounded memory, Android storage restrictions, reliable lock on Android background, releasing QUIC sockets on lock.</p>
-    ${src('README known limitations · DOCUMENTATION_REVIEW.md §17 · this review')}`,
+    <p class="note">تحديات واجهها التطوير: التدفق حتى 5 جيجابايت بذاكرة محدودة، وقيود التخزين في Android، والقفل الموثوق في الخلفية على Android، وتحرير مقابس QUIC عند القفل.</p>
+    ${src('قسم القيود المعروفة في README · DOCUMENTATION_REVIEW.md القسم 17 · هذه المراجعة')}`,
   scene: (el) => ambientScene(el),
 };
 
-// ---------------------------------------------------------------- Future work
+// ---------------------------------------------------------------- الأعمال المستقبلية
 S.future = {
   html: () => `${list([
-      '<b>Complete verification:</b> fill the Windows ↔ Android exchange matrix on real devices; measure Android performance; capture network traffic for NFR-04/NFR-12.',
-      '<b>Forward secrecy for chat:</b> ephemeral key agreement (e.g. X25519) in the handshake.',
-      '<b>Key separation:</b> distinct encryption and signing keys under one identity; optional signed containers.',
-      '<b>Stronger password hardening:</b> raise iterations (format already stores them) or adopt Argon2id.',
-      '<b>Stego robustness:</b> keyed pseudo-random pixel order, LSB matching, adaptive embedding.',
-      '<b>Post-quantum readiness:</b> hybrid ML-KEM / ML-DSA (FIPS 203/204).',
-      '<b>Infrastructure:</b> optional self-hosted iroh relay; automatic reconnection; bilingual UI (FR-33).',
-      '<b>Documentation:</b> write Chapters 4–7 and update the container limit and relay wording.',
-    ])}${src('This review · reference folder (arXiv 2602.16922, 2604.06942) · PLAN.md 10.10')}`,
+      '<b>إكمال التحقق:</b> ملء مصفوفة التبادل Windows ↔ Android على أجهزة حقيقية؛ وقياس أداء Android؛ والتقاط حركة الشبكة لـ NFR-04 وNFR-12.',
+      '<b>السرية المستقبلية للمحادثة:</b> اتفاق مفاتيح مؤقت (مثل X25519) في المصافحة.',
+      '<b>فصل المفاتيح:</b> مفتاحان منفصلان للتشفير والتوقيع تحت هوية واحدة؛ وحاويات موقعة اختيارية.',
+      '<b>تقوية كلمة المرور:</b> رفع التكرارات (الصيغة تحفظها أصلًا) أو اعتماد Argon2id.',
+      '<b>متانة الإخفاء:</b> ترتيب بكسلات شبه عشوائي بمفتاح، ومطابقة LSB، والتضمين التكيفي.',
+      '<b>الاستعداد لما بعد الحوسبة الكمومية:</b> ML-KEM / ML-DSA الهجينة (FIPS 203/204).',
+      '<b>البنية التحتية:</b> مُرحّل iroh خاص اختياري؛ وإعادة اتصال آلية؛ وواجهة ثنائية اللغة (FR-33).',
+      '<b>التوثيق:</b> كتابة الفصول 4–7، وتحديث حد الحاوية وصياغة المُرحّل.',
+    ])}${src('هذه المراجعة · مجلد المراجع (arXiv 2602.16922، 2604.06942) · PLAN.md 10.10')}`,
   scene: (el) => ambientScene(el),
 };
 
-// ---------------------------------------------------------------- Conclusion
+// ---------------------------------------------------------------- الخاتمة
 S.conclusion = {
   html: () => `${list([
-      'Al-Haris integrates hybrid encryption, mandatory pre-encrypted steganography in five carriers, streaming encrypted containers and an authenticated direct chat in <b>one shared core</b> for Windows and Android.',
-      `${REQ.counts['Implemented and tested'] || 0} of 47 requirements are implemented and tested in this review; the rest are partial, unverified or optional, and are stated openly.`,
-      'Security rests on standard primitives (NIST/IETF via RustCrypto), strict verification order, and fail-closed handling: any failed check releases no content.',
-      'Evidence is real: logged test runs, 75 Windows UI screenshots, Android emulator captures and an independent format re-implementation opened by the core.',
+      'يجمع الحارس التشفير الهجين، والإخفاء الإلزامي بعد التشفير في خمسة حوامل، والحاويات المشفرة بالتدفق، والمحادثة المباشرة الموثقة في <b>نواة واحدة مشتركة</b> لـ Windows وAndroid.',
+      `${REQ.counts['Implemented and tested'] || 0} من 47 متطلبًا منفذة ومختبرة في هذه المراجعة؛ والبقية جزئية أو غير متحقق منها أو اختيارية، ومعلنة بوضوح.`,
+      'يعتمد الأمان على خوارزميات قياسية (NIST/IETF عبر RustCrypto)، وترتيب تحقق صارم، ورفض بلا أي محتوى عند فشل أي تحقق.',
+      'الأدلة حقيقية: سجلات اختبار مسجلة، و75 لقطة من واجهة Windows، ولقطات من محاكي Android، وتنفيذ مستقل للصيغ تفتحه النواة.',
     ])}
-    <p class="lead">The contribution is the <b>engineering integration</b> — and a clear statement of what remains.</p>`,
+    <p class="lead">المساهمة هي <b>التكامل الهندسي</b> — مع بيان واضح لما بقي.</p>`,
   scene: (el) => heroScene(el),
 };
 
-// ---------------------------------------------------------------- Q&A
+// ---------------------------------------------------------------- الأسئلة
 S.qa = {
-  html: () => `<div class="title-block"><h1>Questions?</h1><p class="subtitle">Thank you.</p>
-    <p class="meta-line">Deliverables: REQUIREMENT_TRACEABILITY.xlsx · TEST_SCENARIOS.xlsx · REPAIR_LOG.md · evidence/ · Speaker_Notes_AR.docx</p></div>`,
-  scene: (el) => ambientScene(el, { title: 'Al-Haris' }),
+  html: () => `<div class="title-block"><h1>الأسئلة والنقاش</h1><p class="subtitle">شكرًا لكم.</p>
+    <p class="meta-line">الملفات المسلّمة: REQUIREMENT_TRACEABILITY.xlsx · TEST_SCENARIOS.xlsx · REPAIR_LOG.md · evidence/ · Speaker_Notes_AR.docx</p></div>`,
+  scene: (el) => ambientScene(el, { title: 'الحارس' }),
 };
 
 Object.assign(S, MODELS, ALGORITHMS, NETWORK);

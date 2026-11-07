@@ -16,14 +16,14 @@ export function chunkScene(el) {
     const h = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 2.2), mat(COLORS.aad, { emissive: COLORS.aad, emissiveIntensity: 0.15 }));
     h.position.set(hx, 0, 0);
     group.add(h);
-    const hl = s.label('Header = AAD', 'big');
+    const hl = s.label('الترويسة = AAD', 'big');
     hl.position.set(0, 1.6, 0);
     h.add(hl);
-    s.onClick(h, () => s.readout(`<b>Header</b><br>${header}`));
+    s.onClick(h, () => s.readout(`<b>الترويسة</b><br>${header}`));
     items.forEach((it, i) => {
       const x = hx + 3.2 + i * 2.2;
       if (it.gap) {
-        const l = s.label('deleted', 'bad');
+        const l = s.label('محذوف', 'bad');
         l.position.set(x, 0, 0);
         group.add(l);
         return;
