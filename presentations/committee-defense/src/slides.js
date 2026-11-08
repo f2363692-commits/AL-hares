@@ -18,18 +18,38 @@ const st = (id) => STATUS_AR[scen(id).status] ?? scen(id).status;
 const S = {};
 
 // ---------------------------------------------------------------- العنوان
+// بيانات الغلاف من صفحة الغلاف في التوثيق (الأسماء الإنجليزية كما وردت فيها حرفيًا، والعربية كتابة لها)
+const COVER = {
+  university: 'جامعة العلوم والتكنولوجيا — صنعاء',
+  faculty: 'كلية الحوسبة وتقنية المعلومات · قسم تقنية المعلومات',
+  degree: 'مشروع تخرج مقدَّم لنيل درجة البكالوريوس في تقنية المعلومات',
+  titleAr: 'نظام أمني للتراسل المشفّر وإخفاء البيانات وحماية الملفات',
+  titleEn: 'A Security System for Encrypted Messaging, Data Hiding, and File Protection',
+  supervisor: ['أ.د. فاروق الفهيدي', 'Prof. Farouk Al-Fuhaidi'],
+  students: [
+    ['فيصل مبخوت سعيد عبدالرحمن عبدالغني', 'Faisal Mabkhout Saeed Abdulrahman Abdulghani'],
+    ['فضل عبده حسين المطري', 'Fadl Abdo Hussein Al-Matari'],
+    ['علي أحمد إبراهيم دوس', 'Ali Ahmed Ibrahim Daws'],
+    ['عبدالهادي خالد عبدالهادي', 'Abdulhadi Khalid Abdulhadi'],
+    ['همام خالد سنان', 'Humam Khalid Sinan'],
+  ],
+  year: '2026/2027',
+};
 S.title = {
-  html: () => `<div class="title-block">
-    <p class="eyebrow">مناقشة مشروع التخرج · الأمن السيبراني</p>
-    <h1>الحارس</h1>
-    <p class="subtitle">نظام أمني بلا خوادم للتراسل المشفّر وإخفاء البيانات وحماية الملفات</p>
-    <p class="meta-line">Windows 10/11 (x64) وAndroid 10 فما فوق · نواة أمنية واحدة مشتركة بلغة Rust · واجهة Flutter</p>
-    <div class="kpis">
-      <div><b>4</b><span>ركائز أمنية</span></div>
-      <div><b>47</b><span>متطلبًا متتبّعًا (34 وظيفيًا + 13 غير وظيفي)</span></div>
-      <div><b>153</b><span>اختبارًا للنواة نجحت</span></div>
-      <div><b>75</b><span>لقطة حقيقية من واجهة Windows</span></div>
-    </div></div>`,
+  html: () => `<div class="cover-page">
+    <div class="cover-inst"><b>${COVER.university}</b><span>${COVER.faculty}</span></div>
+    <div class="cover-main">
+      <p class="eyebrow">${COVER.degree}</p>
+      <h1>الحارس <span lang="en">Al-Haris</span></h1>
+      <p class="subtitle">${COVER.titleAr}</p>
+      <p class="subtitle-en" lang="en" dir="ltr">${COVER.titleEn}</p>
+    </div>
+    <div class="cover-people">
+      <section class="cover-sup"><h4>إشراف</h4><p class="nm">${COVER.supervisor[0]}</p><p class="en" lang="en" dir="ltr">${COVER.supervisor[1]}</p></section>
+      <section class="cover-team"><h4>إعداد الطلاب</h4><ol>${COVER.students.map(([ar, en]) => `<li><span class="nm">${ar}</span><span class="en" lang="en" dir="ltr">${en}</span></li>`).join('')}</ol></section>
+    </div>
+    <div class="cover-foot"><span>مناقشة مشروع التخرج</span><span class="mono">${COVER.year}</span></div>
+  </div>`,
   scene: (el) => ambientScene(el, { title: 'الحارس' }),
 };
 
@@ -83,20 +103,26 @@ S.objectives = {
   scene: (el) => ambientScene(el),
 };
 
-// ---------------------------------------------------------------- الدراسات السابقة
+// ---------------------------------------------------------------- الدراسات السابقة (نسخة الزميل المعتمدة)
 S.related = {
-  html: () => `${table(['العمل', 'الإسهام', 'القصور الملحوظ'], [
-      ['Tiwari وGangurde 2020 [10]', 'AES-256 مع LSB ومحدد مواقع البكسلات Fisher-Yates؛ PSNR بين 44.57 و48.35 ديسيبل', 'للصور فقط؛ لا يُذكر نمط AES ولا آلية السلامة'],
-      ['AlSabhany وآخرون 2020 [9]', 'مراجعة منهجية لـ 134 بحثًا في الإخفاء الصوتي', 'مراجعة بلا أداة'],
-      ['Kunhoth وآخرون 2023 [8]', 'مسح لإخفاء الفيديو الخام والمضغوط', 'مراجعة بلا أداة'],
-      ['Bayesh وآخرون 2026 [11]', 'AES-128 فوضوي + ElGamal + LSB في رموز QR', 'AES معدّل (غير قياسي)؛ بلا توقيع'],
-      ['Joshi وBhand 2026 [21]', 'LSB تكيفي ضبابي، Argon2id + AES-256-GCM', 'نسخة أولية؛ للصور فقط'],
-      ['Signal [6][24]', 'مراسلة طرف لطرف، X3DH/PQXDH، Double Ratchet', 'رقم هاتف؛ لا إخفاء ولا حاويات'],
-      ['Cryptomator [14][26]', 'خزائن AES-GCM من جهة العميل للتخزين السحابي', 'ليس للحماية المحلية؛ لا إخفاء'],
-      ['OpenStego [13]', 'RandomLSB مع AES بكلمة مرور', 'لا مفتاح عام ولا توقيع ولا صوت'],
-      ['GnuPG [12]', 'تشفير بالمفتاح العام وتوقيعات', 'لا إخفاء'],
-    ])}${src('التوثيق: الأقسام 2.2.1–2.2.3، الجدول 2-3')}`,
-  scene: (el) => ambientScene(el),
+  html: () => `<p class="lead">راجعت الدراسة الأدبيات والأنظمة السابقة في محورين: <b>(1) الأبحاث الأكاديمية (2011–2026)</b> في التشفير والإخفاء، و<b>(2) الأنظمة البرمجية القائمة</b> (الجدول 2-3).</p>
+    <h3>أولًا: الدراسات والأبحاث الأكاديمية (القسم 2.2.1)</h3>
+    ${table(["الدراسة","الوسيط","الإسهام والتقنيات","القصور الذي يعالجه الحارس"],[
+      ["<b>Tiwari & Gangurde 2020</b> [10]","الصور","<code>AES-256</code> + <code>LSB</code> بتسلسل <code>Fisher-Yates</code> (<code>PSNR</code> 44.57–48.35 dB)","للصور فقط؛ بلا نمط مصادقة (GCM) ولا توقيع رقمي؛ عبء إرسال ملف التسلسل"],
+      ["<b>Bayesh وآخرون 2026</b> [11]","الصور / QR","<code>AES-128</code> فوضوي + <code>ElGamal</code> + إخفاء <code>LSB</code> في <code>QR</code>","يعتمد AES معدّلًا غير قياسي؛ محصور بالصور؛ بلا توقيع رقمي للمصدر"],
+      ["<b>Joshi & Bhand 2026</b> [21]","الصور","<code>LSB</code> تكيفي ضبابي (1–3 بت) + <code>Argon2id</code> + <code>AES-256-GCM</code>","للصور فقط دون الصوت أو الفيديو أو النصوص أو الحاويات؛ بلا توقيع رقمي"],
+      ["<b>AlSabhany [9] · Kunhoth [8]</b>","صوت / فيديو","مراجعة 134 بحثًا صوتيًا [9]، ومسح شامل لإخفاء الفيديو [8]","دراسات مرجعية نظرية تؤكد الحاجة لدمج التشفير بالإخفاء دون أداة تطبيقية"],
+      ["<b>Alsop [22] · Kabetta [23]</b>","النصوص","تشفير على نظارات واقع معزز [22]؛ <code>RSA</code> + إخفاء في <code>CSS</code> [23]","[22] يتطلب عتادًا خارجيًا وخادمًا؛ و[23] سعته محدودة بملفات CSS وبلا توقيع"]
+    ])}
+    <h3>ثانيًا: الأنظمة والأدوات البرمجية القائمة (القسم 2.2.2)</h3>
+    ${table(["الأداة","المجال","الآلية الأمنية المعتمدة","الحدود الوظيفية مقارنة بالحارس"],[
+      ["<b>Signal</b> [6][24]","المراسلة","تشفير طرف لطرف (<code>XEdDSA</code>، <code>X3DH/PQXDH</code>، <code>Double Ratchet</code>)","يشترط رقم هاتف مرتبطًا بالهوية؛ لا يدعم الإخفاء ولا الحاويات المحلية"],
+      ["<b>Cryptomator</b> [14][26]","السحابة","خزائن <code>AES-GCM</code> للمحتوى و<code>AES-SIV</code> للأسماء بكلمة مرور","موجّه للتخزين السحابي وليس للحاويات الموقّعة أو التراسل، ولا يدعم الإخفاء"],
+      ["<b>OpenStego</b> [13][28]","إخفاء الصور","إخفاء <code>RandomLSB</code> في الصور مع تشفير بكلمة مرور (<code>AES</code>)","للصور فقط؛ لا يدعم المفاتيح العامة (<code>RSA</code>) ولا التوقيع ولا الصوت أو الفيديو"],
+      ["<b>GnuPG</b> [12]","التشفير","مفاتيح عامة وتوقيع رقمي وتشفير متماثل وأرشفة ملفات","أداة تشفير وتوقيع فقط؛ لا تتضمن أي إخفاء في الوسائط أو محادثة مباشرة"]
+    ])}
+    ${src("التوثيق: الفصل الثاني، الأقسام 2.2.1–2.2.3، الجدول 2-3 (صفحة 36)")}`,
+  scene: (el) => ambientScene(el, { title: 'المسح المرجعي' }),
 };
 
 // ---------------------------------------------------------------- الفجوة البحثية
@@ -110,44 +136,65 @@ const GAP_CELLS = [
   [2, 2, 2, 2, 2, 2, 2],
 ];
 S.gap = {
-  html: () => `<p class="lead">لا توجد أداة مراجَعة تجمع <b>(1)</b> التشفير بالمفتاح العام مع التوقيع الرقمي، و<b>(2)</b> الإخفاء بعد التشفير في أكثر من وسيط، و<b>(3)</b> الحاويات المحلية المشفرة.</p>
-    ${list(['أعمال الإخفاء نادرًا ما تذكر آلية للسلامة أو توقيعًا.', 'بعضها يعتمد إعدادات AES غير قياسية أو غير مذكورة.', 'الوظائف متفرقة بين أدوات منفصلة، وهذا يسبب أخطاء في الاستخدام.'])}
-    <p class="note">خلايا الأدوات الأخرى تعرض ما تثبته مصادرها الرسمية فقط («غير مذكور» لا يعني «غير موجود»). وصف الحارس يعكس الحالة <b>المنفذة والمختبرة</b> في هذه المراجعة.</p>
-    ${src('التوثيق: الأقسام 2.2.4–2.2.5، الجدول 2-4')}`,
+  html: () => `<p class="lead">تُظهر المقارنة المرجعية غياب منصة موحدة تجمع: <b>(1)</b> التشفير بالمفتاح العام والتوقيع الرقمي، و<b>(2)</b> الإخفاء الإلزامي بعد التشفير في عدة وسائط، و<b>(3)</b> الحاويات المحلية المشفرة.</p>
+    <h3>أولًا: الفجوات الأربع في الأعمال السابقة (القسم 2.2.5.1)</h3>
+    ${list([
+      "<b>انحصار الوسيط:</b> اقتصار الدراسات التطبيقية على الصور، وبقاء الصوت والفيديو في إطار المراجعات النظرية.",
+      "<b>غياب إثبات المصدر:</b> خلو أدوات وأبحاث الإخفاء من التوقيع الرقمي (<code>RSA-PSS</code>) للتحقق من هوية المرسل.",
+      "<b>تباين الأساس التشفيري:</b> استخدام خوارزميات غير قياسية، أو إغفال نمط المصادقة (<code>GCM</code>)، أو الاكتفاء بكلمة مرور.",
+      "<b>تشتت الوظائف:</b> توزّع التراسل والتوقيع والإخفاء وتشفير الملفات على برامج منفصلة يرفع احتمالية الخطأ البشري."
+    ])}
+    <h3>ثانيًا: مصفوفة المقارنة الوظيفية (الجدول 2-4 — القسم 2.2.4)</h3>
+    ${table(["القدرة الوظيفية","Signal","Cryptomator","OpenStego","GnuPG","الحارس"],[
+      ["<b>1. ظرف نصي مشفر وموقّع للنقل الخارجي</b>",`<span class="muted">غير متوفر</span>`,`<span class="muted">غير متوفر</span>`,`<span class="muted">غير متوفر</span>`,`<span class="pill pill-implemented-and-tested">مدعوم</span>`,`<span class="pill pill-implemented-and-tested">مدعوم (ALHARIS1.)</span>`],
+      ["<b>2. إخفاء في الصور (PNG LSB / Polyglot)</b>",`<span class="muted">غير متوفر</span>`,`<span class="muted">غير متوفر</span>`,`<span class="pill pill-implemented-and-tested">مدعوم (LSB)</span>`,`<span class="muted">غير متوفر</span>`,`<span class="pill pill-implemented-and-tested">مدعوم</span>`],
+      ["<b>3. إخفاء في الصوت (WAV) والفيديو (AVI)</b>",`<span class="muted">غير متوفر</span>`,`<span class="muted">غير متوفر</span>`,`<span class="muted">غير متوفر</span>`,`<span class="muted">غير متوفر</span>`,`<span class="pill pill-implemented-and-tested">مدعوم</span>`],
+      ["<b>4. إخفاء في النصوص بمحارف عديمة العرض</b>",`<span class="muted">غير متوفر</span>`,`<span class="muted">غير متوفر</span>`,`<span class="muted">غير متوفر</span>`,`<span class="muted">غير متوفر</span>`,`<span class="pill pill-implemented-and-tested">مدعوم</span>`],
+      ["<b>5. حاويات مشفرة للملفات والمجلدات محليًا</b>",`<span class="muted">غير متوفر</span>`,`<span class="pill pill-partially-implemented">للسحابة</span>`,`<span class="muted">غير متوفر</span>`,`<span class="pill pill-partially-implemented">للملفات</span>`,`<span class="pill pill-implemented-and-tested">مدعوم (*.alh)</span>`],
+      ["<b>6. تشفير بالمفتاح العام وتوقيع رقمي</b>",`<span class="pill pill-implemented-and-tested">مدعوم</span>`,`<span class="muted">غير متوفر</span>`,`<span class="muted">كلمة مرور</span>`,`<span class="pill pill-implemented-and-tested">مدعوم</span>`,`<span class="pill pill-implemented-and-tested">مدعوم (OAEP+PSS)</span>`],
+      ["<b>7. محادثة مدمجة وتكامل على Windows وAndroid</b>",`<span class="pill pill-implemented-and-tested">محادثة فقط</span>`,`<span class="muted">غير متوفر</span>`,`<span class="muted">غير متوفر</span>`,`<span class="muted">غير متوفر</span>`,`<span class="pill pill-implemented-and-tested">الركائز الأربع معًا</span>`]
+    ])}
+    <p class="note"><b>الإسهام الهندسي (القسم 2.2.5.3):</b> تكامل خوارزميات <code>NIST/IETF</code> القياسية في نواة <code>Rust</code> موحدة، وفرض التشفير المصادَق قبل الإخفاء (<code>Encrypt-then-Embed</code>)، وحماية الحاويات ضد <code>Zip-Slip</code>.</p>
+    ${src("التوثيق: الفصل الثاني، الأقسام 2.2.4–2.2.5، الجدول 2-4 (صفحة 38)")}`,
   scene: (el) => gapMatrixScene(el, GAP_ROWS, GAP_COLS, GAP_CELLS),
 };
 
-// ---------------------------------------------------------------- المتطلبات
-// ملاحظات المتطلبات غير المكتملة، بالعربية، مربوطة بمعرّف المتطلب في ملف التتبع
-const REQ_NOTE_AR = {
-  'FR-06': 'المسح غير متاح على Windows (لا كاميرا)؛ ومسح Android لم تمر عليه الأتمتة',
-  'FR-25': 'غير متاح على Android؛ ولم يُختبر في هذه المراجعة',
-  'FR-26': 'الرجوع إلى مُرحّل n0 يخالف صياغة «بلا وسطاء»؛ والمُرحّل لا يرى إلا حزم QUIC مشفرة',
-  'FR-28': 'منفذ؛ والاختبار الكامل بين جهازين محجوب',
-  'FR-33': 'الواجهة عربية فقط؛ المهمة 10.10 في الخطة اختيارية ومفتوحة',
-  'NFR-04': 'فحص ثابت فقط؛ لم يُقس ML Kit (مسح QR على Android)؛ ولا التقاط لحركة الشبكة',
-  'NFR-05': 'PBKDF2 أسرع من الحد الأدنى؛ وAndroid لم يُقس',
-  'NFR-09': 'متطابق بحكم البناء؛ والمصفوفة اليدوية فارغة',
-  'NFR-12': 'لم يُجرَ تشغيل مع فصل الشبكة فعليًا في هذه المراجعة',
-  'NFR-13': 'Windows 11 ومحاكي Android 16 فقط في هذه المراجعة',
-};
+// ---------------------------------------------------------------- المتطلبات (نسخة الزميل المعتمدة)
+// أولويات MoSCoW لكل وحدة كما في الجداول 3-2 … 3-7: [الوحدة، Must، Should، Could، NFR]
+const MOSCOW = [['المفاتيح', 4, 1, 1, 0], ['الرسائل', 5, 1, 0, 0], ['الإخفاء', 6, 3, 0, 0], ['الحاويات', 4, 0, 1, 0], ['المحادثة', 2, 2, 0, 0], ['السجل', 1, 2, 1, 0], ['غير الوظيفية', 0, 0, 0, 13]];
 S.requirements = {
-  html: () => {
-    const c = REQ.counts;
-    return `<p class="lead">34 متطلبًا وظيفيًا (FR-01…FR-34) و13 متطلبًا غير وظيفي (NFR-01…NFR-13)، مرتبة بأولويات MoSCoW.</p>
-    ${table(['التصنيف (هذه المراجعة)', 'العدد'], Object.entries(c).map(([k, v]) => [pill(k), v]))}
-    <p class="note">«منفّذ ومختبر» يتطلب سيناريو مرتبطًا نُفّذ ونجح؛ ووجود الكود وحده يعطي «منفّذ».</p>
-    ${table(['غير مكتمل', 'السبب'], REQ.requirements.filter((r) => r.status !== 'Implemented and tested').map((r) => [`<b>${r.id}</b> ${pill(r.status)}`, REQ_NOTE_AR[r.id] ?? STATUS_AR[r.status]]))}
-    ${src('REQUIREMENT_TRACEABILITY.xlsx (47 صفًا) · التوثيق: الجداول 3-2 … 3-8')}`;
-  },
-  scene: (el) => {
-    const groups = [['المفاتيح', /^FR-0[1-6]$/], ['الرسائل', /^FR-(0[7-9]|1[0-2])$/], ['الإخفاء', /^FR-(1[3-9]|20|34)$/], ['الحاويات', /^FR-2[1-5]$/], ['المحادثة', /^FR-2[6-9]$/], ['السجل', /^FR-3[0-3]$/], ['غير الوظيفية', /^NFR-/]];
-    const col = { 'Implemented and tested': COLORS.tag, Implemented: COLORS.aad, 'Partially implemented': COLORS.key, 'Documented but not implemented': COLORS.fail, 'Not verified': COLORS.nonce };
-    return barsScene(el, groups.map(([g, re]) => {
-      const rs = REQ.requirements.filter((r) => re.test(r.id));
-      return { group: g, parts: Object.keys(col).map((k) => ({ label: STATUS_AR[k], value: rs.filter((r) => r.status === k).length, color: col[k] })) };
-    }), { scale: 0.55 });
-  },
+  html: () => `<p class="lead">هُندست متطلبات النظام في <b>47 متطلبًا قابلًا للقياس والاختبار</b>: <b>34 متطلبًا وظيفيًا (FR-01…FR-34)</b> موزعة على 6 وحدات، و<b>13 متطلبًا غير وظيفي (NFR-01…NFR-13)</b>، مصنفة بأولويات <b>MoSCoW</b> (22 <code>Must</code> · 9 <code>Should</code> · 3 <code>Could</code>).</p>
+    <h3>أولًا: المتطلبات الوظيفية حسب وحدات النظام الست (القسم 3.4 — الجداول 3-2 إلى 3-7)</h3>
+    ${table(["الوحدة البرمجية","الأكواد","الوظائف الهندسية الرئيسة"],[
+      ["<b>1. إدارة المفاتيح والهوية</b>","<code>FR-01..06</code> (6)","توليد <code>RSA</code> (2048/3072/4096)؛ حماية الخاص بـ <code>PBKDF2</code> (100k تكرار، ملح 16 بايت) بصيغة <code>PKCS#8</code>؛ تبادل <code>PEM/QR</code> وبصمة <code>SHA-256</code>."],
+      ["<b>2. التراسل المشفّر</b>","<code>FR-07..12</code> (6)","تشفير كل رسالة بـ <code>AES-256-GCM</code> ومفتاح جلسة عشوائي و<code>IV</code> فريد (12 بايت)؛ تغليف <code>RSA-OAEP</code> (حتى 10 مستلمين)؛ توقيع <code>RSA-PSS</code>؛ ظرف <code>ALHARIS1.</code>."],
+      ["<b>3. الإخفاء بعد التشفير</b>","<code>FR-13..20, 34</code> (9)","تشفير <code>AES-256-GCM</code> إلزامي قبل التضمين؛ إخفاء <code>LSB</code> (<code>PNG/WAV/AVI</code>)، ومحارف عديمة العرض، و<code>Polyglot</code>؛ فحص السعة؛ وحساب <code>MSE, PSNR, SSIM, BER</code>."],
+      ["<b>4. الحاويات المحلية</b>","<code>FR-21..25</code> (5)","ضغط الملفات والمجلدات (<code>Tar + Gzip</code>) وتشفيرها بـ <code>AES-256-GCM</code> في حاوية <code>*.alh</code> (بكلمة مرور أو مفتاح عام)؛ تحقق <code>GCM</code>؛ وحماية ضد <code>Zip-Slip</code>."],
+      ["<b>5. المحادثة الآمنة</b>","<code>FR-26..29</code> (4)","جلسة تراسل مباشرة بين الأنداد؛ تبادل مفتاح الجلسة بـ <code>RSA-OAEP</code>؛ تشفير وتوقيع فوري لكل رسالة (<code>GCM + PSS</code>)؛ وحفظ السجل مشفرًا محليًا."],
+      ["<b>6. السجل والإعدادات</b>","<code>FR-30..33</code> (4)","سجل تدقيق محلي (<code>SQLite</code>) يوثق التاريخ والنوع والحالة وبصمة <code>SHA-256</code> دون أي أسرار؛ التصفية والتصدير؛ القفل التلقائي ومسح المفاتيح من الذاكرة."]
+    ])}
+    <h3>ثانيًا: المتطلبات غير الوظيفية ومعايير القياس (القسم 3.5 — الجدول 3-8)</h3>
+    ${table(["الرمز والفئة","المتطلب ومعيار التحقق الكمي"],[
+      ["<b>NFR-01 · قوة التشفير</b>","خوارزميات قياسية فقط (<code>AES-256</code>، <code>RSA ≥ 2048</code>) وفق NIST وIETF واجتياز متجهات الاختبار القياسية."],
+      ["<b>NFR-02 · العشوائية الآمنة</b>","توليد المفاتيح والأملاح و<code>IV</code> عبر مولد <code>CSPRNG</code> مع انعدام تكرار <code>IV</code> لنفس المفتاح."],
+      ["<b>NFR-03 · حتمية السلامة</b>","رفض فك التشفير بنسبة <b>100%</b> فور فشل وسم <code>GCM</code> (128 بت) أو التوقيع عند تعديل بايت واحد."],
+      ["<b>NFR-04 · الخصوصية</b>","تنفيذ جميع العمليات محليًا على الجهاز دون إرسال بيانات تتبع (<code>No Telemetry</code>)."],
+      ["<b>NFR-05 · الأداء والسرعة</b>","اشتقاق <code>PBKDF2 (100k)</code> في <b>0.2–0.8 ثانية</b>؛ تشفير <b>&gt; 50 MB/s</b>؛ معالجة الرسالة في <b>&lt; 1 ثانية</b>."],
+      ["<b>NFR-06 · جودة الإخفاء</b>","شفافية بصرية وسمعية عالية: <b><code>PSNR &gt; 40 dB</code></b>، و<b><code>SSIM ≥ 0.98</code></b> في الصور."],
+      ["<b>NFR-07 · دقة الاستعادة</b>","استخراج البيانات وفك الحاويات دون فقد: معدل خطأ <b><code>BER = 0</code></b> وتطابق بصمة <code>SHA-256</code>."],
+      ["<b>NFR-08 · سهولة الاستخدام</b>","واجهة موحدة تنجز أي عملية أمنية في <b>≤ 3 خطوات موجهة</b> مع رسائل خطأ واضحة."],
+      ["<b>NFR-09..13 · التوافق والاعتمادية</b>","توافق <b>100%</b> بين <code>Windows 10/11</code> و<code>Android 10+</code>؛ كتابة آمنة عبر ملف مؤقت؛ وعمل كامل <b>Offline</b>."]
+    ])}
+    ${src("التوثيق: الفصل الثالث، الأقسام 3.2 و3.4 و3.5، الجداول 3-2 إلى 3-8 (الصفحات 45–51)")}`,
+  scene: (el) => barsScene(el, MOSCOW.map(([group, must, should, could, nfr]) => ({
+    group,
+    parts: [
+      { label: 'أساسي (Must)', value: must, color: COLORS.tag },
+      { label: 'مهم (Should)', value: should, color: COLORS.aad },
+      { label: 'تحسيني (Could)', value: could, color: COLORS.key },
+      { label: 'معايير الجودة (NFR)', value: nfr, color: COLORS.cipher },
+    ],
+  })), { unit: ' متطلبات', scale: 0.46 }),
 };
 
 // ---------------------------------------------------------------- المنهجية

@@ -36,14 +36,14 @@ The original image files are copied byte for byte from the DOCX into `public/fig
 
 | # | Slide | Sources |
 |---|---|---|
-| 1 | Title | DOC §1.1; TEST `T-CORE_cargo_test.log` (153 passed), `evidence/windows/tour/` (75 PNG); `REQUIREMENT_TRACEABILITY.xlsx` (47 rows) |
+| 1 | Title | DOC cover page (university, faculty, department, title in Arabic and English, supervisor, the five students' names as written there, 2026/2027); Arabic spellings of the names are transliterations |
 | 2 | Introduction | DOC §1.1, §1.3, §2.1, Table 1-1 (p. 6); CODE `container.rs` (`MAX_CONTAINER_BYTES` 5 GiB); DOC-v12 |
 | 3 | Problem Statement | DOC §1.2 (refs [6]–[14]) |
 | 4 | Project Motivation | DOC §1.2.1 |
 | 5 | Objectives | DOC §1.3; status from `REQUIREMENT_TRACEABILITY.xlsx`, `TEST_SCENARIOS.xlsx` (TS-CM-04) |
-| 6 | Related Work | DOC §2.2.1–2.2.3, Table 2-3 (p. 36) |
-| 7 | Research Gap | DOC §2.2.4–2.2.5, Table 2-4 (p. 38) |
-| 8 | System Requirements | DOC Tables 3-2 … 3-8 (pp. 45–50); `REQUIREMENT_TRACEABILITY.xlsx` |
+| 6 | Related Work | Team member's revised slide (adopted); DOC §2.2.1–2.2.3, Table 2-3 (p. 36) |
+| 7 | Research Gap | Team member's revised slide (adopted); DOC §2.2.4–2.2.5, §2.2.5.1, §2.2.5.3, Table 2-4 (p. 38) |
+| 8 | System Requirements | Team member's revised slide (adopted); DOC §3.2, §3.4, §3.5, Tables 3-2 … 3-8 (pp. 45–51); MoSCoW counts per module counted from Tables 3-2 … 3-7 (22 Must · 9 Should · 3 Could) |
 | 9 | Use Case Diagram | DOC §3.3, §3.6, Fig. 3-1 (p. 52), Table 3-1 (p. 44), Table 3-9 (p. 53) |
 | 10 | The Ten Use Cases | DOC §3.7, Tables 3-10 … 3-19 (pp. 54–62), verbatim via `src/data/doc.json` |
 | 11 | General Architecture | DOC §1.5, Fig. 1-1 (p. 8); implementation note → slide 22 |
