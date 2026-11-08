@@ -227,7 +227,7 @@ body.bare #deck { inset: 12px 0 12px 0; }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
 
 /* حاسبة السعة (الركيزة الثانية، خطوة فحص السعة) */
-.chamber .capcard { position: absolute; top: 96px; inset-inline-start: 14px; width: min(430px, 60%); max-height: calc(100% - 150px); overflow: auto; z-index: 4;
+.chamber .capcard { position: absolute; top: 96px; inset-inline-start: 14px; width: min(300px, 46%); max-height: calc(100% - 150px); overflow: auto; z-index: 4;
   background: rgb(4 16 20 / 0.94); border: 1px solid var(--accent); border-radius: 14px; padding: 0.7em 0.9em 0.8em; font-size: 0.84em; line-height: 1.5; box-shadow: 0 10px 40px rgb(0 0 0 / 0.45); }
 .capcard[hidden] { display: none; }
 .capcard header { display: flex; align-items: baseline; gap: 0.6em; }
@@ -237,7 +237,7 @@ body.bare #deck { inset: 12px 0 12px 0; }
 .capcard nav { display: flex; gap: 0.35em; margin: 0.55em 0 0.4em; flex-wrap: wrap; }
 .capcard nav button { font-size: 0.85em; padding: 0.3em 0.65em; }
 .capcard nav button[aria-pressed="true"] { background: var(--accent); color: #12262b; border-color: var(--accent); }
-.capcard .story { margin: 0.2em 0 0.5em; }
+.capcard .line { margin: 0.2em 0 0.45em; font-weight: 600; }
 .capcard .byte { display: flex; align-items: center; gap: 0.6em; margin-bottom: 0.4em; }
 .capcard .byte span { display: inline-flex; gap: 3px; direction: ltr; }
 .capcard .seat { font: 600 0.72em var(--mono); font-style: normal; width: 1.75em; height: 1.75em; display: grid; place-items: center; border-radius: 5px;
@@ -247,7 +247,7 @@ body.bare #deck { inset: 12px 0 12px 0; }
 @keyframes capseat { 0%, 60%, 100% { background: #12343c; } 30% { background: var(--accent); color: #12262b; } }
 .capcard .byte em { color: var(--muted); font-style: normal; font-size: 0.9em; }
 .capcard label { display: block; margin: 0.25em 0; color: var(--muted); }
-.capcard label b { color: var(--ink); }
+.capcard label b { color: var(--ink); unicode-bidi: isolate; }
 .capcard input[type="range"] { width: 100%; accent-color: var(--accent); }
 .capcard .calc { margin: 0.35em 0 0.1em; direction: rtl; }
 .capcard .formula { margin: 0 0 0.3em; padding: 0.25em 0.6em; border-radius: 8px; background: #0a1d22; border: 1px dashed #2e6670; color: #d9f5ef; font-weight: 600; }
