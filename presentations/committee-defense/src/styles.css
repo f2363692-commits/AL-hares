@@ -225,3 +225,38 @@ body.bare #deck { inset: 12px 0 12px 0; }
   #toc { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+
+/* حاسبة السعة (الركيزة الثانية، خطوة فحص السعة) */
+.chamber .capcard { position: absolute; top: 96px; inset-inline-start: 14px; width: min(430px, 60%); max-height: calc(100% - 150px); overflow: auto; z-index: 4;
+  background: rgb(4 16 20 / 0.94); border: 1px solid var(--accent); border-radius: 14px; padding: 0.7em 0.9em 0.8em; font-size: 0.84em; line-height: 1.5; box-shadow: 0 10px 40px rgb(0 0 0 / 0.45); }
+.capcard[hidden] { display: none; }
+.capcard header { display: flex; align-items: baseline; gap: 0.6em; }
+.capcard header b { color: var(--accent); font-size: 1.1em; }
+.capcard header span { color: var(--muted); flex: 1; }
+.capcard header .x { padding: 0 0.5em; font-size: 1.1em; line-height: 1.4; }
+.capcard nav { display: flex; gap: 0.35em; margin: 0.55em 0 0.4em; flex-wrap: wrap; }
+.capcard nav button { font-size: 0.85em; padding: 0.3em 0.65em; }
+.capcard nav button[aria-pressed="true"] { background: var(--accent); color: #12262b; border-color: var(--accent); }
+.capcard .story { margin: 0.2em 0 0.5em; }
+.capcard .byte { display: flex; align-items: center; gap: 0.6em; margin-bottom: 0.4em; }
+.capcard .byte span { display: inline-flex; gap: 3px; direction: ltr; }
+.capcard .seat { font: 600 0.72em var(--mono); font-style: normal; width: 1.75em; height: 1.75em; display: grid; place-items: center; border-radius: 5px;
+  background: #12343c; border: 1px solid #2e6670; color: #bdf3ea; animation: capseat 2.4s ease-in-out infinite; }
+.capcard .seat:nth-child(2) { animation-delay: 0.15s; } .capcard .seat:nth-child(3) { animation-delay: 0.3s; } .capcard .seat:nth-child(4) { animation-delay: 0.45s; }
+.capcard .seat:nth-child(5) { animation-delay: 0.6s; } .capcard .seat:nth-child(6) { animation-delay: 0.75s; } .capcard .seat:nth-child(7) { animation-delay: 0.9s; } .capcard .seat:nth-child(8) { animation-delay: 1.05s; }
+@keyframes capseat { 0%, 60%, 100% { background: #12343c; } 30% { background: var(--accent); color: #12262b; } }
+.capcard .byte em { color: var(--muted); font-style: normal; font-size: 0.9em; }
+.capcard label { display: block; margin: 0.25em 0; color: var(--muted); }
+.capcard label b { color: var(--ink); }
+.capcard input[type="range"] { width: 100%; accent-color: var(--accent); }
+.capcard .calc { margin: 0.35em 0 0.1em; direction: rtl; }
+.capcard .formula { margin: 0 0 0.3em; padding: 0.25em 0.6em; border-radius: 8px; background: #0a1d22; border: 1px dashed #2e6670; color: #d9f5ef; font-weight: 600; }
+.capcard .room { margin: 0.2em 0 0.35em; }
+.capcard .room b { color: var(--accent); }
+.capcard .gauge { height: 10px; border-radius: 999px; background: #12343c; overflow: hidden; border: 1px solid var(--line); }
+.capcard .gauge span { display: block; height: 100%; transition: width 0.25s ease; background: var(--ok); }
+.capcard .gauge.bad span { background: var(--bad); }
+.capcard .verdict { margin: 0.35em 0 0.2em; font-weight: 600; }
+.capcard .verdict.ok { color: var(--ok); } .capcard .verdict.bad { color: var(--bad); }
+.capcard .fine { color: var(--muted); font-size: 0.85em; margin: 0.3em 0 0; }
+@media (prefers-reduced-motion: reduce) { .capcard .seat { animation: none; } }

@@ -53,7 +53,7 @@ export function createStage(chamberEl, opts = {}) {
   host.appendChild(renderer.domElement);
 
   const labels = new CSS2DRenderer();
-  labels.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none;direction:ltr';
+  labels.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none;direction:ltr;z-index:1'; // سياق تكديس: لا تعلو التسميات فوق البطاقات
   host.appendChild(labels.domElement);
 
   const controls = new OrbitControls(camera, renderer.domElement);
