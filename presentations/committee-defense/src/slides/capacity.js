@@ -18,11 +18,12 @@ const KINDS = {
   },
   wav: {
     tab: 'WAV',
-    line: 'كل عيّنة صوت = مقعد واحد',
+    line: 'كل عيّنة 16 بت، ونغيّر آخر بت من اليمين فقط = مقعد واحد',
     seat: ['1', '0', '1', '1', '0', '0', '1', '0'],
-    formula: 'الثواني × 44,100 × 2 ÷ 8 − 61',
-    input: { label: 'المدة (ستيريو)', min: 5, max: 300, step: 5, v: 60, fmt: (s) => `${s} ث` },
-    seats: (s) => s * 44100 * 2,
+    sample: true,
+    formula: (ch) => `الثواني × 44,100 × ${ch} ÷ 8 − 61`,
+    input: { label: 'المدة', min: 5, max: 300, step: 5, v: 60, fmt: (s) => `${s} ث` },
+    seats: (s, ch) => s * 44100 * ch,
   },
   avi: {
     tab: 'AVI',
@@ -42,6 +43,10 @@ const KINDS = {
   },
 };
 
+// عيّنة WAV من 16 بت (القيمة 1000): يتغير البت الأخير من اليمين فقط بين 0 و1، أي ±1 من 65,536
+const SAMPLE = `<div class="sample" dir="ltr">${'000000111110100'.split('').map((b, i) => `<i${i % 4 === 3 ? ' class="gap"' : ''}>${b}</i>`).join('')}<i class="lsb"></i></div>
+  <p class="sample-note">عيّنة 16 بت: 1000 ↔ 1001 — التغيير 1 من 65,536 فلا تسمعه الأذن</p>`;
+
 /** يضيف البطاقة إلى الغرفة؛ show(true/false) يظهرها أو يخفيها. */
 export function capacityCard(el) {
   const box = document.createElement('div');
@@ -52,15 +57,17 @@ export function capacityCard(el) {
     <div class="body"></div>`;
   el.appendChild(box);
   const body = box.querySelector('.body');
-  const state = { kind: 'png', v: Object.fromEntries(Object.entries(KINDS).map(([k, d]) => [k, d.input?.v])) };
+  const state = { kind: 'png', ch: 2, v: Object.fromEntries(Object.entries(KINDS).map(([k, d]) => [k, d.input?.v])) };
 
   function build() {
     const d = KINDS[state.kind];
     const seats = Array.from({ length: 8 }, (_, i) => `<i class="seat">${d.seat[i % d.seat.length]}</i>`).join('');
     body.innerHTML = `<p class="line">${d.line}</p>
+      ${d.sample ? SAMPLE : ''}
       <div class="byte"><span>${seats}</span><em>8 مقاعد = بايت</em></div>
+      ${d.sample ? `<div class="chan"><button data-ch="1" aria-pressed="${state.ch === 1}">أحادي</button><button data-ch="2" aria-pressed="${state.ch === 2}">ستيريو</button></div>` : ''}
       ${d.input ? `<label>${d.input.label} <b data-o dir="ltr"></b><input type="range" min="${d.input.min}" max="${d.input.max}" step="${d.input.step}" value="${state.v[state.kind]}"></label>` : ''}
-      <p class="formula">${d.formula}</p>
+      <p class="formula"></p>
       <p class="room"></p>`;
     update();
   }
@@ -69,7 +76,9 @@ export function capacityCard(el) {
   function update() {
     const d = KINDS[state.kind];
     const v = state.v[state.kind];
-    const room = Number.isFinite(d.seats(v)) ? cap(d.seats(v)) : Infinity;
+    const n = d.seats(v, state.ch);
+    const room = Number.isFinite(n) ? cap(n) : Infinity;
+    body.querySelector('.formula').textContent = typeof d.formula === 'function' ? d.formula(state.ch) : d.formula;
     const o = body.querySelector('[data-o]');
     if (o) o.textContent = d.input.fmt(v);
     body.querySelector('.room').innerHTML = `السعة ≈ <b>${Number.isFinite(room) ? KB(room) : 'بلا حد'}</b>`;
@@ -86,6 +95,12 @@ export function capacityCard(el) {
       state.kind = b.dataset.k;
       box.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       build();
+    }
+    const c = e.target.closest('[data-ch]');
+    if (c) {
+      state.ch = Number(c.dataset.ch);
+      box.querySelectorAll('[data-ch]').forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+      update();
     }
     if (e.target.closest('.x')) box.hidden = true;
   });

@@ -259,4 +259,14 @@ body.bare #deck { inset: 12px 0 12px 0; }
 .capcard .verdict { margin: 0.35em 0 0.2em; font-weight: 600; }
 .capcard .verdict.ok { color: var(--ok); } .capcard .verdict.bad { color: var(--bad); }
 .capcard .fine { color: var(--muted); font-size: 0.85em; margin: 0.3em 0 0; }
-@media (prefers-reduced-motion: reduce) { .capcard .seat { animation: none; } }
+.capcard .sample { display: flex; gap: 2px; justify-content: center; margin: 0.2em 0 0.15em; }
+.capcard .sample i { font: 600 0.78em var(--mono); font-style: normal; width: 1.15em; text-align: center; padding: 0.15em 0; border-radius: 3px; background: #0f2c33; color: var(--muted); }
+.capcard .sample i.gap { margin-inline-end: 5px; }
+.capcard .sample i.lsb { background: var(--accent); color: #12262b; box-shadow: 0 0 0 2px var(--accent); }
+.capcard .sample i.lsb::after { content: '0'; animation: caplsb 1.6s steps(1) infinite; }
+@keyframes caplsb { 50% { content: '1'; } }
+.capcard .sample-note { margin: 0 0 0.4em; color: var(--muted); font-size: 0.85em; text-align: center; }
+.capcard .chan { display: flex; gap: 0.35em; margin: 0.2em 0 0.3em; }
+.capcard .chan button { font-size: 0.85em; padding: 0.25em 0.7em; }
+.capcard .chan button[aria-pressed="true"] { background: var(--petrol); color: #0c2328; border-color: var(--petrol); }
+@media (prefers-reduced-motion: reduce) { .capcard .seat, .capcard .sample i.lsb::after { animation: none; } }
