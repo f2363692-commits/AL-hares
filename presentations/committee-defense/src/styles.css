@@ -85,6 +85,30 @@ body.cover #panel header { display: none; }
 .title-block .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: 0.3px; margin: 0; }
 .title-block .subtitle { font-size: 1.35em; color: #cfe6e2; max-width: 30ch; }
 .title-block .meta-line { color: var(--muted); }
+/* الغلاف: المؤسسة، ثم اسم المشروع وعنوانه، ثم المشرف والطلاب، ثم العام الجامعي */
+.cover-page { display: flex; flex-direction: column; gap: 1.1em; min-height: 100%; justify-content: space-between; }
+.cover-inst { display: flex; flex-direction: column; gap: 0.15em; padding-bottom: 0.7em; border-bottom: 1px solid var(--line); }
+.cover-inst b { font-weight: 700; color: var(--ink); font-size: 1.05em; }
+.cover-inst span { color: var(--muted); font-size: 0.88em; }
+.cover-main .eyebrow { color: var(--accent); font-weight: 600; margin: 0; font-size: 0.92em; }
+.cover-main h1 { font: 700 clamp(48px, 5.6vw, 112px)/1.05 var(--font); margin: 0.12em 0 0.08em; color: #fff; display: flex; align-items: baseline; gap: 0.35em; flex-wrap: wrap; }
+.cover-main h1 span { font: 600 0.3em var(--mono); color: var(--petrol); letter-spacing: 1px; }
+.cover-main .subtitle { font: 600 1.4em/1.35 var(--font); color: #d7ece8; margin: 0; max-width: 32ch; }
+.cover-main .subtitle-en { font: 400 0.84em/1.4 var(--font); color: var(--muted); margin: 0.35em 0 0; text-align: right; }
+.cover-main::after { content: ''; display: block; width: 4.5em; height: 3px; margin-top: 0.9em; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--petrol)); }
+.cover-people { display: grid; grid-template-columns: 1fr; gap: 0.7em; }
+.cover-people section { background: #0d2a31; border: 1px solid var(--line); border-radius: 12px; padding: 0.75em 0.95em; }
+.cover-people h4 { margin: 0 0 0.45em; font: 600 0.8em var(--font); color: var(--accent); letter-spacing: 0.3px; }
+.cover-people .nm { display: block; font-weight: 600; color: var(--ink); }
+.cover-people .en { display: block; color: var(--muted); font-size: 0.74em; text-align: right; }
+.cover-sup { display: flex; align-items: baseline; gap: 0.9em; flex-wrap: wrap; }
+.cover-sup h4 { margin: 0; }
+.cover-sup p { margin: 0; }
+.cover-sup .nm { font-size: 1.12em; }
+.cover-team ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 0.55em 1.2em; }
+.cover-team li .nm { font-size: 0.95em; }
+.cover-foot { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.85em; padding-top: 0.6em; border-top: 1px solid var(--line); }
+.cover-foot .mono { color: var(--accent); }
 .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8em; margin-top: 1.4em; }
 .kpis div { background: #0d2a31; border: 1px solid var(--line); border-radius: 12px; padding: 0.7em 0.9em; }
 .kpis b { display: block; font: 700 1.9em var(--font); color: var(--accent); }
@@ -201,3 +225,48 @@ body.bare #deck { inset: 12px 0 12px 0; }
   #toc { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0.01ms !important; } }
+
+/* حاسبة السعة (الركيزة الثانية، خطوة فحص السعة) */
+.chamber .capcard { position: absolute; top: 96px; inset-inline-start: 14px; width: min(300px, 46%); max-height: calc(100% - 150px); overflow: auto; z-index: 4;
+  background: rgb(4 16 20 / 0.94); border: 1px solid var(--accent); border-radius: 14px; padding: 0.7em 0.9em 0.8em; font-size: 0.84em; line-height: 1.5; box-shadow: 0 10px 40px rgb(0 0 0 / 0.45); }
+.capcard[hidden] { display: none; }
+.capcard header { display: flex; align-items: baseline; gap: 0.6em; }
+.capcard header b { color: var(--accent); font-size: 1.1em; }
+.capcard header span { color: var(--muted); flex: 1; }
+.capcard header .x { padding: 0 0.5em; font-size: 1.1em; line-height: 1.4; }
+.capcard nav { display: flex; gap: 0.35em; margin: 0.55em 0 0.4em; flex-wrap: wrap; }
+.capcard nav button { font-size: 0.85em; padding: 0.3em 0.65em; }
+.capcard nav button[aria-pressed="true"] { background: var(--accent); color: #12262b; border-color: var(--accent); }
+.capcard .line { margin: 0.2em 0 0.45em; font-weight: 600; }
+.capcard .byte { display: flex; align-items: center; gap: 0.6em; margin-bottom: 0.4em; }
+.capcard .byte span { display: inline-flex; gap: 3px; direction: ltr; }
+.capcard .seat { font: 600 0.72em var(--mono); font-style: normal; width: 1.75em; height: 1.75em; display: grid; place-items: center; border-radius: 5px;
+  background: #12343c; border: 1px solid #2e6670; color: #bdf3ea; animation: capseat 2.4s ease-in-out infinite; }
+.capcard .seat:nth-child(2) { animation-delay: 0.15s; } .capcard .seat:nth-child(3) { animation-delay: 0.3s; } .capcard .seat:nth-child(4) { animation-delay: 0.45s; }
+.capcard .seat:nth-child(5) { animation-delay: 0.6s; } .capcard .seat:nth-child(6) { animation-delay: 0.75s; } .capcard .seat:nth-child(7) { animation-delay: 0.9s; } .capcard .seat:nth-child(8) { animation-delay: 1.05s; }
+@keyframes capseat { 0%, 60%, 100% { background: #12343c; } 30% { background: var(--accent); color: #12262b; } }
+.capcard .byte em { color: var(--muted); font-style: normal; font-size: 0.9em; }
+.capcard label { display: block; margin: 0.25em 0; color: var(--muted); }
+.capcard label b { color: var(--ink); unicode-bidi: isolate; }
+.capcard input[type="range"] { width: 100%; accent-color: var(--accent); }
+.capcard .calc { margin: 0.35em 0 0.1em; direction: rtl; }
+.capcard .formula { margin: 0 0 0.3em; padding: 0.25em 0.6em; border-radius: 8px; background: #0a1d22; border: 1px dashed #2e6670; color: #d9f5ef; font-weight: 600; }
+.capcard .room { margin: 0.2em 0 0.35em; }
+.capcard .room b { color: var(--accent); }
+.capcard .gauge { height: 10px; border-radius: 999px; background: #12343c; overflow: hidden; border: 1px solid var(--line); }
+.capcard .gauge span { display: block; height: 100%; transition: width 0.25s ease; background: var(--ok); }
+.capcard .gauge.bad span { background: var(--bad); }
+.capcard .verdict { margin: 0.35em 0 0.2em; font-weight: 600; }
+.capcard .verdict.ok { color: var(--ok); } .capcard .verdict.bad { color: var(--bad); }
+.capcard .fine { color: var(--muted); font-size: 0.85em; margin: 0.3em 0 0; }
+.capcard .sample { display: flex; gap: 2px; justify-content: center; margin: 0.2em 0 0.15em; }
+.capcard .sample i { font: 600 0.78em var(--mono); font-style: normal; width: 1.15em; text-align: center; padding: 0.15em 0; border-radius: 3px; background: #0f2c33; color: var(--muted); }
+.capcard .sample i.gap { margin-inline-end: 5px; }
+.capcard .sample i.lsb { background: var(--accent); color: #12262b; box-shadow: 0 0 0 2px var(--accent); }
+.capcard .sample i.lsb::after { content: '0'; animation: caplsb 1.6s steps(1) infinite; }
+@keyframes caplsb { 50% { content: '1'; } }
+.capcard .sample-note { margin: 0 0 0.4em; color: var(--muted); font-size: 0.85em; text-align: center; }
+.capcard .chan { display: flex; gap: 0.35em; margin: 0.2em 0 0.3em; }
+.capcard .chan button { font-size: 0.85em; padding: 0.25em 0.7em; }
+.capcard .chan button[aria-pressed="true"] { background: var(--petrol); color: #0c2328; border-color: var(--petrol); }
+@media (prefers-reduced-motion: reduce) { .capcard .seat, .capcard .sample i.lsb::after { animation: none; } }

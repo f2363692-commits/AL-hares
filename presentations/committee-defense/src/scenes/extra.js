@@ -72,10 +72,14 @@ export function gapMatrixScene(el, rows, cols, cells) {
 
 /** Generic 3D bars: groups of stacked bars with labels and values. data: [{group, parts:[{label, value, color}]}] */
 export function barsScene(el, data, { unit = '', scale = 0.2 } = {}) {
-  const s = createStage(el, { camera: [0, 6, 17], target: [0, 1.5, 0], minDistance: 6, maxDistance: 45 });
+  // بعد الكاميرا يتسع لكل الأعمدة حسب نسبة عرض الغرفة إلى ارتفاعها
+  const n = data.length;
+  const host = el.querySelector('.stage');
+  const aspect = (host?.clientWidth || 800) / (host?.clientHeight || 600);
+  const z = Math.max(17, ((n * 2.6 + 1.5) / 2 / Math.tan((45 / 2) * (Math.PI / 180)) / aspect) * 0.95);
+  const s = createStage(el, { camera: [0, 6 * (z / 17), z], target: [0, 1.5, 0], minDistance: 6, maxDistance: Math.max(45, z * 2) });
   if (!s) return null;
   floor(s);
-  const n = data.length;
   data.forEach((g, i) => {
     const x = (i - (n - 1) / 2) * 2.6;
     let y = -2.2;

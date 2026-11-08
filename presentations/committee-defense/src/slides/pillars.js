@@ -6,6 +6,7 @@ import { flowScene } from '../scenes/flow.js';
 import { figureOverlay } from '../scenes/diagram.js';
 import { stepper } from '../lib/steps.js';
 import { COLORS } from '../lib/stage.js';
+import { capacityCard } from './capacity.js';
 
 const S = {};
 const N = (id, t, sub, pos, c, at) => ({ id, t, sub, pos, c, at, w: 3.6, h: 0.9 });
@@ -14,7 +15,7 @@ const N = (id, t, sub, pos, c, at) => ({ id, t, sub, pos, c, at, w: 3.6, h: 0.9 
  * nodes: عُقد المشهد، وat = الخطوة التي تظهر فيها العقدة.
  * chain: لكل خطوة العقدة الحالية (node)، والعقدة التي تأتي منها الحزمة (from)، وbad لخطوات الرفض.
  */
-function pillarSlide(el, { key, figure, nodes, edges, chain }) {
+function pillarSlide(el, { key, figure, nodes, edges, chain, extra }) {
   const steps = STEPS[key];
   const at = (id) => steps.findIndex((s) => s.id === id);
   // بعد الكاميرا يُحسب من نسبة الغرفة حتى يظهر سير العمليات كاملًا على أي شاشة
@@ -30,6 +31,8 @@ function pillarSlide(el, { key, figure, nodes, edges, chain }) {
   const f = flowScene(el, { camera: [0, cy + 0.4, dist], target: [0, cy - 0.3, 0], nodes: nodes.map((n) => ({ ...n, at: at(n.at) })), edges });
   if (!f) return null;
   const fg = DOC.figures[figure];
+  // إضافة خاصة بالشريحة (مثل حاسبة السعة) تظهر في خطوة بعينها
+  const card = extra ? extra.make(el) : null;
   const overlay = figureOverlay(el, fg.file, `الشكل الأصلي ${figure} — ${AR.figures[figure]} (القسم ${fg.sectionNo}، صفحة ${fg.page})`);
   const st = stepper(el, {
     steps,
@@ -47,9 +50,10 @@ function pillarSlide(el, { key, figure, nodes, edges, chain }) {
         packets: c.from ? [{ a: c.from, b: c.node, t: c.packet, c: c.color ?? COLORS.key }] : [],
       });
       f.readout(`<b>${s.title}</b><br>${s.body}`);
+      card?.show(s.id === extra.step);
     },
   });
-  return { overlay, stepper: st, dispose() { st.dispose(); overlay.dispose(); f.dispose(); } };
+  return { overlay, card, stepper: st, dispose() { st.dispose(); card?.dispose(); overlay.dispose(); f.dispose(); } };
 }
 
 const panel = (lead, figure, ucs, reqs) => `<p class="lead">${lead}</p>${stepList()}
@@ -94,6 +98,7 @@ S['pillar-stego'] = {
     ${src(`التوثيق: الأقسام 2.1.3.1–2.1.3.3، ${figRef('2-3')}، ${figRef('2-4')} · الكود: stego/ (Frame::seal وpng وwav وavi وtext وpolyglot وdetect)`)}`,
   scene: (el) => pillarSlide(el, {
     key: 'pillar-stego',
+    extra: { step: 'capacity', make: capacityCard },
     figure: '2-3',
     nodes: [
       N('choose', 'السر والحامل', 'نص/ملف · PNG/WAV/AVI/نص', [6.5, 3.6], COLORS.plain, 'choose'),
@@ -116,7 +121,7 @@ S['pillar-stego'] = {
       extract: { node: 'extract', from: 'carrier', packet: 'الحامل', color: COLORS.aad },
     },
   }),
-  actions: [figureAction],
+  actions: [figureAction, { label: 'حاسبة السعة', run: (h) => h?.card?.toggle() }],
 };
 
 // ---------------------------------------------------------------- الركيزة الثالثة: الحاويات
