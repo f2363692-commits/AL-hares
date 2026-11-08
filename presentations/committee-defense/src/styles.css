@@ -228,7 +228,7 @@ body.bare #deck { inset: 12px 0 12px 0; }
 
 /* حاسبة السعة (الركيزة الثانية، خطوة فحص السعة) */
 .chamber .capcard { position: absolute; top: 96px; inset-inline-start: 14px; width: min(300px, 46%); max-height: calc(100% - 150px); overflow: auto; z-index: 4;
-  background: rgb(4 16 20 / 0.94); border: 1px solid var(--accent); border-radius: 14px; padding: 0.7em 0.9em 0.8em; font-size: 0.84em; line-height: 1.5; box-shadow: 0 10px 40px rgb(0 0 0 / 0.45); }
+  background: #071a1f; border: 1px solid var(--accent); border-radius: 14px; padding: 0.7em 0.9em 0.8em; font-size: 0.84em; line-height: 1.5; box-shadow: 0 10px 40px rgb(0 0 0 / 0.45); }
 .capcard[hidden] { display: none; }
 .capcard header { display: flex; align-items: baseline; gap: 0.6em; }
 .capcard header b { color: var(--accent); font-size: 1.1em; }
@@ -270,3 +270,81 @@ body.bare #deck { inset: 12px 0 12px 0; }
 .capcard .chan button { font-size: 0.85em; padding: 0.25em 0.7em; }
 .capcard .chan button[aria-pressed="true"] { background: var(--petrol); color: #0c2328; border-color: var(--petrol); }
 @media (prefers-reduced-motion: reduce) { .capcard .seat, .capcard .sample i.lsb::after { animation: none; } }
+
+.capcard table.work { width: 100%; border-collapse: collapse; margin: 0.25em 0; font-size: 0.92em; }
+.capcard table.work td { padding: 0.12em 0.3em; border-bottom: 1px dashed #1f4650; }
+.capcard table.work td:last-child { text-align: left; font-family: var(--mono); color: #d9f5ef; unicode-bidi: isolate; white-space: nowrap; }
+.capcard table.work tr:last-child td { color: var(--accent); font-weight: 600; border-bottom: 0; }
+.capcard .why61 { margin: 0.2em 0 0.3em; font-size: 0.88em; color: var(--muted); }
+.capcard .why61 summary { cursor: pointer; color: var(--petrol); font-weight: 600; }
+.capcard .why61 table { width: 100%; border-collapse: collapse; margin: 0.2em 0; }
+.capcard .why61 td, .capcard .why61 th { padding: 0.08em 0.3em; text-align: right; border-bottom: 1px dashed #1f4650; }
+.capcard .why61 td:last-child, .capcard .why61 th:last-child { text-align: left; font-family: var(--mono); }
+.capcard .why61 th { color: var(--accent); }
+.capcard .why61 p { margin: 0.2em 0; }
+.capcard .walk-open { width: 100%; margin-top: 0.3em; background: #12343c; border-color: var(--accent); color: var(--accent); }
+
+/* شرح الإخفاء في الصورة خطوة بخطوة */
+.chamber .stegowalk { position: absolute; inset: 8px; z-index: 7; background: #071a1f; border: 1px solid var(--accent); border-radius: 14px; padding: 0.7em 1em; overflow: auto;
+  display: grid; grid-template-columns: minmax(160px, 0.24fr) 1fr; grid-template-rows: auto 1fr auto; gap: 0.6em 1em; font-size: 1em; align-content: start; }
+.stegowalk[hidden] { display: none; }
+.stegowalk header { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5em; }
+.stegowalk header b { color: var(--accent); font-size: 1.15em; flex: 1; }
+.stegowalk header .cnt { font: 600 0.9em var(--mono); color: var(--muted); }
+.stegowalk .sw-nav { margin: 0; padding: 0; list-style: none; counter-reset: sw; display: flex; flex-direction: column; gap: 0.25em; grid-row: 2 / 4; }
+.stegowalk .sw-nav li { counter-increment: sw; padding: 0.3em 0.55em; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; color: var(--muted); font-size: 0.88em; }
+.stegowalk .sw-nav li::before { content: counter(sw) '. '; font-family: var(--mono); color: var(--accent); }
+.stegowalk .sw-nav li.on { background: #12343c; color: var(--ink); border-color: var(--accent); }
+.stegowalk .sw-view h4 { margin: 0 0 0.5em; font-size: 1.15em; color: #fff; }
+.stegowalk .sw-text { margin: 0; padding: 0.55em 0.8em; background: #0d2a31; border-radius: 10px; border-inline-start: 3px solid var(--accent); line-height: 1.6; }
+.stegowalk code { font-family: var(--mono); }
+.sw-big { font: 700 2.4em var(--font); text-align: center; color: #fff; }
+.sw-arrow { text-align: center; color: var(--accent); font: 600 0.95em var(--mono); margin: 0.3em 0; }
+.sw-bytes { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+.sw-bytes span { font: 600 0.82em var(--mono); padding: 0.18em 0.32em; border-radius: 4px; background: #12343c; border: 1px solid #2e6670; color: #d9f5ef; }
+.sw-bytes.ct span { background: #3a2f12; border-color: #8a6d24; color: #f3d98c; }
+.sw-bytes.tag span { background: #173a24; border-color: #3f8a55; color: #b9f0c7; }
+.sw-col { display: flex; flex-direction: column; gap: 0.3em; align-items: center; margin-top: 0.5em; font-family: var(--mono); }
+.sw-bits { display: inline-flex; gap: 2px; vertical-align: middle; }
+.sw-bits i { font: 600 0.8em var(--mono); font-style: normal; width: 1.25em; text-align: center; border-radius: 3px; background: #0f2c33; color: #bdf3ea; }
+.sw-bits i.hi { background: var(--accent); color: #12262b; }
+.sw-strip { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.sw-strip > div { border: 1px solid var(--c); border-top-width: 4px; border-radius: 8px; padding: 0.3em; background: #0a2025; min-width: 4.5em; }
+.sw-strip small { display: block; color: var(--c); font-weight: 600; margin-bottom: 0.25em; text-align: center; }
+.sw-strip.wide .sw-bytes span { font-size: 0.68em; padding: 0.1em 0.22em; }
+.sw-sum { text-align: center; color: var(--accent); font-weight: 600; margin: 0.5em 0 0; }
+.sw-flow { display: flex; flex-wrap: wrap; gap: 0.4em; align-items: center; justify-content: center; }
+.sw-flow span { padding: 0.45em 0.7em; border-radius: 10px; background: #0d2a31; border: 1px solid var(--line); text-align: center; }
+.sw-flow span + span::before { content: '◂ '; color: var(--accent); }
+.sw-flow .op { border-color: var(--violet); color: #d8ccff; }
+.sw-flow .key { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.sw-enc { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.6em; align-items: center; }
+.sw-enc small { display: block; color: var(--muted); text-align: center; margin: 0.2em 0; }
+.sw-enc .op { text-align: center; padding: 0.6em; border: 1px solid var(--violet); border-radius: 10px; color: #d8ccff; font-weight: 600; }
+.sw-bitline { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; }
+.sw-bitline i { font: 600 0.78em var(--mono); font-style: normal; width: 1.2em; text-align: center; border-radius: 3px; background: #0f2c33; color: #bdf3ea; }
+.sw-bitline i.hi { background: var(--accent); color: #12262b; }
+.sw-bitline span { color: var(--muted); font-size: 0.85em; align-self: center; margin-inline-start: 0.4em; }
+.sw-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; }
+.sw-two > div > small { display: block; text-align: center; color: var(--accent); font-weight: 600; margin-bottom: 0.3em; }
+.sw-pixels { display: flex; flex-direction: column; gap: 0.4em; }
+.sw-pixels .px { display: grid; grid-template-columns: 4.2em 1fr; gap: 2px 0.5em; align-items: center; padding: 0.3em; border: 1px solid var(--line); border-radius: 8px; }
+.sw-pixels .px > b { grid-row: 1 / 4; height: 100%; min-height: 3.4em; border-radius: 6px; display: grid; place-items: end center; font: 600 0.7em var(--font); color: #fff; text-shadow: 0 1px 2px #000; padding-bottom: 0.2em; }
+.sw-pixels .ch { display: flex; align-items: center; gap: 0.35em; font-size: 0.85em; }
+.sw-pixels .ch em { font: 700 0.9em var(--mono); font-style: normal; width: 1.1em; text-align: center; }
+.sw-pixels .ch-R em { color: #ff7d70; }
+.sw-pixels .ch-G em { color: #7fdc96; }
+.sw-pixels .ch-B em { color: #80b4ff; }
+.sw-pixels .num { font-family: var(--mono); color: var(--muted); min-width: 6.5em; }
+.sw-pixels .num b { color: var(--accent); }
+.sw-pixels .put { font: 600 0.8em var(--font); color: var(--accent); white-space: nowrap; }
+.sw-pixels .same { color: var(--ok); }
+.sw-pixels .put.off { color: var(--muted); }
+.sw-warn { text-align: center; margin: 0.6em 0 0; color: var(--accent); }
+.sw-warn.bad { color: var(--bad); }
+/* المعادلة بالأسماء خطوة خطوة في حاسبة السعة */
+.capcard table.work { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0.1em 0 0.35em; font: 400 0.86em/1.45 var(--font); }
+.capcard table.work td { padding: 0.22em 0.35em; border-bottom: 1px dashed #24505a; vertical-align: top; white-space: normal; word-break: normal; overflow-wrap: anywhere; font-family: var(--font); direction: rtl; text-align: right; }
+.capcard table.work td:first-child { width: 34%; color: var(--accent); font-weight: 600; }
+.capcard table.work td:last-child { color: var(--ink); text-align: right; font-family: var(--font); white-space: normal; unicode-bidi: normal; }
+.capcard table.work tr:last-child td:last-child { color: var(--accent); }
