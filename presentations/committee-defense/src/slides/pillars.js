@@ -64,8 +64,8 @@ function pillarSlide(el, { key, figure, nodes, edges, chain, extra }) {
   return { overlay, card, stepper: st, dispose() { st.dispose(); card?.dispose(); overlay.dispose(); f.dispose(); } };
 }
 
-const panel = (lead, figure, ucs, reqs) => `<p class="lead">${lead}</p>${stepList()}
-  <p class="muted">حالات الاستخدام: ${ucs} · المتطلبات: ${reqs} · زر «الشكل الأصلي» يعرض ${figRef(figure)}</p>`;
+const panel = (lead, figure, ucs, reqs, button = true) => `<p class="lead">${lead}</p>${stepList()}
+  <p class="muted">حالات الاستخدام: ${ucs} · المتطلبات: ${reqs}${button ? ` · زر «الشكل الأصلي» يعرض ${figRef(figure)}` : ''}</p>`;
 
 // ---------------------------------------------------------------- الركيزة الأولى: الرسائل
 S['pillar-messaging'] = {
@@ -102,7 +102,7 @@ S['pillar-messaging'] = {
 
 // ---------------------------------------------------------------- الركيزة الثانية: الإخفاء
 S['pillar-stego'] = {
-  html: () => `${panel('نخفي السر داخل صورة أو صوت أو نص عادي، لكن بعد تشفيره دائمًا: لو اكتُشف الإخفاء يبقى المحتوى غير مقروء.', '2-3', 'UC-05، UC-06', 'FR-13…FR-20، FR-34')}
+  html: () => `${panel('نخفي السر داخل صورة أو صوت أو نص عادي، لكن بعد تشفيره دائمًا: لو اكتُشف الإخفاء يبقى المحتوى غير مقروء.', '2-3', 'UC-05، UC-06', 'FR-13…FR-20، FR-34', false)}
     ${src(`التوثيق: الأقسام 2.1.3.1–2.1.3.3، ${figRef('2-3')}، ${figRef('2-4')} · الكود: stego/ (Frame::seal وpng وwav وavi وtext وpolyglot وdetect)`)}`,
   scene: (el) => pillarSlide(el, {
     key: 'pillar-stego',
@@ -129,7 +129,7 @@ S['pillar-stego'] = {
       extract: { node: 'extract', from: 'carrier', packet: 'الحامل', color: COLORS.aad },
     },
   }),
-  actions: [figureAction, { label: 'حاسبة السعة', run: (h) => h?.card?.toggle() }, { label: 'الإخفاء في الصورة خطوة بخطوة', run: (h) => h?.card?.walk.toggle() }],
+  actions: [],
 };
 
 // ---------------------------------------------------------------- الركيزة الثالثة: الحاويات
