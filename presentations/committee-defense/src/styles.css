@@ -348,3 +348,25 @@ body.bare #deck { inset: 12px 0 12px 0; }
 .capcard table.work td:first-child { width: 34%; color: var(--accent); font-weight: 600; }
 .capcard table.work td:last-child { color: var(--ink); text-align: right; font-family: var(--font); white-space: normal; unicode-bidi: normal; }
 .capcard table.work tr:last-child td:last-child { color: var(--accent); }
+
+/* شرح الإخفاء في الصوت والفيديو */
+.sw-samples { display: flex; flex-direction: column; gap: 3px; }
+.sw-samples .smp { display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: 0.3em; font-size: 0.76em; padding: 0.15em 0.3em; border: 1px solid var(--line); border-radius: 6px; }
+.sw-samples .smp em { font: 600 0.85em var(--font); font-style: normal; color: var(--sky); min-width: 3.6em; }
+.sw-samples .sw-bits { gap: 1px; }
+.sw-samples .sw-bits i { width: 0.95em; font-size: 0.7em; }
+.sw-samples .num { font-family: var(--mono); color: var(--muted); min-width: 5.6em; }
+.sw-samples .num b { color: var(--accent); }
+.sw-samples .same { color: var(--ok); }
+.sw-samples .put { font: 600 0.8em var(--font); color: var(--accent); white-space: nowrap; }
+.sw-wave { display: block; width: 100%; max-width: 420px; height: 70px; margin: 0 auto 0.4em; }
+.sw-wave polyline { fill: none; stroke: var(--sky); stroke-width: 2; }
+.sw-wave circle { fill: var(--accent); }
+.sw-avi { display: flex; flex-direction: column; gap: 6px; max-width: 520px; margin: 0 auto; }
+.sw-avi .hdr { padding: 0.4em 0.7em; border: 1px solid var(--line); border-radius: 8px; background: #0d2a31; color: var(--muted); }
+.sw-avi .hdr small { color: var(--muted); margin-inline-start: 0.5em; }
+.sw-avi .movi { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0.5em; border: 1px solid var(--accent); border-radius: 8px; }
+.sw-avi .movi b { color: var(--accent); margin-inline-end: 0.4em; }
+.sw-avi .db { padding: 0.35em 0.6em; border-radius: 6px; background: #173a24; border: 1px solid #3f8a55; color: #b9f0c7; font: 600 0.85em var(--mono); }
+.sw-avi .dc { padding: 0.35em 0.6em; border-radius: 6px; background: #3a1712; border: 1px solid var(--bad); color: var(--bad); font: 600 0.85em var(--mono); }
+.sw-pixels .ch-B em { color: #80b4ff; }

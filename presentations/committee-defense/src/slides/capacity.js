@@ -12,6 +12,8 @@ const TAIL = [['عدد البايتات', 'عدد البتات ÷ 8 (الباي�
 const KINDS = {
   png: {
     tab: 'PNG',
+    walk: 'image',
+    walkName: 'الصورة',
     line: 'كل بكسل = 3 مقاعد (R G B)',
     seat: ['R', 'G', 'B'],
     formula: 'السعة = (العرض × الارتفاع × عدد القنوات) ÷ 8 − حجم الترويسة',
@@ -21,6 +23,8 @@ const KINDS = {
   },
   wav: {
     tab: 'WAV',
+    walk: 'audio',
+    walkName: 'الصوت',
     line: 'كل عيّنة 16 بت، ونغيّر آخر بت من اليمين فقط = مقعد واحد',
     seat: ['1', '0', '1', '1', '0', '0', '1', '0'],
     sample: true,
@@ -31,6 +35,8 @@ const KINDS = {
   },
   avi: {
     tab: 'AVI',
+    walk: 'video',
+    walkName: 'الفيديو',
     line: 'كل بايت إطار غير مضغوط = مقعد',
     seat: ['0', '1', '1', '0', '1', '0', '0', '1'],
     formula: 'السعة = (عرض الإطار × ارتفاعه × 3 × عدد الإطارات) ÷ 8 − حجم الترويسة',
@@ -76,10 +82,7 @@ export function capacityCard(el, walk = null) {
       <p class="formula">${d.formula}</p>
       <table class="work">${d.work.map(([a, b]) => `<tr><td>${a}</td><td>= ${b}</td></tr>`).join('')}</table>
       <p class="room"></p>
-      ${Number.isFinite(d.seats(state.v[state.kind], state.ch)) ? `<details class="why61"><summary>لماذا − 61؟</summary><p>بايتات ثابتة تُضاف لكل سر قبل إخفائه (MIN_OVERHEAD في الكود):</p>
-        <table><tr><td>عدّاد الطول</td><td>4</td></tr><tr><td>ALH1 · الإصدار · الوضع</td><td>4 + 1 + 1</td></tr><tr><td>عدد التكرارات · الملح</td><td>4 + 16</td></tr><tr><td>nonce · وسم GCM</td><td>12 + 16</td></tr><tr><td>نوع الحمولة · طول الاسم</td><td>1 + 2</td></tr><tr><th>المجموع</th><th>61</th></tr></table>
-        <p>ثابت مع كلمة المرور وسر نصي. اسم الملف يضيف بايتاته، ومفتاح المستلم يضيف نحو 270 بايتًا (بصمة 32 + المفتاح المغلّف 256 + طوله 2، بدل التكرارات والملح).</p></details>` : ''}
-      ${state.kind === 'png' ? '<button class="walk-open">شرح الإخفاء في الصورة خطوة بخطوة ◂</button>' : ''}`;
+      ${d.walk ? `<button class="walk-open" data-m="${d.walk}">شرح الإخفاء في ${d.walkName} خطوة بخطوة ◂</button>` : ''}`;
     update();
   }
 
@@ -112,7 +115,8 @@ export function capacityCard(el, walk = null) {
       box.querySelectorAll('[data-ch]').forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
       update();
     }
-    if (e.target.closest('.walk-open')) walk?.open();
+    const wb = e.target.closest('.walk-open');
+    if (wb) walk?.open(wb.dataset.m);
     if (e.target.closest('.x')) box.hidden = true;
   });
   // لا تنتقل الشرائح بالأسهم أثناء تحريك المنزلق
