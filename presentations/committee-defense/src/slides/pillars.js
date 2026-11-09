@@ -7,6 +7,14 @@ import { figureOverlay } from '../scenes/diagram.js';
 import { stepper } from '../lib/steps.js';
 import { COLORS } from '../lib/stage.js';
 import { capacityCard } from './capacity.js';
+import { stegoWalk } from './stegowalk.js';
+
+// حاسبة السعة وشرح الإخفاء في الصورة معًا: الحاسبة تفتح الشرح من تبويب PNG
+function stegoExtras(el) {
+  const walk = stegoWalk(el);
+  const card = capacityCard(el, walk);
+  return { show: card.show, toggle: card.toggle, walk, dispose() { card.dispose(); walk.dispose(); } };
+}
 
 const S = {};
 const N = (id, t, sub, pos, c, at) => ({ id, t, sub, pos, c, at, w: 3.6, h: 0.9 });
@@ -56,8 +64,8 @@ function pillarSlide(el, { key, figure, nodes, edges, chain, extra }) {
   return { overlay, card, stepper: st, dispose() { st.dispose(); card?.dispose(); overlay.dispose(); f.dispose(); } };
 }
 
-const panel = (lead, figure, ucs, reqs) => `<p class="lead">${lead}</p>${stepList()}
-  <p class="muted">حالات الاستخدام: ${ucs} · المتطلبات: ${reqs} · زر «الشكل الأصلي» يعرض ${figRef(figure)}</p>`;
+const panel = (lead, figure, ucs, reqs, button = true) => `<p class="lead">${lead}</p>${stepList()}
+  <p class="muted">حالات الاستخدام: ${ucs} · المتطلبات: ${reqs}${button ? ` · زر «الشكل الأصلي» يعرض ${figRef(figure)}` : ''}</p>`;
 
 // ---------------------------------------------------------------- الركيزة الأولى: الرسائل
 S['pillar-messaging'] = {
@@ -94,11 +102,11 @@ S['pillar-messaging'] = {
 
 // ---------------------------------------------------------------- الركيزة الثانية: الإخفاء
 S['pillar-stego'] = {
-  html: () => `${panel('نخفي السر داخل صورة أو صوت أو نص عادي، لكن بعد تشفيره دائمًا: لو اكتُشف الإخفاء يبقى المحتوى غير مقروء.', '2-3', 'UC-05، UC-06', 'FR-13…FR-20، FR-34')}
+  html: () => `${panel('نخفي السر داخل صورة أو صوت أو نص عادي، لكن بعد تشفيره دائمًا: لو اكتُشف الإخفاء يبقى المحتوى غير مقروء.', '2-3', 'UC-05، UC-06', 'FR-13…FR-20، FR-34', false)}
     ${src(`التوثيق: الأقسام 2.1.3.1–2.1.3.3، ${figRef('2-3')}، ${figRef('2-4')} · الكود: stego/ (Frame::seal وpng وwav وavi وtext وpolyglot وdetect)`)}`,
   scene: (el) => pillarSlide(el, {
     key: 'pillar-stego',
-    extra: { step: 'capacity', make: capacityCard },
+    extra: { step: 'capacity', make: stegoExtras },
     figure: '2-3',
     nodes: [
       N('choose', 'السر والحامل', 'نص/ملف · PNG/WAV/AVI/نص', [6.5, 3.6], COLORS.plain, 'choose'),
@@ -121,7 +129,7 @@ S['pillar-stego'] = {
       extract: { node: 'extract', from: 'carrier', packet: 'الحامل', color: COLORS.aad },
     },
   }),
-  actions: [figureAction, { label: 'حاسبة السعة', run: (h) => h?.card?.toggle() }],
+  actions: [],
 };
 
 // ---------------------------------------------------------------- الركيزة الثالثة: الحاويات
