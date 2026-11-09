@@ -57,6 +57,28 @@ function pixels(after, order = CH) {
   }).join('')}</div>`;
 }
 
+// خطوة الإخفاء في الصورة: صف لكل قناة يُقرأ بالترتيب: القناة ← قبل ← بت السر ← بعد ← التغيير
+function hideRows() {
+  const src = BITS.slice(FIRST, FIRST + 8);
+  const where = src.map((_, k) => `بكسل ${9 + Math.floor(k / 3)} · ${CH[k % 3]}`);
+  const strip = `<div class="hs-src"><small>بتات السر الثمانية (البايت الرابع <code>${hex(FRAME[3])}</code>) وأين يذهب كل بت:</small>
+    <div class="hs-chips" dir="ltr">${src.map((b, k) => `<span><b>${b}</b><em>${where[k]}</em></span>`).join('')}</div></div>`;
+  const cards = COVER.map((px, p) => {
+    const rows = px.map((v, c) => {
+      const k = p * 3 + c;
+      const bit = k < 8 ? src[k] : null;
+      const nv = bit === null ? v : (v & 0xfe) | bit;
+      const change = bit === null ? '<span class="off">لا بت لهذه القناة هنا</span>'
+        : nv === v ? `<span class="same">${v} ✓ لم تتغير</span>` : `<span class="chg">${v} → <b>${nv}</b></span>`;
+      return `<div class="hs-row ch-${CH[c]}"><em>${CH[c]}</em>${bitrow(v, 7)}<span class="hs-in">${bit === null ? '—' : `◂ <b>${bit}</b>`}</span>${bitrow(nv, 7)}${change}</div>`;
+    });
+    const after = px.map((v, c) => { const k = p * 3 + c; return k < 8 ? (v & 0xfe) | src[k] : v; });
+    return `<div class="hs-px"><div class="hs-head"><b>بكسل ${9 + p}</b><i style="background:rgb(${px.join(',')})" title="قبل"></i><span>←</span><i style="background:rgb(${after.join(',')})" title="بعد"></i><small>اللون قبل وبعد: لا فرق تراه العين</small></div>
+      <div class="hs-cols"><span></span><span>قبل</span><span>بت السر</span><span>بعد</span><span>التغيير</span></div>${rows.join('')}</div>`;
+  }).join('');
+  return `${strip}<div class="hs-pixels">${cards}</div>`;
+}
+
 // الخطوات المشتركة بين كل الوسائط: من السر إلى الكتلة المختومة
 const COMMON = [
   {
@@ -120,7 +142,7 @@ const MEDIA = {
     steps: [
       {
         t: 'الإخفاء: آخر بت في كل قناة',
-        v: () => `<div class="sw-two"><div><small>قبل</small>${pixels(false, ['R', 'G', 'B'])}</div><div><small>بعد (✓ = البت كان مطابقًا فلم تتغير القيمة)</small>${pixels(true, ['R', 'G', 'B'])}</div></div>`,
+        v: () => hideRows(),
         x: 'كل بكسل فيه ثلاث قنوات: أحمر وأخضر وأزرق، وكل قناة رقم من 8 بتات. نستبدل <b>آخر بت من اليمين</b> فقط ببت من السر: القيمة تتغير بـ 1 على الأكثر أو تبقى كما هي. الترتيب: بكسل بعد بكسل، صفًا بعد صف، R ثم G ثم B؛ وقناة الشفافية لا تُلمس.',
       },
       {

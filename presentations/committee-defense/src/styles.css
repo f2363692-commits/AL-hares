@@ -370,3 +370,28 @@ body.bare #deck { inset: 12px 0 12px 0; }
 .sw-avi .db { padding: 0.35em 0.6em; border-radius: 6px; background: #173a24; border: 1px solid #3f8a55; color: #b9f0c7; font: 600 0.85em var(--mono); }
 .sw-avi .dc { padding: 0.35em 0.6em; border-radius: 6px; background: #3a1712; border: 1px solid var(--bad); color: var(--bad); font: 600 0.85em var(--mono); }
 .sw-pixels .ch-B em { color: #80b4ff; }
+
+/* خطوة الإخفاء في الصورة: صف لكل قناة */
+.hs-src { margin-bottom: 0.7em; }
+.hs-src small { display: block; color: var(--muted); margin-bottom: 0.35em; }
+.hs-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.hs-chips span { display: grid; justify-items: center; gap: 2px; padding: 0.25em 0.4em; border-radius: 8px; background: #12343c; border: 1px solid var(--accent); }
+.hs-chips b { font: 700 1.15em var(--mono); color: var(--accent); }
+.hs-chips em { font: 600 0.68em var(--font); font-style: normal; color: var(--muted); white-space: nowrap; }
+.hs-pixels { display: flex; flex-direction: column; gap: 0.6em; }
+.hs-px { border: 1px solid var(--line); border-radius: 10px; padding: 0.45em 0.6em; background: #0a2025; }
+.hs-head { display: flex; align-items: center; gap: 0.5em; margin-bottom: 0.35em; }
+.hs-head b { color: #fff; }
+.hs-head i { width: 1.8em; height: 1.8em; border-radius: 6px; box-shadow: 0 0 0 1px #fff3; }
+.hs-head span { color: var(--accent); }
+.hs-head small { color: var(--muted); margin-inline-start: auto; }
+.hs-cols, .hs-row { display: grid; grid-template-columns: 1.6em auto 4.2em auto 1fr; align-items: center; gap: 0.6em; }
+.hs-cols span { font-size: 0.75em; color: var(--muted); text-align: center; }
+.hs-row { padding: 0.18em 0.3em; border-radius: 6px; margin-top: 2px; }
+.hs-row.ch-R { background: rgb(255 107 94 / 0.08); } .hs-row.ch-G { background: rgb(95 212 126 / 0.08); } .hs-row.ch-B { background: rgb(95 157 255 / 0.08); }
+.hs-row em { font: 700 0.95em var(--mono); font-style: normal; text-align: center; }
+.hs-row.ch-R em { color: #ff7d70; } .hs-row.ch-G em { color: #7fdc96; } .hs-row.ch-B em { color: #80b4ff; }
+.hs-in { text-align: center; font: 600 0.9em var(--mono); color: var(--accent); }
+.hs-row .same { color: var(--ok); font-size: 0.88em; }
+.hs-row .chg { font-family: var(--mono); font-size: 0.9em; } .hs-row .chg b { color: var(--accent); }
+.hs-row .off { color: var(--muted); font-size: 0.85em; }
