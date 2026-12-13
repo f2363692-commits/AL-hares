@@ -10,7 +10,7 @@
 This repository serves as the **Academic Research Artifact** accompanying the systematic review and architectural case study submitted to the *Journal of Cybersecurity and Privacy* (JCP, MDPI):
 
 > **Accompanying Manuscript:**  
-> *A Role-Separated Systematic Comparative Review of Classical, Lightweight, and Code-Based Post-Quantum Cryptographic Technologies for Hybrid Security Systems*
+> *Classical, Lightweight, and Code-Based Post-Quantum Cryptography for Hybrid Security Systems: A Systematic Review of Security, Performance, and Migration Trade-Offs*
 
 ---
 
