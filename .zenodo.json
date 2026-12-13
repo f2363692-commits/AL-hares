@@ -1,0 +1,30 @@
+{
+  "title": "Al-Haris: Research-Oriented Hybrid Security System (JCP Case Study Artifact)",
+  "upload_type": "software",
+  "license": "Apache-2.0",
+  "version": "1.0.0-research",
+  "description": "Source code and technical verification evidence for Al-Haris (haris_core Rust cryptographic engine and al_haris Flutter/Dart cross-platform client), accompanying the Journal of Cybersecurity and Privacy (JCP, MDPI) systematic review and architectural case study on classical, lightweight, and code-based post-quantum cryptographic technologies for hybrid security systems.",
+  "creators": [
+    {
+      "name": "Abdulghani, Faisal Mabkhot Saeed Abdulrahman",
+      "affiliation": "Department of Information Technology, University of Science and Technology, Sana'a, Yemen"
+    },
+    {
+      "name": "Almatari, Fadl Abdo Hussien",
+      "affiliation": "Department of Information Technology, University of Science and Technology, Sana'a, Yemen"
+    }
+  ],
+  "keywords": [
+    "cybersecurity",
+    "hybrid-cryptography",
+    "authenticated-encryption",
+    "aes-256-gcm",
+    "rsa-oaep",
+    "rsa-pss",
+    "post-quantum-cryptography",
+    "crypto-agility",
+    "secure-messaging",
+    "steganography",
+    "reproducible-research"
+  ]
+}

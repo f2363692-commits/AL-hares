@@ -1,0 +1,7 @@
+00:00 +0: loading E:/haress/al_haris/test/files_test.dart
+00:00 +0: E:/haress/al_haris/test/files_test.dart: copyIntoFolder لا يستبدل ملفًا موجودًا ولا يترك ملفًا مؤقتًا
+00:00 +1: E:/haress/al_haris/test/files_test.dart: ensureWithinLimit يطبق الحد المحدد برسالته
+00:00 +2: E:/haress/al_haris/test/files_test.dart: الحد الافتراضي 200 MB وحد الحاويات 5 GiB
+00:00 +3: E:/haress/al_haris/test/session_lock_test.dart: FR-32: حد القفل بعد الغياب
+00:00 +4: E:/haress/al_haris/test/widget_test.dart: الثيمان بسطوعين مختلفين
+00:00 +5: All tests passed!

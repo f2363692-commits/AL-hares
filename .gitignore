@@ -1,1 +1,30 @@
+# Rust build artifacts
 **/target/
+
+# Flutter / Android / Windows build outputs
+al_haris/android/build/
+al_haris/build/
+al_haris/.dart_tool/
+
+# Generated local test media (recreated deterministically via `python generate_test_media.py`)
+البينات للتجربه/
+
+# Local reference PDFs, temporary archives, and Office lock files
+docs/references/
+presentations/*.rar
+presentations/*.zip
+presentations/**/*.zip
+presentations/dist-my-friend/
+presentations/committee-defense/dist/لغ.pdf
+**/~$*
+download
+
+# Private keys, certificates, keystores, and local secrets (defense-in-depth)
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+.env
+.env.*

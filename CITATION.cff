@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use this software in your research, please cite it as below."
+title: "Al-Haris: Research-Oriented Hybrid Security System"
+type: software
+version: "1.0.0-research"
+date-released: "2026-12-13"
+license: Apache-2.0
+repository-code: "https://github.com/f2363692-commits/AL-hares"
+url: "https://github.com/f2363692-commits/AL-hares"
+abstract: >-
+  A research-oriented hybrid security system implementing AES-256-GCM
+  authenticated encryption, RSA-OAEP session-key wrapping, RSA-PSS digital
+  signatures, PBKDF2-HMAC-SHA-256 key derivation, streaming encrypted file
+  containers, and mandatory-AEAD multi-carrier steganography in a three-tier
+  Rust and Flutter architecture for Windows x86-64 and Android ARM64, serving
+  as the empirical case study for crypto-agile post-quantum migration analysis.
+authors:
+  - family-names: "Abdulghani"
+    given-names: "Faisal Mabkhot Saeed Abdulrahman"
+    affiliation: "Department of Information Technology, University of Science and Technology, Sana'a, Yemen"
+  - family-names: "Almatari"
+    given-names: "Fadl Abdo Hussien"
+    affiliation: "Department of Information Technology, University of Science and Technology, Sana'a, Yemen"
+keywords:
+  - Cybersecurity
+  - Hybrid Cryptography
+  - Authenticated Encryption
+  - AES-256-GCM
+  - RSA-OAEP
+  - RSA-PSS
+  - Secure Messaging
+  - Steganography
+  - Crypto-Agility
+  - Post-Quantum Migration
+  - Reproducible Research

@@ -1,0 +1,12 @@
+00:00 +0: loading E:/haress/al_haris/integration_test/chat_e2e_test.dart
+Running Gradle task 'assembleDebug'...                          
+INFO: Precompiled binaries are disabled
+INFO: Building rust_lib_al_haris for aarch64-linux-android
+INFO: Building rust_lib_al_haris for i686-linux-android
+INFO: Building rust_lib_al_haris for x86_64-linux-android
+Running Gradle task 'assembleDebug'...                             55.8s
+√ Built build\app\outputs\flutter-apk\app-debug.apk
+Installing build\app\outputs\flutter-apk\app-debug.apk...          20.0s
+00:00 +0: محادثة حقيقية بين جهازين
+00:00 +0 ~1: (tearDownAll)
+00:00 +0 ~1: All tests skipped.

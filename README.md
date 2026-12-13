@@ -1,200 +1,146 @@
-# الحارس (Al-Haris)
+# Al-Haris: Research-Oriented Hybrid Security System (`haris_core` + `al_haris`)
 
-نظام أمني للتراسل المشفّر وإخفاء البيانات وحماية الملفات، بلا خوادم ولا تسجيل ولا telemetry.
-يعمل على **Windows 10/11 (64-bit)** و**Android 10+**، وكل العمليات التشفيرية محلية على الجهاز.
+> **Arabic Documentation:** Full Arabic architectural and binary format documentation is preserved in [README.ar.md](README.ar.md).
 
-| الوحدة | ما تقدمه |
-|---|---|
-| المفاتيح والهوية | توليد RSA (2048/3072/4096)، حماية PKCS#8، بصمات، جهات اتصال، QR |
-| الرسائل `ALHARIS1.` | نص مشفّر وموقّع يُرسل عبر أي قناة، لمستلم أو أكثر (حتى 10) |
-| الإخفاء | نص أو ملف أو مجلد، مع ضغط اختياري، في PNG وWAV وAVI غير مضغوط ونص Zero-Width وPolyglot، بتشفير إلزامي ومقاييس جودة |
-| الحاويات `*.alh` | تشفير ملفات ومجلدات حتى 5 جيجابايت بكلمة مرور أو مفتاح مستلم، مع حماية من Zip-Slip |
-| المحادثة | محادثة مباشرة بين جهازين عبر أي شبكة، وسجل محلي مشفّر |
-| السجل والإعدادات | سجل عمليات بلا محتوى، تصدير CSV، قفل تلقائي، ثيم |
+**Al-Haris** is a serverless, local-first hybrid security software artifact implementing authenticated encryption, multi-recipient signed messaging, encrypted streaming containers, mandatory-encryption multi-carrier steganography, and peer-to-peer encrypted sessions across **Windows 10/11 (x86-64)** and **Android 10+ (ARM64)**.
 
-## التشغيل
+This repository serves as the **Academic Research Artifact** accompanying the systematic review and architectural case study submitted to the *Journal of Cybersecurity and Privacy* (JCP, MDPI):
 
-المتطلبات: Flutter 3.41، Rust، وAndroid NDK لبناء Android.
+> **Accompanying Manuscript:**  
+> *A Role-Separated Systematic Comparative Review of Classical, Lightweight, and Code-Based Post-Quantum Cryptographic Technologies for Hybrid Security Systems*
 
-```powershell
-cargo install flutter_rust_bridge_codegen --version 2.12.0 --locked
-cd E:\haress\al_haris
-flutter pub get
-flutter run -d windows     # Windows
-flutter run                # جوال Android متصل
-```
+---
 
-بناء الإصدارات:
+## 1. Research Scope & Bounded Architectural Claims
 
-```powershell
-flutter build apk --release
-flutter build windows --release
-```
+Al-Haris serves as an empirical grounding case study for evaluating role-separated cryptographic primitives, implementation boundaries, and staged post-quantum migration planning:
 
-الاختبارات:
-
-```powershell
-cd E:\haress\haris_core ; cargo clippy --all-targets -- -D warnings ; cargo test
-cargo test --release --test nfr -- --nocapture             # قياسات NFR
-cd E:\haress\al_haris ; flutter analyze ; flutter test
-flutter test integration_test/app_flow_test.dart -d windows # التطبيق كاملًا مع مكتبة Rust
-```
-
-**تنبيه:** `flutter test integration_test/... -d <جوال>` يحذف التطبيق من الجوال مع بياناته عند انتهائه، و`-d windows` يستبدل `al_haris.exe` في مجلد `Debug` بنسخة اختبار. لتشغيل البرنامج نفسه استخدم `flutter run` أو نسختي الإصدار، وأعد بعد الاختبار `flutter build windows --debug` وتثبيت APK.
-
-اختبار المحادثة الحقيقي `integration_test/chat_e2e_test.dart` يعمل على جهازين معًا ويحتاج `--dart-define=E2E_ROLE=initiator` أو `responder`. مصفوفة التجربة اليدوية بين المنصتين في [docs/test_matrix.md](docs/test_matrix.md).
-
-**ملاحظة بناء:** إن وُجد سكربت Gradle عام يفرض `jvmTarget = 1.8`، فملف `al_haris/android/build.gradle.kts` يعيدها إلى 17 لكل الوحدات.
-
-## المتطلبات المغطاة
-
-| المجال | المتطلبات | أين تُختبر |
+| Cryptographic Role | Active Implementation in `haris_core` (`v0.1.0`) | Evaluated Migration Candidates (Not Implemented in Code) |
 |---|---|---|
-| المفاتيح والهوية | FR-01..06, UC-01, UC-02 (ومنها تأكيد البصمة المكررة 4b) | `keys.rs`، `store.rs`، `ui_tour_test.dart` |
-| الرسائل | FR-07..12, UC-03, UC-04 (ومنها مفتاح التوقيع والفتح بمفتاح غير أساسي) | `envelope.rs`، `tests/nfr.rs`، `ui_tour_test.dart` |
-| الإخفاء | FR-13..20, FR-34, UC-05, UC-06 (ومنها المجلد والضغط، وSSIM للفيديو، واقتراح Polyglot) | `stego/*`، `container.rs`، `ui_tour_test.dart` |
-| الحاويات | FR-21..25, UC-07, UC-08 (ومنها اختيار مجلد الاستعادة) | `container.rs`، `sealed.rs`، `ui_tour_test.dart` |
-| المحادثة | FR-26..29, UC-09 (ومنها رؤية البصمة قبل البدء) | `chat.rs`، `net.rs`، `chat_e2e_test.dart`، `ui_tour_test.dart` |
-| السجل والإعدادات | FR-30..33, UC-10 (ومنها القفل عند الإغلاق والخلفية) | `store.rs`، `app_flow_test.dart`، `ui_tour_test.dart` |
-| غير الوظيفية | NFR-01..07, NFR-10, NFR-12 آليًا؛ NFR-08 بالجولة؛ NFR-09 يدويًا في `docs/test_matrix.md` | `tests/nfr.rs`، `tests/no_network.rs` |
+| **Symmetric Authenticated Encryption (AEAD)** | **AES-256-GCM** (96-bit CSPRNG nonces, 128-bit tags, header AAD binding; STREAM chunked framing for `*.alh` v2 containers) | Ascon-AEAD128 (NIST SP 800-232) — *0 lines implemented; evaluated analytically for constrained migration* |
+| **Public-Key Session-Key Wrapping** | **RSA-OAEP** (`SHA-256`, 2048/3072/4096-bit keys; `< 2048-bit` rejected) | HQC / ML-KEM (NIST FIPS 203) hybrid KEM — *0 lines implemented; evaluated analytically for PQC migration* |
+| **Digital Signatures & Authenticity** | **RSA-PSS** (`SHA-256`, `MGF1-SHA256`) | Post-quantum signature schemes — *outside active codebase* |
+| **Password-Based Key Derivation** | **PBKDF2-HMAC-SHA-256** (100,000 iterations, 16-byte CSPRNG salt, 256-bit output) | Memory-hard KDF hardening roadmap |
+| **Private Key At-Rest Protection** | **Encrypted PKCS#8 PEM** (PBES2: `PBKDF2-HMAC-SHA256` 100k + `AES-256-CBC`) + `zeroize` memory clearing | Hardware-backed keystore integration |
+| **Entropy Source (CSPRNG)** | OS CSPRNG exclusively (`aes_gcm::aead::OsRng`) | — |
 
-FR-33 مغطى جزئيًا: الواجهة عربية فقط، والثنائية (10.10) اختيارية ولم تُنفذ.
+> **Important Research Disclaimer:** This research artifact does **not** constitute formal NIST CAVP/ACVP cryptographic module certification, independent side-channel certification, production-readiness validation, or demonstrated end-to-end post-quantum security. All standards references (FIPS 197-upd1, NIST SP 800-38D, RFC 8017, FIPS 186-5) reflect static parameter alignment and unit Known-Answer Tests (KATs).
 
-## المعمارية (NFR-11)
+---
 
-ثلاث طبقات لا تختلط:
+## 2. Three-Tier Software Architecture
 
+Al-Haris enforces strict three-layer separation with zero cryptographic logic in the UI layer:
+
+```text
+AL-hares/
+├── haris_core/                 # Tier 1: Pure Rust Cryptographic & Steganography Engine
+│   ├── src/
+│   │   ├── crypto.rs           # AES-256-GCM, PBKDF2-HMAC-SHA256, SHA-256, OsRng CSPRNG
+│   │   ├── keys.rs             # RSA-OAEP, RSA-PSS, encrypted PKCS#8, SHA-256 SPKI fingerprints
+│   │   ├── envelope.rs         # ALHARIS1. multi-recipient signed & encrypted message envelopes
+│   │   ├── sealed.rs           # Shared authenticated sealed block & STREAM chunked AEAD
+│   │   ├── container.rs        # *.alh encrypted file/folder containers (up to 5 GiB, anti-Zip-Slip)
+│   │   ├── stego/              # Mandatory-AEAD steganography (PNG, WAV, raw AVI, Zero-Width Text, Polyglot)
+│   │   ├── chat.rs             # End-to-end signed & encrypted P2P session protocol
+│   │   ├── net.rs              # Isolated QUIC/iroh transport (only module permitted network I/O)
+│   │   └── store.rs            # Local SQLite persistence & content-free metadata audit log
+│   └── tests/                  # NFR KATs, byte-level tamper rejection, network isolation, 5 GiB container
+├── al_haris/                   # Tier 2 & Tier 3: Rust FFI Bridge + Cross-Platform Flutter Client
+│   ├── rust/src/api/           # flutter_rust_bridge (v2.12.0) FFI boundary; opaque UnlockedKey handle
+│   ├── lib/                    # Flutter RTL client (Windows x86-64 & Android ARM64)
+│   ├── test/                   # Flutter unit & widget verification suite (5 tests)
+│   └── integration_test/       # Full Rust-FFI end-to-end device integration suite (app_flow_test, chat_e2e_test)
+├── research/                   # Supplementary File S8 verification records & verbatim execution logs
+├── docs/                       # Architectural specifications, container v2 benchmarks, test matrix
+├── generate_test_media.py      # Deterministic media generator for multi-carrier steganography verification
+├── REPRODUCIBILITY.md          # Step-by-step test reproduction protocol & hardware/toolchain baselines
+├── SECURITY.md                 # Security disclosures, dependency advisories, and reporting policy
+├── CITATION.cff                # Academic software citation metadata (CFF 1.2.0)
+└── LICENSE                     # Apache License 2.0
 ```
-haris_core\       طبقة 1: نواة Rust، كل المنطق، لا تعرف Flutter
-  crypto  keys  envelope  sealed  container  stego\  chat  net  store
-al_haris\rust\src\api\   طبقة 2: الجسر، دوال قصيرة تستدعي النواة وتسجّل العملية
-al_haris\lib\            طبقة 3: واجهة Flutter عربية RTL
-  features\<f>\data\<f>_service.dart  ← الوصول الوحيد إلى الجسر
-  features\<f>\ui\<f>_page.dart
+
+Key architectural invariants:
+- **Opaque Private Key Isolation:** Unlocked private keys remain inside Rust memory behind an `#[frb(opaque)] pub struct UnlockedKey` handle and never cross the FFI boundary into Dart heap memory as raw bytes.
+- **Strict Network Isolation:** Static verification tests (`tests/no_network.rs`) assert that `net.rs` is the sole Rust module referencing network transport, that Dart UI/service layers contain zero network socket/HTTP calls, and that local cryptographic operations never initialize a network runtime.
+
+---
+
+## 3. Empirical Verification Summary (Supplementary File S8)
+
+- **Audited Source Baseline Commit:** [`5de849d2accfe7a628203856b0a75c10255eefca`](https://github.com/f2363692-commits/AL-hares/commit/5de849d2accfe7a628203856b0a75c10255eefca) (`haris_core v0.1.0`)
+- **Verification Records & Raw Logs:** [`research/`](research/)
+
+| Test Suite | Target Platform / Execution Context | Observed Result | Scope Covered |
+|---|---|---|---|
+| **Rust Core Unit Tests** | Windows x86-64 (`cargo test --lib`) | **141 / 141 Passed** (0 failed) | AES-256-GCM, PBKDF2, SHA-256 KATs; RSA-OAEP/PSS; byte-level tamper rejection; PNG/WAV/AVI/Text/Polyglot steganography; SQLite store |
+| **Rust Core Integration Tests** | Windows x86-64 (`cargo test --tests`) | **13 / 13 Active Passed** (1 `#[ignore]`, 0 failed) | `nfr.rs` (7), `no_network.rs` (4), `large_container.rs` (1 active + 1 ignored 5 GiB test), `test_media_folder.rs` (1) |
+| **Total Active Rust Tests** | **`haris_core` Combined** | **154 / 154 Passed** | 86 cryptographic/boundary tests + 68 steganography/storage/helper tests |
+| **Flutter Unit & Widget Suite** | Windows Host (`flutter test`) | **5 / 5 Passed** (0 failed) | `files_test.dart` (3), `session_lock_test.dart` (1), `widget_test.dart` (1) |
+| **Live Android ARM64 FFI Suite** | Physical Samsung SM-S928B (`aarch64-linux-android`) | **6 / 6 Passed** (0 failed) | `integration_test/app_flow_test.dart`: key lifecycle, FR-32 auto-lock, FFI envelope tamper rejection, container roundtrip, stego extraction, QR/audit |
+| **Two-Device Peer Chat E2E** | Requires two concurrent physical peers | **1 Skipped** (deferred) | `integration_test/chat_e2e_test.dart` (not claimed as passed in single-device run) |
+
+Full reproduction instructions, exact test identifiers, and SHA-256 log digests are documented in [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
+
+---
+
+## 4. Quick Start: Build & Run Tests
+
+### Prerequisites
+- **Rust:** Stable toolchain (`rustc` / `cargo`, 2024 edition support)
+- **Python 3.10+ with Pillow:** Required only to generate deterministic carrier fixtures for `test_media_folder.rs`
+- **Flutter 3.41+:** Required for building/testing the `al_haris` client (plus Visual Studio C++ workload on Windows or Android SDK/NDK for Android ARM64)
+
+### Run All 154 Rust Core Verification Tests
+```bash
+pip install Pillow
+python generate_test_media.py
+
+cd haris_core
+cargo clippy --all-targets -- -D warnings
+cargo test
 ```
 
-المفتاح الخاص المفتوح نوع معتم في Rust ولا يعبر إلى Dart كبايتات أبدًا.
+### Run Flutter Unit & Widget Tests (5 Tests)
+```bash
+cd al_haris
+flutter pub get
+flutter analyze
+flutter test
+```
 
-## الخوارزميات
+### Build Desktop / Mobile Releases
+```bash
+cd al_haris
+flutter build windows --release
+flutter build apk --release
+```
 
-| العنصر | القيمة |
-|---|---|
-| تشفير المحتوى | AES-256-GCM، nonce عشوائي 12 بايت لكل عملية، tag 128-bit، الترويسة داخل AAD |
-| مفتاح الجلسة | 32 بايت عشوائي لكل عملية |
-| تغليف المفتاح | RSA-OAEP مع SHA-256 |
-| التوقيع | RSA-PSS مع SHA-256 (MGF1-SHA256) |
-| الاشتقاق من كلمة مرور | PBKDF2-HMAC-SHA-256، 100,000 تكرار، salt 16 بايت |
-| حماية المفتاح الخاص | PKCS#8 PEM مشفّر (PBES2: PBKDF2-HMAC-SHA256 100k + AES-256-CBC) |
-| البصمة | SHA-256 على DER للمفتاح العام (SPKI)، 64 hex كبيرة مجمّعة كل 4 |
-| العشوائية | `OsRng` من النظام فقط |
+---
 
-كل الخوارزميات من مكتبات RustCrypto، ولا يوجد تشفير مكتوب يدويًا. الأعداد في الصيغ الثنائية Big-Endian.
+## 5. Standards & Security Boundary Disclosures
 
-## الصيغ الثنائية
+1. **NIST SP 800-38D AES-GCM Bounds:** Under NIST SP 800-38D, the $2^{39}-256$ bit ($\approx 64\text{ GiB} - 32\text{ B}$) bound is a per-invocation plaintext limit, whereas multi-invocation key usage under 96-bit random nonces is governed by the $2^{-32}$ collision probability bound. `haris_core` generates fresh 256-bit ephemeral session keys and 96-bit CSPRNG nonces per envelope/sealed invocation (`src/crypto.rs`), and uses STREAM chunked nonce derivation (`7-byte prefix || u32 counter || u8 last_flag`) for `*.alh` v2 containers.
+2. **Dependency Advisory (`RUSTSEC-2023-0071`):** `Cargo.lock` pins `rsa = "0.9.10"`, which carries an upstream advisory for the Marvin timing side-channel on PKCS#1 v1.5 decryption. Static inspection confirms **zero** `Pkcs1v15` invocations anywhere in `haris_core` (only `Oaep` and `Pss` are used), and private-key unwrapping executes locally without an exposed network oracle. See [SECURITY.md](SECURITY.md) for full details.
 
-### ظرف الرسالة `ALHARIS1.`
+---
 
-النص النهائي = `"ALHARIS1." + base64::STANDARD(binary)`.
+## 6. Citation
 
-| الحقل | الحجم |
-|---|---|
-| version | u8 = 1 |
-| sender_fp | 32 |
-| n_recipients | u8 (1..=10) |
-| لكل مستلم: recipient_fp · wrapped_len (u16) · wrapped (OAEP) | 32 + 2 + N |
-| nonce | 12 |
-| ct_len | u32 |
-| ciphertext‖tag | ct_len |
-| sig_len | u16 |
-| signature (PSS) | sig_len |
+If you reference this software artifact or architectural case study in academic work, please cite both the accompanying manuscript and this repository (see [CITATION.cff](CITATION.cff)):
 
-- AAD لـ GCM = البايتات من `version` حتى نهاية كتلة المستلمين.
-- التوقيع يغطي البايتات من `version` حتى نهاية `ciphertext‖tag`.
-- ترتيب الفتح الإلزامي: صيغة ← توقيع ← البحث عن بصمتي ← unwrap ← GCM.
+```bibtex
+@software{abdulghani2026alharis,
+  author       = {Abdulghani, Faisal Mabkhot Saeed Abdulrahman and Almatari, Fadl Abdo Hussien},
+  title        = {{Al-Haris: Research-Oriented Hybrid Security System}},
+  year         = {2026},
+  version      = {1.0.0-research},
+  url          = {https://github.com/f2363692-commits/AL-hares}
+}
+```
 
-### الكتلة المختومة (`*.alh` والإخفاء)
+---
 
-| الحقل | الحجم |
-|---|---|
-| magic | 4 (`ALHC` حاوية، `ALH1` إخفاء) |
-| version | u8 = 1 |
-| mode | u8: 1 = كلمة مرور، 2 = مستلم |
-| mode 1: iterations (u32 = 100000) · salt | 4 + 16 |
-| mode 2: recipient_fp · wrapped_len (u16) · wrapped | 32 + 2 + N |
-| nonce | 12 |
-| ciphertext‖tag | الباقي |
+## 7. License
 
-AAD = كل البايتات قبل `ciphertext`. محتوى الحاوية: tar.gz يُفك بعد نجاح GCM ومرور تحقق كامل على المسارات.
-
-### الحاوية بالمقاطع (الصيغة 2)
-
-كل حاوية جديدة بهذه الصيغة. الصيغة 1 أعلاه تبقى قابلة للفتح، والإخفاء يستخدمها وحدها.
-
-| الحقل | الحجم |
-|---|---|
-| magic · version = 2 · mode | 4 + 1 + 1 |
-| حقول الحماية | كما في الصيغة 1 |
-| nonce_prefix | 7 |
-| chunk_size | u32 (1 MiB) |
-| المقاطع | كل مقطع `ciphertext‖tag`، وطوله `chunk_size + 16` عدا الأخير |
-
-- طريقة STREAM: nonce المقطع = `nonce_prefix · counter u32 · last u8`، وAAD = الترويسة كاملة.
-- حذف مقطع أو تبديله أو قطع الملف أو الإلحاق به يُفشل GCM.
-- الفتح بمرورين: فك كل المقاطع والتحقق من كل المدخلات بلا كتابة، ثم الفك في مجلد مؤقت والنقل بعد نجاح المرور الثاني.
-- قياس على Windows بملف عشوائي 5 GiB: الإنشاء 42 ثانية، والفتح 47 ثانية، وأعلى استهلاك للذاكرة 11 MB. النص الجاهز للتوثيق في [docs/v12_container_update.md](docs/v12_container_update.md).
-
-### الإخفاء
-
-- الحمولة: `kind u8 · name_len u16 · name UTF-8 · data` ← الختم بـ `ALH1` ← الإطار `len u32 · sealed_blob`.
-- `kind`: 1 نص، 2 ملف، 3 مجلد (`data` = tar.gz، ويُفك بحماية Zip-Slip نفسها). البت الأعلى `0x80` يعني أن `data` مضغوطة gzip، للنص والملف فقط. الحمولات القديمة بلا هذا البت تُقرأ كما هي.
-- لا توجد دالة تضمين تقبل بيانات غير مختومة (FR-13).
-- **PNG:** بتات MSB-first في LSB لقنوات R,G,B (لا تُلمس alpha)، بترتيب الصفوف. RGB8 وRGBA8 فقط.
-- **WAV:** LSB لكل عيّنة PCM 16-bit بالترتيب المتشابك.
-- **AVI:** LSB لبايتات إطارات `00db` غير المضغوطة فقط. SSIM يُحسب من `strf` لصيغة 24-bit BI_RGB، ولا يُعرض لغيرها.
-- **نص:** البت 0 = `U+200B`، والبت 1 = `U+200C`، محاطة بـ `U+2063` بعد أول حرف من الغطاء.
-- **Polyglot:** PNG الأصلية كما هي · `sealed_blob` · `len u32` · `ALHP`.
-
-### المحادثة
-
-- **hello:** `sender_fp 32 · wrapped_len u16 · wrapped · sig_len u16 · sig_PSS(sender_fp‖wrapped)`
-- **ack:** `sig_PSS(SHA-256(wrapped))`
-- **msg:** `nonce 12 · ct_len u32 · ct‖tag · sig_len u16 · sig_PSS(nonce‖ct‖tag)`، والنص الصريح JSON `{"id", "ts", "body"}`.
-- **النقل:** ALPN = `alharis/chat/1`، الإطارات `len u32 · bytes`، بحد أقصى 1 MB.
-- **الرفض:** توقيع خاطئ، أو GCM فاشل، أو `id` مكرر، أو فارق وقت أكبر من 5 دقائق.
-
-### QR للمفتاح العام
-
-`"ALHPUB1:" + endpoint_id + "\n" + public_pem`
-
-## قرارات الفصل 4
-
-1. **النقل عبر iroh 1.x (QUIC):** لكل جهاز عنوان اتصال هو `EndpointId` لا IP. يحاول iroh الاتصال المباشر أولًا (نفس الشبكة أو اختراق NAT)، وإن فشل يمرّر الحزم المشفّرة عبر مُرحّل n0 العام. بروتوكولنا يعمل فوقه، ولا يعتمد الأمان على iroh. لا تُفتح الشبكة إلا عند دخول المحادثة (NFR-04, NFR-12).
-2. **مفتاح تخزين المحادثة (حسم Table 3-25):** مفتاح عشوائي 32 بايت يُغلَّف بـ OAEP بمفتاحي العام. الإعداد لكل مفتاح على حدة باسم `chat_storage_key.<fingerprint>`، وكذلك هوية النقل `transport_key.<fingerprint>`، لأن التغليف يرتبط بالمفتاح. عند تبديل المفتاح الأساسي يتغير عنوان الاتصال، وتظهر الرسائل القديمة بنص توضيحي بدل محتواها.
-3. **عمود `contact.endpoint_id`:** تعديل على Table 3-24 لحفظ عنوان اتصال جهة الاتصال.
-4. **أحداث المحادثة:** بنية مسطّحة `ChatEvent` مع `ChatEventKind` بدل enum بحقول، لأن الأخير يتطلب مكتبة `freezed` غير المعتمدة.
-5. **`HarisError::Network`:** نوع خطأ أضيف لرسائل الشبكة لأنها لا تندرج تحت الأنواع المحددة في الخطة.
-6. **المفاتيح غير الأساسية:** مفتاح الجلسة هو الأساسي. أي مفتاح آخر يُفتح بكلمة مروره لعملية واحدة ثم يُمحى من الذاكرة فورًا. عند فك رسالة أو فتح حاوية أو استخراج بيانات مخفية يحدد التطبيق المفتاح الموجهة إليه مسبقًا، ويختار المستخدم غيره من القائمة إن أراد. مفتاح المرسل العام يُحدَّد مسبقًا من بصمته داخل الظرف، ويمكن اختيار غيره من جهات الاتصال، وأي مفتاح لا يطابق مرسل الرسالة يُرفض.
-7. **المدخلات المجمّعة في الجسر:** `hide_payload` يستقبل `PayloadInput` (نص، ملف، مجلد، ضغط) بدل معاملات منفصلة.
-8. **مكان الاستخراج:** كل ما يُستخرج من الإخفاء يُحفظ في `Documents/AlHaris/restored`، وعلى Windows تختار مجلد استعادة الحاويات.
-9. **حالة التوثيق في المحادثة:** تُحدَّد عند بدء الجلسة، فمطابقة البصمة أثناء جلسة قائمة تسري من الجلسة التالية.
-10. **حد الحاويات 5 جيجابايت:** تعديل على حد 200 MB بطلب المستخدم، بصيغة مقاطع جديدة (FR-21..25). الخوارزميات نفسها، ورقم المقطع وعلامة آخر مقطع مربوطان عبر nonce بطريقة STREAM.
-
-## القيود المعروفة
-
-- مكتبة `rsa` عليها تنبيه RUSTSEC-2023-0071 (هجوم توقيت Marvin)، ويخففه أن فك التشفير محلي فقط.
-- المحادثة تتطلب أن يكون الطرفان متصلين في نفس الوقت. عند فشل الاتصال المباشر تمر الحزم المشفّرة عبر مُرحّل n0 العام (لا يقرؤها)، ويمكن مستقبلًا تشغيل مُرحّل خاص (`iroh-relay`).
-- على Android قد لا يصل الطرف الآخر إلى الجهاز والشاشة مقفلة: أبقِ التطبيق مفتوحًا والشاشة مضاءة أثناء المحادثة.
-- عند القفل يُغلق النقل وتُمحى مفاتيح المحادثة خلال 3 ثوانٍ على الأكثر، بينما قد يبقى مقبسا UDP محجوزين حتى يكتمل إغلاق QUIC في الخلفية (أطول زمن مقيس على Windows 8.2 ثانية). لم يُقس هذا على Android.
-- JPEG وMP3 وAVI المضغوط غير مدعومة في الإخفاء.
-- المحارف الخفية قد تُحذف في بعض التطبيقات، وضغط الصور والمقاطع يمحو البيانات المخفية: أرسل الملف كمستند.
-- لا يوجد استرجاع لكلمة المرور المنسية.
-- لا يُفتح الظرف إلا من مرسل موجود في جهات الاتصال، فلا يقرأ المرسل رسائله إلا إن أضاف نفسه مستلمًا وجهة اتصال.
-- حد الحاويات 5 جيجابايت، وحد الإخفاء 200 MB لأنه يُعالج في الذاكرة.
-- فتح الحاوية يمر عليها مرتين، فيستغرق ضعف زمن المرور الواحد، ويحتاج القرص مساحة المحتوى كاملًا.
-- لا يمكن إلغاء عملية حاوية جارية. إن أُغلق التطبيق أثناءها يبقى ملف `.tmp` أو مجلد `.alharis_tmp_*` ويمكن حذفهما يدويًا.
-- على Windows تُحفظ نسخ الملفات فوق 200 MB بالنسخ إلى مجلد تختاره، لأن نافذة الحفظ تحمّل الملف كاملًا في الذاكرة.
-- على Android تُكتب الملفات المستعادة داخل مجلد التطبيق، وتُخرج منه بالمشاركة، لأن الكتابة المباشرة في مجلدات المستخدم مقيّدة.
-- الفحص الساكن لـ NFR-04 يغطي كودنا لا المكتبات المغلقة. مسح QR يستخدم Google ML Kit على Android، ولم يُقس سلوكه الشبكي.
-- حذف الأصل بعد إنشاء الحاوية (FR-25) متاح على Windows وبكلمة مرور فقط، وهو حذف عادي لا يضمن المحو على SSD وذاكرة flash.
-- زمن PBKDF2 بـ 100,000 تكرار على الأجهزة الحديثة قد يقل عن 0.2 ثانية (NFR-05)؛ عدد التكرارات مثبت في التوثيق.
-- نسخة APK الحالية موقّعة بمفتاح debug، ويلزم مفتاح خاص قبل أي نشر عام.
+Licensed under the **Apache License, Version 2.0**. See [LICENSE](LICENSE) for the full license text.
