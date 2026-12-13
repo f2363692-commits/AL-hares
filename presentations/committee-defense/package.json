@@ -12,7 +12,7 @@
   "devDependencies": {
     "@fontsource/ibm-plex-sans-arabic": "5.1.0",
     "@fontsource/jetbrains-mono": "5.1.0",
-    "esbuild": "0.24.0",
+    "esbuild": "0.28.1",
     "three": "0.169.0"
   }
 }
