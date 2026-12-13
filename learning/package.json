@@ -15,7 +15,7 @@
     "@fontsource/jetbrains-mono": "5.1.0",
     "@fontsource/noto-kufi-arabic": "5.1.0",
     "esbuild": "0.24.0",
-    "katex": "0.16.11",
+    "katex": "0.18.2",
     "three": "0.169.0"
   }
 }
