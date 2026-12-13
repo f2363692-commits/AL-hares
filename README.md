@@ -1,5 +1,8 @@
 # Al-Haris: Research-Oriented Hybrid Security System (`haris_core` + `al_haris`)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25161861.svg)](https://doi.org/10.5281/zenodo.25161861)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 > **Arabic Documentation:** Full Arabic architectural and binary format documentation is preserved in [README.ar.md](README.ar.md).
 
 **Al-Haris** is a serverless, local-first hybrid security software artifact implementing authenticated encryption, multi-recipient signed messaging, encrypted streaming containers, mandatory-encryption multi-carrier steganography, and peer-to-peer encrypted sessions across **Windows 10/11 (x86-64)** and **Android 10+ (ARM64)**.
@@ -134,8 +137,10 @@ If you reference this software artifact or architectural case study in academic 
   author       = {Abdulghani, Faisal Mabkhot Saeed Abdulrahman and Almatari, Fadl Abdo Hussien},
   title        = {{Al-Haris: Research-Oriented Hybrid Security System}},
   year         = {2026},
+  publisher    = {Zenodo},
   version      = {1.0.0-research},
-  url          = {https://github.com/f2363692-commits/AL-hares}
+  doi          = {10.5281/zenodo.25161861},
+  url          = {https://doi.org/10.5281/zenodo.25161861}
 }
 ```
 

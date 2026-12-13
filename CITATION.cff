@@ -3,6 +3,7 @@ message: "If you use this software in your research, please cite it as below."
 title: "Al-Haris: Research-Oriented Hybrid Security System"
 type: software
 version: "1.0.0-research"
+doi: "10.5281/zenodo.25161861"
 date-released: "2026-12-13"
 license: Apache-2.0
 repository-code: "https://github.com/f2363692-commits/AL-hares"
